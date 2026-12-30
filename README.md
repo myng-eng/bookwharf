@@ -40,4 +40,4 @@ npm run dev
 npm test
 ```
 
-A push to `main` tests, builds and deploys to GitHub Pages.
+A push to `main` tests, builds and deploys to GitHub Pages. The same deploy serves the `test` branch, if there is one, at `/test/` with its own browser storage. After pushing to `test`, run the workflow on `main` to publish it.
