@@ -38,8 +38,11 @@ export function ViaLine({ via, awards, mode }: { via: Via; awards: Award[]; mode
 /** An ebook's link, naming its language; the flag beside the words is only decoration. */
 export const EbookLink = ({ ebook }: { ebook: Ebook }) => (
   <External href={ebook.link}>
-    {ebook.language && <Flag code={ebook.language} decorative />}
-    {ebook.language && ebook.language !== 'other' ? `${languageName(ebook.language)} ebook` : 'Ebook'}
+    {/* One element, so flag and words stay together when there is no link around them. */}
+    <span className="edition">
+      {ebook.language && <Flag code={ebook.language} decorative />}
+      {ebook.language && ebook.language !== 'other' ? `${languageName(ebook.language)} ebook` : 'Ebook'}
+    </span>
   </External>
 )
 

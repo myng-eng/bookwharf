@@ -190,7 +190,7 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .result .ring { fill: none; stroke: currentColor; stroke-width: 1.4; }
 .result .solid { stroke: currentColor; stroke-width: 1.4; }
 .card .result { background: rgb(255 255 255 / 0.65); color: #000; }
-.card .editions a, .facts .editions a { display: inline-flex; align-items: center; gap: 0.375rem; }
+.edition { display: flex; align-items: center; gap: 0.375rem; }
 .editions { padding-top: 0.5rem; }
 .editions li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.2rem 0; }
 .st { font: 700 0.875rem/1.4 var(--sans); white-space: nowrap; }
@@ -340,7 +340,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .facts dt { font: 700 0.875rem/1.6 var(--sans); text-transform: uppercase; }
 .facts dd { margin: 0; }
 .facts .editions { padding: 0; }
-.facts .editions a { align-items: baseline; } /* So the status shares the baseline of the words, not of the flag. */
+.facts .edition { align-items: baseline; } /* So the status shares the baseline of the words, not of the flag. */
 .facts .editions li { display: grid; grid-template-columns: minmax(0, 13rem) auto; justify-content: start; align-items: baseline; }
 .facts a { display: inline-block; padding-block: 0.6rem; margin-block: -0.6rem; }
 .facts li + li { margin-top: 0.5rem; }
