@@ -403,3 +403,27 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .filled h2 { font: 700 1rem/1.35 var(--sans); }
 .filled a { color: #000; }
 .filled .button { margin-top: 0.25rem; background: #fff; color: #000; border-color: #000; }
+
+/* Comparing a read book with the one in the catalog, before adding it. */
+.review-head { display: grid; gap: 0.5rem; justify-items: start; padding: 0.75rem var(--gutter); border-bottom: 1px solid var(--line); }
+.review-head h1 { font: 700 1.125rem/1.3 var(--sans); text-transform: uppercase; }
+.review-body { padding: 0 var(--gutter); }
+.review-body > p { padding-block: 0.75rem; font-size: 0.875rem; }
+.compare { margin: 0; padding: 0.75rem 0; border: 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.compare legend { float: left; width: 100%; margin-bottom: 0.5rem; padding: 0; font: 700 0.875rem/1.6 var(--sans); text-transform: uppercase; }
+.compare > div { clear: both; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.5rem; }
+.pick { display: flex; gap: 0.5rem; align-items: flex-start; min-width: 0; min-height: 44px; padding: 0.5rem; border: 1px solid #000; }
+.pick:has(:checked), .new-ebook:has(.keep :checked) { background: #c0d4a7; color: #000; }
+.pick input, .keep input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: #000; }
+.pick > span { display: grid; gap: 0.125rem; justify-items: start; min-width: 0; }
+.pick small { font: 700 0.75rem/1.6 var(--sans); text-transform: uppercase; }
+.pick .cover { width: 4rem; }
+.keep { grid-column: 1 / -1; display: flex; gap: 0.5rem; align-items: center; min-height: 44px; }
+.whole { grid-column: 1 / -1; }
+.new-ebook { display: grid; gap: 0.5rem; padding: 0.75rem; border: 1px solid #000; min-width: 0; }
+.new-ebook dl { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: 0.25rem 0.75rem; margin: 0; }
+.new-ebook strong { font-family: var(--sans); }
+.new-ebook dt { font: 700 0.75rem/1.9 var(--sans); text-transform: uppercase; }
+.new-ebook dd { margin: 0; }
+.new-ebook:has(.keep :checked) a { color: #000; }
+.review-actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 0.75rem; padding: 0.75rem var(--gutter); background: var(--canvas); border-top: 1px solid var(--line); }

@@ -1,5 +1,5 @@
 // Reads one Amazon book page through a bookmarklet and hands it to the app in the address.
-import { LANGUAGES, type Book, coverUrl, newBook, newEbook } from './model'
+import { LANGUAGES, type Book, type EbookStatus, amazonCover, coverUrl, newBook, newEbook, tidyNames } from './model'
 
 export interface Found {
   title?: string
@@ -88,16 +88,59 @@ export function toBook(found: Found): Book {
   return book
 }
 
-/** The catalog's book with what the new one adds: its ebooks and ways found, and anything left empty. */
-export function addTo(target: Book, from: Book): Book {
-  const links = new Set(target.ebooks.map((e) => e.link).filter(Boolean))
-  const ebooks = [...target.ebooks, ...from.ebooks.filter((e) => !links.has(e.link))]
+export type Side = 'mine' | 'theirs'
+export const PICKED = ['title', 'author', 'language', 'cover', 'description'] as const
+
+/** What to keep from each side when adding a read book to one in the catalog. */
+export interface Picks {
+  title: Side; author: Side; language: Side; cover: Side; description: Side
+  /** Keep the title or author not picked as an alternative. */
+  altTitle: boolean; altAuthor: boolean
+  ebook: boolean; status: EbookStatus
+}
+
+/** What each side holds for a field, as compared and shown. */
+export const fieldOf = (book: Book, field: (typeof PICKED)[number]) =>
+  (field === 'cover' ? coverUrl(book) : book[field]) ?? ''
+
+/** The book's own values are kept, and Amazon's fill what is empty. */
+export function defaultPicks(target: Book, from: Book): Picks {
+  const side = (f: (typeof PICKED)[number]): Side => (!fieldOf(target, f) && fieldOf(from, f) ? 'theirs' : 'mine')
   return {
-    ...target, ebooks, noEbook: ebooks.length ? false : target.noEbook, vias: [...target.vias, ...from.vias],
-    ...(!target.author && from.author && { author: from.author }),
-    ...(!target.language && from.language && { language: from.language }),
-    ...(!target.description && from.description && { description: from.description }),
-    // A cover link outranks the ebook link's cover, so it only goes on a book showing none.
-    ...(!coverUrl(target) && from.cover && { cover: from.cover }),
+    title: side('title'), author: side('author'), language: side('language'), cover: side('cover'), description: side('description'),
+    altTitle: false, altAuthor: false, ebook: true, status: 'published',
   }
+}
+
+/** The new ebooks this book does not have yet, told apart by Amazon product. */
+export function newEbooks(target: Book, from: Book) {
+  const key = (link: string) => amazonCover(link) ?? link
+  const have = new Set(target.ebooks.map((e) => e.link).filter(Boolean).map(key))
+  return from.ebooks.filter((e) => !have.has(key(e.link)))
+}
+
+export function merge(target: Book, from: Book, picks: Picks): Book {
+  const value = (f: 'title' | 'author' | 'language') => (picks[f] === 'theirs' ? from[f] : target[f])
+  const alts = (main: 'title' | 'author', list: 'altTitles' | 'altAuthors', keep: boolean) => {
+    const other = picks[main] === 'theirs' ? target[main] : from[main]
+    return [...new Set([...target[list], ...from[list], ...(keep ? [other] : [])])].filter((a) => a && a !== value(main))
+  }
+  const added = picks.ebook ? newEbooks(target, from).map((e) => ({ ...e, status: picks.status })) : []
+  const ebooks = [...target.ebooks, ...added]
+  const description = picks.description === 'theirs' ? from.description : target.description
+  // The page the other side's cover comes from: its cover link, or else its ebook.
+  // A book showing no cover needs no cover link when an added ebook brings one.
+  const brought = !coverUrl(target) && added.length > 0
+  const cover = picks.cover === 'theirs' && !brought ? from.cover ?? from.ebooks[0]?.link : target.cover
+  return tidyNames({
+    ...target,
+    title: value('title'), altTitles: alts('title', 'altTitles', picks.altTitle),
+    author: value('author'), altAuthors: alts('author', 'altAuthors', picks.altAuthor),
+    language: value('language'),
+    ...(description && { description }),
+    ...(cover && { cover }),
+    ebooks, noEbook: ebooks.length ? false : target.noEbook,
+    vias: [...target.vias, ...from.vias],
+    notes: [target.notes, from.notes].filter((n) => n.trim()).join('\n\n'),
+  })
 }

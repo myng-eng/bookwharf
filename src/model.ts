@@ -153,7 +153,7 @@ export const isShortLink = (link: string) => /^(amzn\.[a-z]+|a\.co)$/.test(hostA
 const isAmazon = (link: string) => /(^|\.)amazon(\.[a-z]{2,3}){1,2}$/.test(hostAndPath(link)?.hostname ?? '')
 
 /** The cover image for an Amazon product page, from the product code in its address. */
-function amazonCover(link: string) {
+export function amazonCover(link: string) {
   const url = hostAndPath(link)
   if (!url || !isAmazon(link)) return undefined
   const code = url.pathname.match(/\/(?:dp|gp\/product|gp\/aw\/d|o\/ASIN|exec\/obidos\/ASIN)\/([A-Z0-9]{10})(?=\/|$)/i)?.[1]

@@ -1,4 +1,4 @@
-import { addTo, readFound, toBook } from './amazon'
+import { type Picks, defaultPicks, merge, readFound, toBook } from './amazon'
 import { describe, expect, it } from 'vitest'
 import {
   type Ebook, NO_AWARD_FILTERS, NO_FILTERS, availability, awardGroups, bookGroups, otherNames, bulkBooks, fold, isLatin, newAward, newBook, newEbook, newVia, repeatedTitles, safeUrl, selectAwards, selectBooks,
@@ -213,20 +213,31 @@ describe('adding from Amazon', () => {
     expect(readFound('nonsense')).toBeNull()
     expect(readFound(encodeURIComponent('{"title":1}'))).toBeNull()
   })
-  it('fills an author and language the book was missing', () => {
-    const bulk = { ...newBook(), title: 'スワン' }
-    expect(addTo(bulk, toBook(page({})))).toMatchObject({ author: '呉 勝浩', language: 'ja' })
-    expect(addTo({ ...bulk, author: 'kept', language: 'en' }, toBook(page({})))).toMatchObject({ author: 'kept', language: 'en' })
+  const add = (target: ReturnType<typeof newBook>, from = toBook(page({})), part: Partial<Picks> = {}) =>
+    merge(target, from, { ...defaultPicks(target, from), ...part })
+  const bulk = () => ({ ...newBook(), title: 'スワン' })
+
+  it('keeps the book’s own values and fills what is empty', () => {
+    expect(add(bulk())).toMatchObject({ author: '呉 勝浩', language: 'ja', description: 'x' })
+    expect(add({ ...bulk(), author: 'kept', language: 'en', noEbook: true })).toMatchObject({ author: 'kept', language: 'en', noEbook: false, altAuthors: [] })
   })
-  it('takes a print cover only when the book shows none', () => {
+  it('keeps the value not picked as an alternative when asked', () => {
+    const mine = { ...bulk(), author: 'Katsuhiro Go' }
+    expect(add(mine, undefined, { author: 'theirs', altAuthor: true })).toMatchObject({ author: '呉 勝浩', altAuthors: ['Katsuhiro Go'] })
+    expect(add(mine, undefined, { altAuthor: true })).toMatchObject({ author: 'Katsuhiro Go', altAuthors: ['呉 勝浩'] })
+    expect(add(mine, undefined, { author: 'theirs' }).altAuthors).toEqual([])
+  })
+  it('adds the ebook once, with the status picked, or not at all', () => {
+    const once = add(bulk(), undefined, { status: 'sailed' })
+    expect(once.ebooks).toMatchObject([{ status: 'sailed' }])
+    expect(add(once).ebooks).toHaveLength(1)
+    expect(add(bulk(), undefined, { ebook: false }).ebooks).toEqual([])
+  })
+  it('keeps the cover the book shows unless Amazon’s is picked', () => {
     const print = toBook(page({ format: 'Print' }))
-    expect(addTo({ ...newBook(), title: 'スワン' }, print).cover).toBe(print.cover)
-    expect(addTo(toBook(page({ url: 'https://www.amazon.co.jp/dp/B000000000' })), print).cover).toBeUndefined()
-  })
-  it('adds the ebook to a book once, without overwriting', () => {
-    const target = { ...newBook(), title: 'スワン', description: 'mine', noEbook: true }
-    const once = addTo(target, toBook(page({})))
-    expect(once).toMatchObject({ description: 'mine', noEbook: false })
-    expect(addTo(once, toBook(page({}))).ebooks).toHaveLength(1)
+    const mine = toBook(page({ url: 'https://www.amazon.co.jp/dp/B000000000' }))
+    expect(add(bulk(), print).cover).toBe(print.cover)
+    expect(add(mine, print).cover).toBeUndefined()
+    expect(add(mine, print, { cover: 'theirs' }).cover).toBe(print.cover)
   })
 })

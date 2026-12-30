@@ -1,4 +1,4 @@
-import { addTo } from '../amazon'
+import { Review } from './Review'
 import { type KeyboardEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Area, Choice, Cover, Language, Link, NameFields, Select, Text } from '../fields'
@@ -132,6 +132,7 @@ export function BookForm({ id }: { id: string }) {
   const ebookChoice = useRef<HTMLDivElement>(null)
   const [notesOpen, setNotesOpen] = useState(false)
   const [coverOpen, setCoverOpen] = useState(false)
+  const [reviewing, setReviewing] = useState('')
   const [ask, dialog] = useConfirm()
   const book = stored ?? (isNew ? draft : undefined)
   const title = isNew ? 'Add book' : 'Edit book'
@@ -184,11 +185,12 @@ export function BookForm({ id }: { id: string }) {
   const twins = isNew ? sameTitle(book, data.books.records) : []
   const filled = readPref<{ id: string; format: string } | null>('filled', null)
   const fromAmazon = isNew && filled?.id === book.id ? filled : null
-  const addToExisting = (target: Book) => {
+  const target = fromAmazon ? data.books.records.find((b) => b.id === reviewing) : undefined
+  const addToExisting = (merged: Book) => {
     setDeleted(true)
     writePref('draft', null)
-    store.put('books', addTo(target, tidyNames(book)))
-    swap(`books/${target.id}`)
+    store.put('books', merged)
+    swap(`books/${merged.id}`)
   }
   const names = ['title', 'author'] as const
   const commit = () => {
@@ -227,7 +229,7 @@ export function BookForm({ id }: { id: string }) {
 
   return (
     <Window kind="Book" label={title} onClose={close}>
-      <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); save() }}>
+      {target ? <Review target={target} from={tidyNames(book)} onBack={() => setReviewing('')} onConfirm={addToExisting} /> : <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); save() }}>
         <FormHead title={title} submit={isNew ? 'Save' : 'Done'} done={!!book.title.trim()} other={isNew
           ? <button type="button" className="button" onClick={() => void cancel()}>Cancel</button>
           : <button type="button" className="button" onClick={() => void remove()}>Delete book</button>}>
@@ -244,7 +246,7 @@ export function BookForm({ id }: { id: string }) {
                 : twins.map((b) => (
                   <div key={b.id}>
                     <p>Already in your catalog: <a href={`#/books/${b.id}`}>{b.title || b.altTitles[0]}{b.author && `, ${b.author}`}</a></p>
-                    <button type="button" className="button" onClick={() => addToExisting(b)}>
+                    <button type="button" className="button" onClick={() => setReviewing(b.id)}>
                       {book.ebooks.length > 0 ? 'Add this ebook to it' : 'Add these details to it'}
                     </button>
                   </div>
@@ -358,7 +360,7 @@ export function BookForm({ id }: { id: string }) {
           )}
 
         {dialog}
-      </form>
+      </form>}
     </Window>
   )
 }
