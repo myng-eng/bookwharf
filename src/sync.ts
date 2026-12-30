@@ -115,10 +115,16 @@ export class Store {
     return new Date(Math.max(Date.now(), before ? Date.parse(before) + 1 : 0)).toISOString()
   }
   put<K extends Kind>(kind: K, record: K extends 'books' ? Book : Award) {
+    this.putAll(kind, [record])
+  }
+  /** Several records in one change, so the browser copy is written once. */
+  putAll<K extends Kind>(kind: K, added: (K extends 'books' ? Book : Award)[]) {
     const { data } = this.snap
-    const old = (data[kind].records as (Book | Award)[]).find((r) => r.id === record.id)
-    const next = { ...record, updatedAt: this.stamp(old?.updatedAt) }
-    const records = [...(data[kind].records as (Book | Award)[]).filter((r) => r.id !== record.id), next]
+    const current = data[kind].records as (Book | Award)[]
+    const before = new Map(current.map((r) => [r.id, r.updatedAt]))
+    const next = added.map((r) => ({ ...r, updatedAt: this.stamp(before.get(r.id)) }))
+    const ids = new Set(next.map((r) => r.id))
+    const records = [...current.filter((r) => !ids.has(r.id)), ...next]
     this.change({ ...data, [kind]: { ...data[kind], records } })
   }
   remove(kind: Kind, id: string) {

@@ -44,20 +44,25 @@ const useWide = () => useSyncExternalStore(watchWide, () => matchMedia(WIDE).mat
 
 export interface Chip { key: string; label: string; clear: () => void }
 /** Search, filters, name script and the add button. Books and Awards use the same one. A side column when wide. */
-export function Toolbar({ hint, query, setQuery, mode, setMode, add, chips, result, onClear, children }: {
+export function Toolbar({ hint, query, setQuery, mode, setMode, add, also, chips, result, onClear, children }: {
   hint: string; query: string; setQuery: (q: string) => void; mode: ViewMode; setMode: (m: ViewMode) => void
-  add: { href: string; label: string }; chips: Chip[]; result?: string; onClear: () => void; children: ReactNode
+  add: { href: string; label: string }; also?: { href: string; label: string }; chips: Chip[]; result?: string; onClear: () => void; children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const search = useRef<HTMLInputElement>(null)
   const wide = useWide()
   // Tab order follows the screen: the add button leads the side column and ends the top row.
-  const addLink = <a className="button primary add" href={add.href}>{add.label}</a>
+  const adds = (
+    <div className="adds">
+      <a className="button primary add" href={add.href}>{add.label}</a>
+      {also && <a className="button" href={also.href}>{also.label}</a>}
+    </div>
+  )
   return (
     <div className="toolbar">
       <div className="tools">
-        {wide && addLink}
+        {wide && adds}
         <div className="search">
           <label htmlFor={id}>Search</label>
           <input ref={search} id={id} type="search" placeholder={hint} value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -68,7 +73,7 @@ export function Toolbar({ hint, query, setQuery, mode, setMode, add, chips, resu
           </button>
         )}
         <div className="names"><Choice legend="Names" value={mode} onChange={setMode} options={VIEW_MODES} /></div>
-        {!wide && addLink}
+        {!wide && adds}
       </div>
       <div className="filters" id={`${id}-f`} hidden={!wide && !open}>{children}</div>
       {result && (

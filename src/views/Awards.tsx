@@ -186,7 +186,7 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
                 {books.map(({ book, via }) => (
                   <li key={via.id}>
                     <a href={`#/books/${book.id}`}><Written shown={shownTitle(book, mode)} language={book.language} what="title" /></a>
-                    <span className="quiet">{[via.year, via.subPrize, RESULTS[via.result].toLowerCase()].filter(Boolean).join(', ')}</span>
+                    <span className="quiet">{[via.year, via.subPrize, via.result && RESULTS[via.result].toLowerCase()].filter(Boolean).join(', ')}</span>
                   </li>
                 ))}
               </ul>

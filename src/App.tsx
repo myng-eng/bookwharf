@@ -6,12 +6,14 @@ import { useStore, watchPage } from './store'
 import { AwardForm, Awards } from './views/Awards'
 import { BookForm } from './views/BookForm'
 import { Books } from './views/Books'
+import { BulkForm } from './views/BulkForm'
 import { Settings } from './views/Settings'
 
 const pageName = ({ page, id }: Route) => {
   if (page === 'settings') return 'Settings'
   const one = page === 'books' ? 'book' : 'award'
   if (!id) return page === 'books' ? 'Books' : 'Awards'
+  if (page === 'books' && id === 'bulk') return 'Bulk add books'
   return id === 'new' ? `Add ${one}` : `Edit ${one}`
 }
 
@@ -63,7 +65,8 @@ export function App() {
         {route.page === 'awards' && <Awards mode={mode} setMode={setMode} filters={awardFilters} setFilters={setAwardFilters} />}
         {route.page === 'settings' && <Settings />}
       </main>
-      {route.page === 'books' && route.id && <BookForm key={route.id} id={route.id} />}
+      {route.page === 'books' && route.id === 'bulk' && <BulkForm />}
+      {route.page === 'books' && route.id && route.id !== 'bulk' && <BookForm key={route.id} id={route.id} />}
       {route.page === 'awards' && route.id && <AwardForm key={route.id} id={route.id} mode={mode} />}
     </>
   )

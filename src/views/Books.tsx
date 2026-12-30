@@ -10,9 +10,9 @@ import { useStore } from '../store'
 function ViaLine({ via, awards, mode }: { via: Via; awards: Award[]; mode: ViewMode }) {
   if (via.type === 'award') {
     const award = awards.find((a) => a.id === via.awardId)
-    const rest = [via.year, via.subPrize, RESULTS[via.result].toLowerCase()].filter(Boolean).join(', ')
-    if (!award) return <>Award not chosen, {rest}</>
-    return <><Written shown={shownTitle(award, mode)} language={award.language} what="title" />, {rest}</>
+    const rest = [via.year, via.subPrize, via.result && RESULTS[via.result].toLowerCase()].filter(Boolean).map((part) => `, ${part}`).join('')
+    if (!award) return <>Award not chosen{rest}</>
+    return <><Written shown={shownTitle(award, mode)} language={award.language} what="title" />{rest}</>
   }
   if (via.type === 'social') return <External href={via.link}>{via.source || VIA_TYPES.social}</External>
   return <>{via.note || VIA_TYPES.personal}</>
@@ -78,7 +78,7 @@ export function Books({ mode, setMode, filters, setFilters }: {
     <>
       <h1 className="sr">Books</h1>
       <Toolbar hint="Title, author or award" query={filters.query} setQuery={(query) => set({ query })} mode={mode} setMode={setMode}
-        add={{ href: '#/books/new', label: 'Add book' }} chips={chips} onClear={clear}
+        add={{ href: '#/books/new', label: 'Add book' }} also={{ href: '#/books/bulk', label: 'Bulk add' }} chips={chips} onClear={clear}
         result={filtering ? `${shown.length} of ${counted(books.length, 'book')}` : undefined}>
         <Select label="Language" empty="Any" value={filters.language} onChange={(language) => set({ language })}
           options={byName(Object.fromEntries(languages.map((l) => [l, languageName(l)])))} />
@@ -121,7 +121,10 @@ function Empty() {
     <div className="empty cta">
       <h2>No books logged yet</h2>
       <p>Add a book with its title, author and language, where you found it, then whether an ebook exists.</p>
-      <a className="button primary" href="#/books/new">Add book</a>
+      <div className="actions">
+        <a className="button primary" href="#/books/new">Add book</a>
+        <a className="button" href="#/books/bulk">Bulk add</a>
+      </div>
       {!connection && <p>If you already have a catalog, <a href="#/settings">connect GitHub</a> to load it.</p>}
     </div>
   )
