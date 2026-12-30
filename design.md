@@ -37,6 +37,8 @@ All are system fonts, with CJK fallbacks. No web fonts.
 
 **Book card.** White title bar, black rule, body tinted by availability: author and original language, one line per ebook (language, then status), and where the book was found, under a rule, one source per line.
 
+**Award result.** On the card and the info screen an award reads label, name, year, then any sub prize. The label is a soft fill with no border, holding a black medal and the word: solid for Winner, half for Shortlisted, empty for Longlisted.
+
 **Award card.** White throughout: flag, name and book count, then one row of status labels. An award with no books is the title row alone.
 
 **Info screen.** A book opens on a tinted title block with the status name above the title. Ebook links name their language, with the status beside them. The date added is one small line at the end. An award lists its books two lines each, with the status at the right.

@@ -7,12 +7,29 @@ import {
 import { usePref } from '../prefs'
 import { useStore } from '../store'
 
+/** A result's label. The medal is solid, half or empty, and only decorates the word. */
+const Result = ({ result }: { result: keyof typeof RESULTS }) => (
+  <span className="result">
+    <svg viewBox="0 0 13 16" aria-hidden="true">
+      <path d="M2 0h3l2 5H5zM11 0H8L6 5h2z" />
+      <circle cx="6.5" cy="10.5" r="4.6" className={result === 'winner' ? 'solid' : 'ring'} />
+      {result === 'shortlisted' && <path d="M6.5 5.9a4.6 4.6 0 0 0 0 9.2z" />}
+    </svg>
+    {RESULTS[result]}
+  </span>
+)
+
 export function ViaLine({ via, awards, mode }: { via: Via; awards: Award[]; mode: ViewMode }) {
   if (via.type === 'award') {
     const award = awards.find((a) => a.id === via.awardId)
-    const rest = [via.year, via.subPrize, via.result && RESULTS[via.result].toLowerCase()].filter(Boolean).map((part) => `, ${part}`).join('')
-    if (!award) return <>Award not chosen{rest}</>
-    return <><Written shown={shownTitle(award, mode)} language={award.language} what="title" />{rest}</>
+    return (
+      <>
+        {via.result && <Result result={via.result} />}
+        {award ? <Written shown={shownTitle(award, mode)} language={award.language} what="title" /> : 'Award not chosen'}
+        {via.year && `\u00a0${via.year}`}{/* Never a year alone on a line. */}
+        {via.subPrize && `, ${via.subPrize}`}
+      </>
+    )
   }
   if (via.type === 'social') return <External href={via.link}>{via.source || VIA_TYPES.social}</External>
   return <>{via.note || VIA_TYPES.personal}</>
