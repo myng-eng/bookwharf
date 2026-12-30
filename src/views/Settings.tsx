@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { fileName, serialize } from '../data'
 import { Choice, Text, counted } from '../fields'
+import { Section, useConfirm } from '../layout'
 import { type Theme, applyTheme, usePref } from '../prefs'
 import { store, useStore } from '../store'
 
@@ -25,6 +26,8 @@ export function Settings() {
   // Keyboard focus returns here when the control that held it goes away.
   const heading = useRef<HTMLHeadingElement>(null)
   const [theme, setTheme] = usePref<Theme>('theme', 'system')
+
+  const [ask, dialog] = useConfirm()
 
   const connect = async () => {
     setError('')
@@ -52,10 +55,9 @@ export function Settings() {
   }[status.state]
 
   return (
-    <div className="page">
-      <h1>Settings</h1>
-      <section className="part">
-        <h2 ref={heading} tabIndex={-1}>GitHub</h2>
+    <div className="form">
+      <h1 className="sr">Settings</h1>
+      <Section name="GitHub" note="Where your catalog is saved." headingRef={heading}>
         <p role="status">{message}</p>
         {connection && (
           <>
@@ -65,8 +67,8 @@ export function Settings() {
               {!status.refused && (
                 <button type="button" className="button" aria-expanded={replacing} onClick={() => setReplacing(!replacing)}>Replace token</button>
               )}
-              <button type="button" className="button" onClick={() => {
-                if (!confirm('Remove the token from this device? Your books stay in this browser and on GitHub.')) return
+              <button type="button" className="button" onClick={async () => {
+                if (!(await ask('Remove the token from this device? Your books stay in this browser and on GitHub.', 'Remove token'))) return
                 store.unlink()
                 heading.current?.focus()
               }}>Remove token</button>
@@ -87,17 +89,16 @@ export function Settings() {
             </div>
           </form>
         )}
-      </section>
-      <section className="part">
-        <h2>Appearance</h2>
+      </Section>
+      <Section name="Appearance" note="On this device.">
         <Choice legend="Theme" value={theme} options={{ system: 'Match device', light: 'Light', dark: 'Dark' }}
           onChange={(t) => { setTheme(t); applyTheme() }} />
-      </section>
-      <section className="part">
-        <h2>Backup</h2>
+      </Section>
+      <Section name="Backup" note="A copy you keep yourself.">
         <p>{counted(data.books.records.length, 'book')} and {counted(data.awards.records.length, 'award')} on this device.</p>
         <button type="button" className="button" onClick={download}>Download JSON backup</button>
-      </section>
+      </Section>
+      {dialog}
     </div>
   )
 }

@@ -190,3 +190,29 @@ export function selectBooks(books: Book[], awards: Award[], f: Filters, mode: Vi
   if (f.sort === 'author') return kept.sort(byText((b) => shownAuthor(b, mode).text))
   return kept.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
+
+export interface AwardFilters {
+  query: string
+  language: string
+  year: string
+  sort: 'title' | 'books' | 'added'
+}
+export const NO_AWARD_FILTERS: AwardFilters = { query: '', language: '', year: '', sort: 'title' }
+
+export const booksOf = (books: Book[], awardId: string) =>
+  books.filter((b) => b.vias.some((v) => v.type === 'award' && v.awardId === awardId))
+
+export function selectAwards(awards: Award[], books: Book[], f: AwardFilters, mode: ViewMode): Award[] {
+  const words = fold(f.query).split(/\s+/).filter(Boolean)
+  const count = new Map(awards.map((a) => [a.id, booksOf(books, a.id).length]))
+  const kept = awards.filter((a) => {
+    if (f.language && a.language !== f.language) return false
+    if (f.year && !books.some((b) => b.vias.some((v) => v.type === 'award' && v.awardId === a.id && v.year === f.year))) return false
+    const hay = fold([a.title, a.altTitle, a.description, ...a.subPrizes].join(' '))
+    return words.every((w) => hay.includes(w))
+  })
+  const byTitle = (a: Award, b: Award) => shownTitle(a, mode).text.localeCompare(shownTitle(b, mode).text)
+  if (f.sort === 'books') return kept.sort((a, b) => count.get(b.id)! - count.get(a.id)! || byTitle(a, b))
+  if (f.sort === 'added') return kept.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return kept.sort(byTitle)
+}
