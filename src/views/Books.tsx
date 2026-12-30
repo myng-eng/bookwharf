@@ -2,7 +2,7 @@ import { External, Flag, Select, Written, counted } from '../fields'
 import { type Chip, Section, Toolbar, useFetching } from '../layout'
 import {
   type Award, type Availability, type Book, type Ebook, EBOOK_STATUS, type Filters, NO_FILTERS, RESULTS, VIA_TYPES, type Via,
-  type ViewMode, bookGroups, languageName, selectBooks, shownAuthor, shownTitle,
+  type ViewMode, bookGroups, languageFlag, languageName, selectBooks, shownAuthor, shownTitle,
 } from '../model'
 import { usePref } from '../prefs'
 import { useStore } from '../store'
@@ -46,18 +46,26 @@ export const EbookLink = ({ ebook }: { ebook: Ebook }) => (
 function Card({ book, awards, mode }: { book: Book; awards: Award[]; mode: ViewMode }) {
   const title = shownTitle(book, mode)
   const author = shownAuthor(book, mode)
+  const flagged = Boolean(languageFlag(book.language))
   return (
     <li className="card">
-      <h3>
-        <a href={`#/books/${book.id}`}>
-          {title.text ? <Written shown={title} language={book.language} what="title" /> : 'Untitled'}
-        </a>
-      </h3>
-      <p>
-        {author.text && <Written shown={author} language={book.language} what="author" />}
-        {author.text && book.language && ' '}
-        {book.language && <Flag code={book.language} />}
-      </p>
+      <div className="head">
+        <div>
+          <h3>
+            <a href={`#/books/${book.id}`}>
+              {title.text ? <Written shown={title} language={book.language} what="title" /> : 'Untitled'}
+            </a>
+          </h3>
+          {(author.text || (book.language && !flagged)) && (
+            <p>
+              {author.text && <Written shown={author} language={book.language} what="author" />}
+              {/* A language with no flag is named in words, after the author. */}
+              {book.language && !flagged && <> <Flag code={book.language} /></>}
+            </p>
+          )}
+        </div>
+        {flagged && <Flag code={book.language} />}
+      </div>
       {book.ebooks.length > 0 && (
         <ul className="editions" aria-label="Ebooks">
           {book.ebooks.map((e) => (

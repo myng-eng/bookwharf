@@ -165,7 +165,10 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); gap: 0.75rem; }
 .card { position: relative; display: flex; flex-direction: column; gap: 0.25rem; padding-bottom: 0.75rem; background: var(--tint); color: #000; border: 1px solid var(--line); }
 .card > h3 { padding: 0.5rem 0.75rem; margin-bottom: 0.5rem; background: var(--canvas); color: var(--ink); border-bottom: 1px solid var(--line); }
-.card > :not(h3) { margin-inline: 0.75rem; }
+.card > :not(h3, .head) { margin-inline: 0.75rem; }
+/* A book's title and author share the white block, with the flag of its original language to their left. */
+.card > .head { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.5rem 0.75rem; margin-bottom: 0.5rem; background: var(--canvas); color: var(--ink); border-bottom: 1px solid var(--line); }
+.head .flag { order: -1; flex: none; margin-top: 0.05rem; }
 .card:hover { box-shadow: 3px 3px 0 var(--line); }
 .card a, .card .quiet { color: inherit; }
 .card h3 a { text-decoration: none; }
