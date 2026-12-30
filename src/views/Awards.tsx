@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Area, External, Language, Lines, Link, NameFields, Select, Written, counted } from '../fields'
+import { Area, External, Flag, Language, Lines, Link, NameFields, Select, Written, counted } from '../fields'
 import { type Chip, FormHead, SAVE_STATE, Section, Toolbar, useConfirm, useFetching } from '../layout'
 import {
   AVAILABILITY, type Award, type AwardFilters, type Book, NO_AWARD_FILTERS, type ViewMode, availability, awardGroups, booksOf, languageName,
@@ -33,7 +33,7 @@ function AwardCard({ award, books, mode }: { award: Award; books: Book[]; mode: 
         {award.title ? <Written shown={shownTitle(award, mode)} language={award.language} what="title" /> : 'Untitled award'}
       </a></h3>
       {(award.language || award.link) && (
-        <p>{award.language && languageName(award.language)}{award.language && award.link && ', '}{award.link && <External href={award.link}>website</External>}</p>
+        <p>{award.language && <Flag code={award.language} />}{award.language && award.link && ' '}{award.link && <External href={award.link}>website</External>}</p>
       )}
       {award.description && <p className="quiet">{award.description}</p>}
       {books.length > 0 && <Depth books={books} />}

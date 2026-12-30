@@ -77,6 +77,17 @@ export const LANGUAGES: Record<string, string> = {
 }
 export const languageName = (code: string) => LANGUAGES[code] ?? code
 
+/** A language is not a country, so each gets the flag of one country that speaks it. */
+const FLAG_COUNTRY: Record<string, string> = {
+  en: 'GB', vi: 'VN', ja: 'JP', 'zh-Hans': 'CN', 'zh-Hant': 'TW', ko: 'KR', ar: 'SA', bn: 'BD', cs: 'CZ',
+  da: 'DK', nl: 'NL', fi: 'FI', fr: 'FR', de: 'DE', el: 'GR', he: 'IL', hi: 'IN', hu: 'HU', is: 'IS', id: 'ID',
+  it: 'IT', no: 'NO', fa: 'IR', pl: 'PL', pt: 'PT', ro: 'RO', ru: 'RU', es: 'ES', sv: 'SE', th: 'TH', tr: 'TR',
+  uk: 'UA', ur: 'PK',
+}
+/** A flag emoji is the country code spelled in regional indicator letters. */
+export const languageFlag = (code: string): string | undefined =>
+  FLAG_COUNTRY[code]?.replace(/[A-Z]/g, (c) => String.fromCodePoint(0x1f1e6 + c.charCodeAt(0) - 65))
+
 /** First match wins: a copy in hand outranks a published edition. */
 export function availability(book: Pick<Book, 'ebooks' | 'noEbook'>): Availability {
   if (book.ebooks.some((e) => e.status === 'sailed')) return 'sailed'

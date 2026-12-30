@@ -1,4 +1,4 @@
-import { External, Select, Written, counted } from '../fields'
+import { External, Flag, Select, Written, counted } from '../fields'
 import { type Chip, Section, Toolbar, useFetching } from '../layout'
 import {
   type Award, type Availability, type Book, EBOOK_STATUS, type Filters, NO_FILTERS, RESULTS, VIA_TYPES, type Via,
@@ -30,14 +30,14 @@ function Card({ book, awards, mode }: { book: Book; awards: Award[]; mode: ViewM
       </h3>
       <p>
         {author.text && <Written shown={author} language={book.language} what="author" />}
-        {author.text && book.language && ', '}
-        {book.language && languageName(book.language)}
+        {author.text && book.language && ' '}
+        {book.language && <Flag code={book.language} />}
       </p>
       {book.ebooks.length > 0 && (
         <ul className="editions" aria-label="Ebooks">
           {book.ebooks.map((e) => (
             <li key={e.id}>
-              <External href={e.link}>{e.language ? `${languageName(e.language)} ebook` : 'Ebook'}</External>
+              <External href={e.link}>{e.language ? <><Flag code={e.language} /> ebook</> : 'Ebook'}</External>
               <span className={`st st-${e.status}`}>{EBOOK_STATUS[e.status]}</span>
             </li>
           ))}

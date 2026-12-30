@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   type Ebook, NO_AWARD_FILTERS, NO_FILTERS, availability, awardGroups, bookGroups, otherNames, bulkBooks, fold, isLatin, newAward, newBook, newEbook, newVia, repeatedTitles, safeUrl, selectAwards, selectBooks,
   shownTitle, textLang, tidyNames,
+  LANGUAGES, languageFlag,
 } from './model'
 
 const ebooks = (...statuses: Ebook['status'][]) => statuses.map((status) => ({ ...newEbook(newBook()), status }))
@@ -141,5 +142,17 @@ describe('list sections', () => {
   })
   it('lists the other names once', () => {
     expect(otherNames('雪国', ['Snow Country', '', 'Snow Country'], 'Snow Country')).toEqual(['雪国'])
+  })
+})
+
+describe('language flags', () => {
+  it('has a flag for every language except "other"', () => {
+    expect(Object.keys(LANGUAGES).filter((code) => !languageFlag(code))).toEqual(['other'])
+  })
+
+  it('spells the country in regional indicators', () => {
+    expect(languageFlag('ja')).toBe('🇯🇵')
+    expect(languageFlag('en')).toBe('🇬🇧')
+    expect(languageFlag('xx')).toBeUndefined()
   })
 })

@@ -1,8 +1,8 @@
 import type { KeyboardEvent } from 'react'
-import { External, Written } from '../fields'
+import { External, Flag, Written } from '../fields'
 import {
   type Award, type AwardFilters, type Book, EBOOK_STATUS, type Filters, RESULTS, type ViewMode, availability, awardGroups, bookGroups,
-  booksOf, languageName, otherNames, selectAwards, selectBooks, shownAuthor, shownTitle, textLang,
+  booksOf, otherNames, selectAwards, selectBooks, shownAuthor, shownTitle, textLang,
 } from '../model'
 import { closeWindow, currentEntry, swap } from '../nav'
 import { readPref } from '../prefs'
@@ -40,8 +40,8 @@ function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: V
           <p className="byline">
             {author.text && <Written shown={author} language={book.language} what="author" />}
             {otherAuthors.length > 0 && <> (<Names names={otherAuthors} language={book.language} />)</>}
-            {author.text && book.language && ', '}
-            {book.language && languageName(book.language)}
+            {author.text && book.language && ' '}
+            {book.language && <Flag code={book.language} />}
           </p>
         )}
       </div>
@@ -57,7 +57,7 @@ function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: V
                   return (
                     <li key={e.id}>
                       <span>
-                        <External href={e.link}>{e.language ? `${languageName(e.language)} ebook` : 'Ebook'}</External>
+                        <External href={e.link}>{e.language ? <><Flag code={e.language} /> ebook</> : 'Ebook'}</External>
                         {own.length > 0 && <span className="quiet own"><Names names={own} language={e.language} /></span>}
                       </span>
                       <span className={`st st-${e.status}`}>{EBOOK_STATUS[e.status]}</span>
@@ -98,7 +98,7 @@ function AwardInfo({ award, books, mode }: { award: Award; books: Book[]; mode: 
       <div className="info-head">
         <Heading record={award} language={award.language} mode={mode} />
         {(award.language || award.link) && (
-          <p className="byline">{award.language && languageName(award.language)}{award.language && award.link && ', '}{award.link && <External href={award.link}>website</External>}</p>
+          <p className="byline">{award.language && <Flag code={award.language} />}{award.language && award.link && ' '}{award.link && <External href={award.link}>website</External>}</p>
         )}
         {award.description.trim() && <p className="prose">{award.description}</p>}
         {rows.length > 0 ? <Depth books={booksOf(books, award.id)} /> : <p className="quiet">No books logged from this award yet.</p>}

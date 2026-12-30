@@ -1,5 +1,5 @@
 import { type InputHTMLAttributes, type ReactNode, useId, useState } from 'react'
-import { LANGUAGES, type Shown, type Titled, safeUrl, textLang } from './model'
+import { LANGUAGES, type Shown, type Titled, languageFlag, languageName, safeUrl, textLang } from './model'
 
 export function Text({ label, value, onChange, hint, options, ...rest }: {
   label: string; value: string; onChange: (v: string) => void; hint?: string; options?: string[]
@@ -149,6 +149,13 @@ export const Written = ({ shown, language, what }: { shown: Shown; language: str
     {shown.noLatin && <span className="nolatin"> (no Latin {what})</span>}
   </>
 )
+/** The flag stands in for the name, which stays as its label and tooltip. A language without a flag shows as text. */
+export function Flag({ code }: { code: string }) {
+  const flag = languageFlag(code)
+  const name = languageName(code)
+  return flag ? <span className="flag" role="img" aria-label={name} title={name}>{flag}</span> : <>{name}</>
+}
+
 export function External({ href, children }: { href: string; children: ReactNode }) {
   const url = safeUrl(href)
   return url ? <a href={url} target="_blank" rel="noreferrer">{children}<span className="sr"> (opens in a new tab)</span></a> : <>{children}</>
