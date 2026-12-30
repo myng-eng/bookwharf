@@ -394,3 +394,12 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 }
 
 .flag { display: inline-block; width: 1.333em; height: 1em; vertical-align: -0.125em; border: 1px solid #000; box-sizing: content-box; }
+
+.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+/* The note over a form filled from Amazon. */
+.filled { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem var(--gutter); background: #c0d4a7; color: #000; border-bottom: 1px solid #000; }
+.filled .cover { width: 3.5rem; }
+.filled > div { display: grid; gap: 0.25rem; min-width: 0; }
+.filled h2 { font: 700 1rem/1.35 var(--sans); }
+.filled a { color: #000; }
+.filled .button { margin-top: 0.25rem; background: #fff; color: #000; border-color: #000; }

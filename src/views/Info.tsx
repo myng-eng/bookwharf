@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react'
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { Cover, External, Flag, NoLatin, Written, EBOOK_TONE, StatusTag } from '../fields'
 import {
   AVAILABILITY, type Award, type AwardFilters, type Book, EBOOK_STATUS, type Filters, RESULTS, type ViewMode, availability, awardGroups, bookGroups,
@@ -25,6 +25,26 @@ function Heading({ record, language, mode }: { record: Book | Award; language: s
     <>
       <h1>{title.text ? <Written shown={title} language={language} /> : 'Untitled'}</h1>
       {others.length > 0 && <p className="also"><span className="label">Also titled</span> <Names names={others} language={language} /></p>}
+    </>
+  )
+}
+
+/** The first four lines, and the rest on request. */
+function Description({ text, language }: { text: string; language: string }) {
+  const [open, setOpen] = useState(false)
+  const [cut, setCut] = useState(false)
+  const body = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    const el = body.current!
+    const measure = () => { if (el.classList.contains('clamp')) setCut(el.scrollHeight > el.clientHeight + 1) }
+    const watch = new ResizeObserver(measure)
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [])
+  return (
+    <>
+      <p ref={body} className={open ? 'prose' : 'prose clamp'} lang={textLang(text, language)}>{text}</p>
+      {cut && <button type="button" className="plain" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Less' : 'More'}</button>}
     </>
   )
 }
@@ -56,6 +76,12 @@ function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: V
         </div>
       </div>
       <dl className="facts">
+        {book.description && (
+          <div>
+            <dt>Description</dt>
+            <dd><Description key={book.id} text={book.description} language={book.language} /></dd>
+          </div>
+        )}
         {book.ebooks.length > 0 && (
           <div>
             <dt>Ebooks</dt>

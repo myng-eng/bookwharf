@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { bookmarklet } from '../amazon'
 import { fileName, serialize } from '../data'
 import { Choice, Text, counted } from '../fields'
 import { Section, useConfirm } from '../layout'
@@ -14,6 +15,21 @@ function download() {
   a.download = `bookwharf-${new Date().toISOString().slice(0, 10)}.json`
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function AmazonSetup() {
+  const [copied, setCopied] = useState(false)
+  const code = bookmarklet(location.origin + location.pathname)
+  return (
+    <Section name="Add from Amazon" note="Set up once per browser.">
+      <p>Drag this button to your bookmarks bar. Then open a book page on Amazon and click the bookmark.</p>
+      {/* React refuses a javascript: href, so it is set on the element. */}
+      <a className="button" ref={(a) => a?.setAttribute('href', code)} onClick={(e) => e.preventDefault()}>Add to Bookwharf</a>
+      <button type="button" className="plain" onClick={() => void navigator.clipboard.writeText(code).then(() => setCopied(true))}>
+        {copied ? 'Copied. Paste it as the address of a new bookmark.' : 'Copy the code instead'}
+      </button>
+    </Section>
+  )
 }
 
 export function Settings() {
@@ -94,6 +110,7 @@ export function Settings() {
         <Choice legend="Theme" value={theme} options={{ system: 'Match device', light: 'Light', dark: 'Dark' }}
           onChange={(t) => { setTheme(t); applyTheme() }} />
       </Section>
+      <AmazonSetup />
       <Section name="Backup" note="A copy you keep yourself.">
         <p>{counted(data.books.records.length, 'book')} and {counted(data.awards.records.length, 'award')} on this device.</p>
         <button type="button" className="button" onClick={download}>Download JSON backup</button>

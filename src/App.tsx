@@ -7,12 +7,14 @@ import { AwardForm, Awards } from './views/Awards'
 import { BookForm } from './views/BookForm'
 import { Books } from './views/Books'
 import { BulkForm } from './views/BulkForm'
+import { Import } from './views/Import'
 import { Info } from './views/Info'
 import { Settings } from './views/Settings'
 import { forgetFullScreen } from './window'
 
 const pageName = ({ page, id, edit }: Route) => {
   if (page === 'settings') return 'Settings'
+  if (page === 'import') return 'Add from Amazon'
   const one = page === 'books' ? 'book' : 'award'
   if (!id) return page === 'books' ? 'Books' : 'Awards'
   if (page === 'books' && id === 'bulk') return 'Bulk add books'
@@ -72,6 +74,7 @@ export function App() {
         {list === 'books' && <Books mode={mode} setMode={setMode} filters={filters} setFilters={setFilters} />}
         {list === 'awards' && <Awards mode={mode} setMode={setMode} filters={awardFilters} setFilters={setAwardFilters} />}
         {list === 'settings' && <Settings />}
+        {route.page === 'import' && <Import data={route.id} />}
       </main>
       {route.page === 'books' && route.id === 'bulk' && <BulkForm />}
       {route.page === 'books' && route.id && route.id !== 'bulk' && form && <BookForm key={route.id} id={route.id} />}

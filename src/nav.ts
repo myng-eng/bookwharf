@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 export interface Route { page: string; id: string; edit: boolean }
 const readRoute = (): Route => {
   const [page = '', id = '', action = ''] = location.hash.replace(/^#\/?/, '').split('/')
-  return ['books', 'awards', 'settings'].includes(page)
+  return ['books', 'awards', 'settings', 'import'].includes(page)
     ? { page, id, edit: action === 'edit' }
     : { page: 'books', id: '', edit: false }
 }

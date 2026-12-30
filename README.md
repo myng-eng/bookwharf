@@ -41,3 +41,7 @@ npm test
 ```
 
 A push to `main` tests, builds and deploys to GitHub Pages. The same deploy serves the `test` branch, if there is one, at `/test/` with its own browser storage. After pushing to `test`, run the workflow on `main` to publish it.
+
+## Adding from Amazon
+
+In **Settings**, drag **Add to Bookwharf** to the bookmarks bar. Click it on an Amazon book page to open Add book filled in. It works on desktop browsers and reads the page in your own tab; if Amazon changes its pages, fields may come through empty (`src/amazon.ts`).

@@ -34,6 +34,7 @@ export interface Stamped {
 export interface Book extends Named, Stamped {
   /** An image or Amazon page to take the cover from, when the ebook links do not give the right one. */
   cover?: string
+  description?: string
   noEbook: boolean
   vias: Via[]
   ebooks: Ebook[]

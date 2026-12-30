@@ -1,3 +1,4 @@
+import { addTo } from '../amazon'
 import { type KeyboardEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Area, Choice, Cover, Language, Link, NameFields, Select, Text } from '../fields'
@@ -7,7 +8,7 @@ import {
   coverUrl, isShortLink, languageName, linkedCover, newAward, newBook, newEbook, newVia, sameTitle, shownAuthor, textLang, tidyNames,
 } from '../model'
 import { parseDraft } from '../data'
-import { back, closeWindow } from '../nav'
+import { back, closeWindow, swap } from '../nav'
 import { readPref, writePref } from '../prefs'
 import { store, useStore } from '../store'
 import { Window } from '../window'
@@ -181,6 +182,14 @@ export function BookForm({ id }: { id: string }) {
       : fromEbook && 'Used instead of the ebook link’s cover. Clear this box to go back.')
     : fromEbook && 'This cover comes from your ebook link. Paste a link here only to replace it.'
   const twins = isNew ? sameTitle(book, data.books.records) : []
+  const filled = readPref<{ id: string; format: string } | null>('filled', null)
+  const fromAmazon = isNew && filled?.id === book.id ? filled : null
+  const addToExisting = (target: Book) => {
+    setDeleted(true)
+    writePref('draft', null)
+    store.put('books', addTo(target, tidyNames(book)))
+    swap(`books/${target.id}`)
+  }
   const names = ['title', 'author'] as const
   const commit = () => {
     if (!stored) {
@@ -225,13 +234,30 @@ export function BookForm({ id }: { id: string }) {
           {!isNew && !!book.title.trim() && SAVE_STATE[status.state]}
         </FormHead>
 
+        {fromAmazon && (
+          <div className="filled">
+            <Cover src={cover} />
+            <div>
+              <h2>Filled from Amazon{fromAmazon.format && ` (${fromAmazon.format})`}</h2>
+              {twins.length === 0
+                ? <p>Check it, add how you found it, then Save.</p>
+                : twins.map((b) => (
+                  <div key={b.id}>
+                    <p>Already in your catalog: <a href={`#/books/${b.id}`}>{b.title || b.altTitles[0]}{b.author && `, ${b.author}`}</a></p>
+                    {book.ebooks.length > 0 && <button type="button" className="button" onClick={() => addToExisting(b)}>Add this ebook to it</button>}
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
+
         <FoundVia vias={book.vias} awards={data.awards.records}
           onChange={(vias) => set({ vias })} focusFirst={isNew} />
 
         <Section name="Book">
           <NameFields record={book} fields={[...names]} onChange={set} titleNote={isNew && (
             <div className="twins" role="status">
-              {twins.length > 0 && (
+              {twins.length > 0 && !fromAmazon && (
                 <>
                   <p>Already in your catalog:</p>
                   <ul>
@@ -246,6 +272,7 @@ export function BookForm({ id }: { id: string }) {
           )} />
           {stored && !book.title.trim() && <p className="problem" role="alert">This book has no title. It is listed as Untitled.</p>}
           <div className="pair"><Language value={book.language} onChange={(language) => set({ language })} /></div>
+          <Area label="Description" rows={4} value={book.description ?? ''} onChange={(v) => set({ description: v || undefined })} />
           {coverOpen || book.cover || cover
             ? (
               <div className="cover-field">

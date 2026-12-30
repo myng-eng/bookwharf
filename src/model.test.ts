@@ -1,3 +1,4 @@
+import { addTo, readFound, toBook } from './amazon'
 import { describe, expect, it } from 'vitest'
 import {
   type Ebook, NO_AWARD_FILTERS, NO_FILTERS, availability, awardGroups, bookGroups, otherNames, bulkBooks, fold, isLatin, newAward, newBook, newEbook, newVia, repeatedTitles, safeUrl, selectAwards, selectBooks,
@@ -191,5 +192,31 @@ describe('covers', () => {
     expect(coverUrl(withLink('https://www.amazon.co.jp/dp/B0B5WS5XRW', image1))).toBe(image1)
     expect(coverUrl(withLink('https://www.amazon.co.jp/dp/B0B5WS5XRW', 'https://a.co/d/abc'))).toBe(image('B0B5WS5XRW'))
     expect(coverUrl(withLink('https://www.amazon.co.jp/dp/B0B5WS5XRW', 'https://www.amazon.co.jp/'))).toBe(image('B0B5WS5XRW'))
+  })
+})
+
+describe('adding from Amazon', () => {
+  const page = (part: object) => readFound(encodeURIComponent(JSON.stringify({
+    title: 'スワン (角川文庫)', authors: ['呉 勝浩'], format: 'Kindle', language: 'Japanese', store: 'www.amazon.co.jp',
+    url: 'https://www.amazon.co.jp/dp/B0B5WS5XRW', description: 'x', ...part,
+  })))!
+
+  it('fills a book, with an ebook only from a Kindle page', () => {
+    expect(toBook(page({}))).toMatchObject({ title: 'スワン', author: '呉 勝浩', language: 'ja', description: 'x' })
+    expect(toBook(page({})).ebooks[0].link).toBe('https://www.amazon.co.jp/dp/B0B5WS5XRW')
+    expect(toBook(page({ format: 'Print' }))).toMatchObject({ ebooks: [], cover: 'https://www.amazon.co.jp/dp/B0B5WS5XRW' })
+  })
+  it('keeps the volume in a title', () => {
+    expect(toBook(page({ title: '白鯨 (上) (岩波文庫)' })).title).toBe('白鯨 (上)')
+  })
+  it('ignores a link that does not hold a book', () => {
+    expect(readFound('nonsense')).toBeNull()
+    expect(readFound(encodeURIComponent('{"title":1}'))).toBeNull()
+  })
+  it('adds the ebook to a book once, without overwriting', () => {
+    const target = { ...newBook(), title: 'スワン', description: 'mine', noEbook: true }
+    const once = addTo(target, toBook(page({})))
+    expect(once).toMatchObject({ description: 'mine', noEbook: false })
+    expect(addTo(once, toBook(page({}))).ebooks).toHaveLength(1)
   })
 })
