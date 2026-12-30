@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { type ReactNode, type Ref, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Choice } from './fields'
 import type { ViewMode } from './model'
 import { store, useStore } from './store'
@@ -47,52 +47,110 @@ export function Section({ name, note, tone, count, open, onToggle, headingRef, c
   )
 }
 
-/** Wide enough for a side column. styles.css uses the same width. */
-const WIDE = '(min-width: 64rem)'
-const watchWide = (changed: () => void) => {
-  const query = matchMedia(WIDE)
-  query.addEventListener('change', changed)
-  return () => query.removeEventListener('change', changed)
+export const Icon = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d={d} /></svg>
+)
+export const ICONS = {
+  panel: 'M3 4h18v16H3zM9 4v16', menu: 'M3 6h18M3 12h18M3 18h18', close: 'M5 5l14 14M19 5L5 19', plus: 'M12 5v14M5 12h14',
+  stack: 'M4 4h4v16H4zM10 4h4v16h-4zM16 5l4-1 1 15-4 1z',
+  gear: 'M8.5 12a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3',
+  book: 'M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14',
+  medal: 'M6 15a6 6 0 1 0 12 0a6 6 0 1 0-12 0M8 3l3 6M16 3l-3 6M7 3h10',
+  search: 'M5 11a6 6 0 1 0 12 0a6 6 0 1 0-12 0M16 16l5 5',
+  down: 'M12 4v16M6 14l6 6 6-6', up: 'M12 20V4M6 10l6-6 6 6', filter: 'M3 5h18l-7 8v6l-4-2v-4z',
+  grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', list: 'M8 6h13M8 12h13M8 18h13M3 6h2M3 12h2M3 18h2',
+  sliders: 'M3 7h18M3 17h18M9 4v6M15 14v6',
 }
-const useWide = () => useSyncExternalStore(watchWide, () => matchMedia(WIDE).matches)
+
+/** A button that opens a panel under itself. The panel closes on Escape, a click outside, or a choice of link. */
+export function Menu({ label, className, button, children }: { label?: string; className: string; button: ReactNode; children: ReactNode }) {
+  const id = useId()
+  const panel = useRef<HTMLDivElement>(null)
+  /* The panel sits in the top layer, so it is placed under its button by hand, and closes if the page moves. */
+  const place = (at: DOMRect) => {
+    const el = panel.current!
+    el.style.top = `${at.bottom + 4}px`
+    el.style.left = `${Math.max(8, Math.min(at.left, document.documentElement.clientWidth - 260))}px`
+    addEventListener('scroll', () => el.isConnected && el.hidePopover(), { once: true })
+  }
+  return (
+    <>
+      <button type="button" className={className} aria-label={label} title={label} popoverTarget={id}
+        onClick={(e) => place(e.currentTarget.getBoundingClientRect())}>{button}</button>
+      <div ref={panel} id={id} popover="auto" className="menu"
+        onClick={(e) => { if ((e.target as Element).closest('a')) panel.current?.hidePopover() }}>{children}</div>
+    </>
+  )
+}
+
+/** What the list below is, how many it holds, and a menu to show something else. */
+export const ListHead = ({ icon, kind, title, count, children }: {
+  icon: string; kind: string; title: string; count: string; children: ReactNode
+}) => (
+  <header className="listhead">
+    <span className="mark"><Icon d={icon} /></span>
+    <div>
+      <p className="kind" aria-hidden="true">{kind}</p>
+      <h1><Menu className="switch" button={<>{title} <span aria-hidden="true">▾</span></>}>{children}</Menu></h1>
+    </div>
+    <p className="total">{count}</p>
+  </header>
+)
 
 export interface Chip { key: string; label: string; clear: () => void }
-/** Search, filters, name script and the add button. Books and Awards use the same one. A side column when wide. */
-export function Toolbar({ hint, query, setQuery, mode, setMode, add, also, chips, result, onClear, children }: {
+/** Search, sort, filters and name script. Books and Awards use the same bar; `children` are the filters. */
+export function Toolbar({ hint, query, setQuery, mode, setMode, sort, setSort, sorts, reverse, setReverse, view, chips, result, onClear, children }: {
   hint: string; query: string; setQuery: (q: string) => void; mode: ViewMode; setMode: (m: ViewMode) => void
-  add: { href: string; label: string }; also?: { href: string; label: string }; chips: Chip[]; result?: string; onClear: () => void; children: ReactNode
+  sort: string; setSort: (s: string) => void; sorts: Record<string, string>; reverse: boolean; setReverse: (r: boolean) => void
+  view?: ReactNode; chips: Chip[]; result?: string; onClear: () => void; children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const search = useRef<HTMLInputElement>(null)
-  const wide = useWide()
-  // Tab order follows the screen: the add button leads the side column and ends the top row.
-  const adds = (
-    <div className="adds">
-      <a className="button primary add" href={add.href}>{add.label}</a>
-      {also && <a className="button" href={also.href}>{also.label}</a>}
-    </div>
-  )
+  // "/" jumps to the search box, unless it is being typed somewhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return
+      if ((e.target as Element).closest('input, textarea, select, [contenteditable]')) return
+      e.preventDefault()
+      search.current?.focus()
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [])
+  const direction = reverse ? 'Restore the usual order' : 'Reverse the order'
   return (
     <div className="toolbar">
-      <div className="tools">
-        {wide && adds}
+      <div className="bar">
         <div className="search">
-          <label htmlFor={id}>Search</label>
+          <Icon d={ICONS.search} />
+          <label htmlFor={id} className="sr">Search</label>
           <input ref={search} id={id} type="search" placeholder={hint} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <kbd aria-hidden="true">/</kbd>
         </div>
-        {!wide && (
-          <button type="button" className="button filter-toggle" aria-expanded={open} aria-controls={`${id}-f`} onClick={() => setOpen(!open)}>
-            Filter and sort{chips.length > 0 && ` (${chips.length})`}
+        <div className="group">
+          <label className="sort"><span className="sr">Sort by</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value)}>
+              {Object.entries(sorts).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
+          <button type="button" className="tool" aria-pressed={reverse} aria-label={direction} title={direction} onClick={() => setReverse(!reverse)}>
+            <Icon d={reverse ? ICONS.up : ICONS.down} />
           </button>
-        )}
-        <div className="names"><Choice legend="Names" value={mode} onChange={setMode} options={VIEW_MODES} /></div>
-        {!wide && adds}
+          <button type="button" className="tool" aria-expanded={open} aria-controls={`${id}-f`} onClick={() => setOpen(!open)}>
+            <Icon d={ICONS.filter} />Filters{chips.length > 0 && ` (${chips.length})`}
+          </button>
+        </div>
+        <div className="group">
+          <div className="names"><Choice legend="Names" hideLegend value={mode} onChange={setMode} options={VIEW_MODES} /></div>
+          {view}
+        </div>
       </div>
-      <div className="filters" id={`${id}-f`} hidden={!wide && !open}>{children}</div>
+      <div className="filters" id={`${id}-f`} hidden={!open}>{children}</div>
       {result && (
-        <div className="result">
-          <p role="status">{result}</p>
+        <div className="outcome">
+          {/* The head shows the count; this says it aloud as it changes. */}
+          <p role="status" className="sr">{result}</p>
           {chips.map((c) => (
             <button key={c.key} type="button" className="chip" onClick={() => { c.clear(); search.current?.focus() }}>
               <span className="sr">Remove filter </span>{c.label}<span aria-hidden="true" className="x">×</span>

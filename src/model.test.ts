@@ -1,7 +1,7 @@
 import { type Picks, defaultPicks, merge, readFound, toBook } from './amazon'
 import { describe, expect, it } from 'vitest'
 import {
-  type Ebook, NO_AWARD_FILTERS, NO_FILTERS, availability, awardGroups, bookGroups, otherNames, bulkBooks, fold, isLatin, newAward, newBook, newEbook, newVia, repeatedTitles, safeUrl, selectAwards, selectBooks,
+  type Ebook, NO_AWARD_FILTERS, NO_FILTERS, availability, awardGroups, initial, otherNames, bulkBooks, fold, isLatin, newAward, newBook, newEbook, newVia, repeatedTitles, safeUrl, selectAwards, selectBooks,
   shownTitle, textLang, tidyNames,
   LANGUAGES, languageFlag, sameTitle, coverUrl,
 } from './model'
@@ -130,10 +130,20 @@ describe('bulk add', () => {
 })
 
 describe('list sections', () => {
-  it('groups books in page order', () => {
-    const sailed = { ...newBook(), ebooks: ebooks('sailed') }
-    const unknown = newBook()
-    expect(bookGroups([sailed, unknown]).flatMap((g) => g.books)).toEqual([unknown, sailed])
+  it('filters by availability and reverses the order, keeping unnamed books last', () => {
+    const at = (title: string, createdAt: string, status?: Ebook['status']) => ({
+      ...newBook(), title, createdAt, ebooks: status ? [{ ...newEbook(newBook()), status }] : [],
+    })
+    const books = [at('b', '1'), at('', '2'), at('a', '3', 'sailed')]
+    const titles = (f: Partial<typeof NO_FILTERS>) => selectBooks(books, [], { ...NO_FILTERS, ...f }, 'original').map((x) => x.title)
+    expect(titles({ status: 'sailed' })).toEqual(['a'])
+    expect(titles({ sort: 'title' })).toEqual(['a', 'b', ''])
+    expect(titles({ sort: 'title', reverse: true })).toEqual(['b', 'a', ''])
+    expect(titles({ reverse: true })).toEqual(['b', '', 'a'])
+  })
+
+  it('files a name under its first letter without accents', () => {
+    expect(['Ōoka', 'đi', '1Q84', '雪国', ''].map(initial)).toEqual(['O', 'D', '#', '#', '#'])
   })
   it('puts awards with books first', () => {
     const idle = newAward()

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Area, Flag, NoLatin, Language, Lines, Link, NameFields, Select, Written, counted, StatusTag } from '../fields'
-import { type Chip, FormHead, SAVE_STATE, Section, Toolbar, useConfirm, useFetching } from '../layout'
+import { type Chip, FormHead, ICONS, ListHead, SAVE_STATE, Section, Toolbar, useConfirm, useFetching } from '../layout'
 import {
   AVAILABILITY, type Award, type AwardFilters, type Book, NO_AWARD_FILTERS, type ViewMode, availability, awardGroups, booksOf, languageName,
   newAward, selectAwards, shownTitle, tidyNames,
@@ -74,16 +74,21 @@ export function Awards({ mode, setMode, filters, setFilters }: {
   }
   return (
     <>
-      <h1 className="sr">Awards</h1>
+      <ListHead icon={ICONS.medal} kind="Awards" title="All awards"
+        count={filtering ? `${shown.length} of ${counted(awards.length, 'award')}` : counted(awards.length, 'award')}>
+        <a className="item" href="#/books">All books</a>
+        <a className="item" href="#/awards/new">Add award</a>
+      </ListHead>
       <Toolbar hint="Award or sub prize" query={filters.query} setQuery={(query) => set({ query })} mode={mode} setMode={setMode}
-        add={{ href: '#/awards/new', label: 'Add award' }} chips={chips} onClear={() => setFilters({ ...NO_AWARD_FILTERS, sort: filters.sort })}
+        sort={filters.sort} setSort={(sort) => set({ sort: sort as AwardFilters['sort'], reverse: false })}
+        sorts={{ title: 'Title', books: 'Most books', added: 'Newest added' }}
+        reverse={filters.reverse} setReverse={(reverse) => set({ reverse })}
+        chips={chips} onClear={() => setFilters({ ...NO_AWARD_FILTERS, sort: filters.sort, reverse: filters.reverse })}
         result={filtering ? `${shown.length} of ${counted(awards.length, 'award')}` : undefined}>
         <Select label="Language" empty="Any" value={filters.language} onChange={(language) => set({ language })}
           options={Object.fromEntries(languages.map((l) => [l, languageName(l)]))} />
         <Select label="Award year" empty="Any" value={filters.year} onChange={(year) => set({ year })}
           options={Object.fromEntries(years.map((y) => [`${y}`, y]))} />
-        <Select label="Sort by" value={filters.sort} onChange={(sort) => set({ sort: sort as AwardFilters['sort'] })}
-          options={{ title: 'Title', books: 'Most books', added: 'Newest added' }} />
       </Toolbar>
       <div className="list">
         {shown.length === 0 && <div className="empty"><h2>No award matches</h2><p>Check the spelling, or remove a filter.</p></div>}
