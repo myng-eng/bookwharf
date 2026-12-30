@@ -70,12 +70,15 @@ export function Toolbar({ hint, query, setQuery, mode, setMode, add, chips, resu
   )
 }
 
-/** Stays in view at the bottom of a form. Delete sits at the far end, away from Done. */
-export const FormBar = ({ done, danger, children }: { done: boolean; danger?: ReactNode; children: ReactNode }) => (
-  <div className="formbar">
-    <button type="submit" className="button primary" disabled={!done}>Done</button>
+/** The form's title and buttons. Stays in view at the top, with Save last so it sits at the far right. */
+export const FormHead = ({ title, done, other, children }: { title: string; done: boolean; other?: ReactNode; children?: ReactNode }) => (
+  <div className="formhead">
+    <h1>{title}</h1>
     <p role="status">{children}</p>
-    {danger}
+    <div className="actions">
+      {other}
+      <button type="submit" className="button primary" disabled={!done}>Save</button>
+    </div>
   </div>
 )
 

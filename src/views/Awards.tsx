@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Area, External, Language, Lines, Link, NameFields, Select, Written, counted } from '../fields'
-import { type Chip, FormBar, SAVE_STATE, Section, Toolbar, useConfirm, useFetching } from '../layout'
+import { type Chip, FormHead, SAVE_STATE, Section, Toolbar, useConfirm, useFetching } from '../layout'
 import {
   AVAILABILITY, type Award, type AwardFilters, type Book, NO_AWARD_FILTERS, RESULTS, type ViewMode, availability, booksOf, languageName,
   newAward, selectAwards, shownTitle,
 } from '../model'
 import { go } from '../nav'
-import { usePref } from '../prefs'
+import { readPref, usePref, writePref } from '../prefs'
 import { store, useStore } from '../store'
 
 const linked = (books: Book[], id: string) =>
@@ -103,7 +103,8 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
   const { data, status } = useStore()
   const [ask, dialog] = useConfirm()
   const isNew = id === 'new'
-  const [draft, setDraft] = useState<Award>(newAward)
+  // A new award stays a local draft until Save puts it in the catalog.
+  const [draft, setDraft] = useState<Award>(() => (isNew && readPref<Award | null>('awardDraft', null)) || newAward())
   const [deleted, setDeleted] = useState(false)
   const stored = data.awards.records.find((a) => a.id === (isNew ? draft.id : id))
   const award = stored ?? (isNew ? draft : undefined)
@@ -113,11 +114,29 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
   }
   const set = (part: Partial<Award>) => {
     const next = { ...award, ...part }
-    if (stored || next.title.trim()) store.put('awards', next)
-    else setDraft(next)
+    if (stored) store.put('awards', next)
+    else {
+      setDraft(next)
+      writePref('awardDraft', next)
+    }
   }
   const books = linked(data.books.records, award.id)
   const leave = () => go('#/awards')
+  const save = () => {
+    if (!award.title.trim()) return
+    if (!stored) {
+      store.put('awards', award)
+      writePref('awardDraft', null)
+    }
+    leave()
+  }
+  const cancel = async () => {
+    const untouched = JSON.stringify({ ...award, id: '', createdAt: '', updatedAt: '' }) === JSON.stringify({ ...newAward(), id: '', createdAt: '', updatedAt: '' })
+    if (!untouched && !(await ask('Discard what you entered for this award?', 'Discard'))) return
+    setDeleted(true)
+    writePref('awardDraft', null)
+    leave()
+  }
   const remove = async () => {
     if (!(await ask(`Delete "${award.title}"? This also removes it on your other devices.`, 'Delete award'))) return
     setDeleted(true)
@@ -125,8 +144,13 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
     leave()
   }
   return (
-    <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); if (award.title.trim()) leave() }}>
-      <h1>{isNew ? 'Add award' : 'Edit award'}</h1>
+    <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); save() }}>
+      <FormHead title={isNew ? 'Add award' : 'Edit award'} done={!!award.title.trim()} other={isNew
+        ? <button type="button" className="button" onClick={() => void cancel()}>Cancel</button>
+        : books.length === 0 && <button type="button" className="button" onClick={() => void remove()}>Delete award</button>}>
+        {!award.title.trim() ? 'Enter a title to save this award.' : !isNew && SAVE_STATE[status.state]}
+        {!isNew && books.length > 0 && '. To delete this award, first remove it from its books.'}
+      </FormHead>
       <Section name="Award" note="Use the alt title for a translated or romanized name.">
         <NameFields record={award} fields={['title', 'altTitle']} onChange={set} first={isNew && !award.title} />
         <div className="pair">
@@ -152,11 +176,6 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
           )}
         </Section>
       )}
-      <FormBar done={!!award.title.trim()} danger={stored && books.length === 0 &&
-        <button type="button" className="button" onClick={() => void remove()}>Delete award</button>}>
-        {!award.title.trim() ? 'Enter a title to keep this award.' : SAVE_STATE[status.state]}
-        {books.length > 0 && '. To delete this award, first remove it from its books.'}
-      </FormBar>
       {dialog}
     </form>
   )

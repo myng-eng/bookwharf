@@ -1,7 +1,7 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Area, Check, Choice, Language, Link, NameFields, Select, Text } from '../fields'
-import { FormBar, SAVE_STATE, Section, useConfirm } from '../layout'
+import { FormHead, SAVE_STATE, Section, useConfirm } from '../layout'
 import {
   AVAILABILITY, type Award, type AwardResult, type Book, EBOOK_STATUS, type Ebook, RESULTS, VIA_TYPES, type Via, availability,
   isLatin, languageName, newAward, newBook, newEbook, newVia, textLang,
@@ -85,7 +85,7 @@ function ViaFields({ via, awards, onChange }: { via: Via; awards: Award[]; onCha
 export function BookForm({ id }: { id: string }) {
   const { data, status } = useStore()
   const isNew = id === 'new'
-  // A new book stays a local draft until it has a title, then moves into the catalog.
+  // A new book stays a local draft until Save puts it in the catalog.
   const [draft, setDraft] = useState<Book>(() => (isNew && readPref<Book | null>('draft', null)) || newBook())
   const stored = data.books.records.find((b) => b.id === (isNew ? draft.id : id))
   const [deleted, setDeleted] = useState(false)
@@ -95,7 +95,6 @@ export function BookForm({ id }: { id: string }) {
   const [ask, dialog] = useConfirm()
   const book = stored ?? (isNew ? draft : undefined)
   const title = isNew ? 'Add book' : 'Edit book'
-  useEffect(() => { if (stored && isNew) writePref('draft', null) }, [stored, isNew])
 
   if (deleted) return null
   if (!book) {
@@ -109,7 +108,7 @@ export function BookForm({ id }: { id: string }) {
   }
   const set = (part: Partial<Book>) => {
     const next = { ...book, ...part }
-    if (stored || next.title.trim()) store.put('books', next)
+    if (stored) store.put('books', next)
     else {
       setDraft(next)
       writePref('draft', next)
@@ -122,20 +121,35 @@ export function BookForm({ id }: { id: string }) {
   const leave = () => go('#/books')
 
   const names = ['title', 'altTitle', 'author', 'altAuthor'] as const
-  const remove = async () => {
-    const yes = stored
-      ? await ask(`Delete "${book.title || 'Untitled'}" from your catalog? This also removes it on your other devices.`, 'Delete book')
-      : await ask('Discard this draft?', 'Discard draft')
-    if (!yes) return
+  const save = () => {
+    if (!book.title.trim()) return
+    if (!stored) {
+      store.put('books', book)
+      writePref('draft', null)
+    }
+    leave()
+  }
+  const cancel = async () => {
+    const untouched = JSON.stringify({ ...book, id: '', createdAt: '', updatedAt: '' }) === JSON.stringify({ ...newBook(), id: '', createdAt: '', updatedAt: '' })
+    if (!untouched && !(await ask('Discard what you entered for this book?', 'Discard'))) return
     setDeleted(true)
     writePref('draft', null)
-    if (stored) store.remove('books', book.id)
+    leave()
+  }
+  const remove = async () => {
+    if (!(await ask(`Delete "${book.title || 'Untitled'}" from your catalog? This also removes it on your other devices.`, 'Delete book'))) return
+    setDeleted(true)
+    store.remove('books', book.id)
     leave()
   }
 
   return (
-    <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); if (book.title.trim()) leave() }}>
-      <h1>{title}</h1>
+    <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); save() }}>
+      <FormHead title={title} done={!!book.title.trim()} other={isNew
+        ? <button type="button" className="button" onClick={() => void cancel()}>Cancel</button>
+        : <button type="button" className="button" onClick={() => void remove()}>Delete book</button>}>
+        {!book.title.trim() ? 'Enter a title to save this book.' : !isNew && SAVE_STATE[status.state]}
+      </FormHead>
 
       <Section name="Book" note="Use the alt fields for a translated or romanized name.">
         <NameFields record={book} fields={[...names]} onChange={set} first={isNew && !book.title} />
@@ -195,9 +209,6 @@ export function BookForm({ id }: { id: string }) {
 
       <Section name="Notes"><Area label="Notes about this book" value={book.notes} onChange={(notes) => set({ notes })} /></Section>
 
-      <FormBar done={!!book.title.trim()} danger={<button type="button" className="button" onClick={() => void remove()}>{stored ? 'Delete book' : 'Discard draft'}</button>}>
-        {!book.title.trim() ? 'Enter a title to keep this book.' : SAVE_STATE[status.state]}
-      </FormBar>
       {dialog}
     </form>
   )

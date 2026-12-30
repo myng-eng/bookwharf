@@ -192,7 +192,6 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 
 /* Forms and Settings */
 .form { flex: 1; display: flex; flex-direction: column; }
-.form > h1:not(.sr) { padding: 0.875rem var(--gutter) 0.75rem; }
 .form > .sr + .sec { border-top: 0; }
 .form .body { display: grid; gap: 1rem; justify-items: start; align-content: start; padding-bottom: 1.75rem; }
 .form .body > * { width: 100%; max-width: 50rem; }
@@ -216,8 +215,14 @@ summary:active { color: var(--note); }
 .actions > a { display: inline-flex; align-items: center; min-height: 44px; }
 .lines li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; border-bottom: 1px solid var(--edge); }
 .lines a { display: inline-flex; align-items: center; min-height: 44px; }
-.formbar { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 0.5rem 1rem; padding: 0.625rem var(--gutter); background: var(--surface); border-top: 1px solid var(--ink); }
-.formbar p { flex: 1; font-size: 1rem; line-height: 1.25; }
+.formhead { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; padding: 0.625rem var(--gutter); background: var(--surface); border-bottom: 1px solid var(--ink); }
+.formhead + .sec { border-top: 0; }
+@media (max-width: 24rem) { .formhead h1 { font-size: 1.5rem; } .formhead .button { padding-inline: 0.7rem; } .formhead .actions { gap: 0.5rem; } }
+.formhead p { flex: 1 0 100%; order: 1; font-size: 1rem; line-height: 1.25; }
+.formhead p:empty { position: absolute; }
+.formhead .actions { margin-left: auto; }
+/* Save stays the highlighted action while it waits for a title. */
+.formhead .button.primary:disabled { background: var(--note); color: var(--on-note); border: 1px solid var(--note); opacity: 0.55; }
 dialog { width: min(28rem, calc(100vw - 2rem)); padding: 1.5rem; color: var(--ink); background: var(--surface); border: 1px solid var(--ink); border-radius: 4px; }
 dialog p { margin-bottom: 1.25rem; }
 dialog::backdrop { background: rgb(8 20 28 / 0.6); }
@@ -232,9 +237,10 @@ dialog::backdrop { background: rgb(8 20 28 / 0.6); }
   .strip h2:not(:has(button)) { padding: 0; }
   .strip h2 button { min-height: 44px; margin-top: -0.35rem; }
   .body { padding-left: 1.25rem; }
-  .form > h1:not(.sr) { padding-left: calc(var(--strip) + 1.25rem); }
-  .formbar { padding-left: calc(var(--strip) + 1.25rem); padding-right: max(var(--gutter), 100% - var(--strip) - 51.25rem); }
-  .form .formbar > .button:last-child { margin-left: auto; }
+  .formhead { flex-wrap: nowrap; }
+  .formhead p { flex: 1; order: 0; }
+  .formhead p:empty { position: static; }
+  .form .strip-in { top: 5rem; }
 }
 @media (min-width: 56rem) {
   .tools { grid-template-columns: minmax(0, 1fr) auto auto auto; }
