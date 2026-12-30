@@ -12,7 +12,7 @@ A catalog in the style of a mid-1990s computer maker's website: a black page fra
 | Sailed | `#8c9ae0` |
 | Everything that is not an availability (sage) | `#b3bd95` |
 | Page frame and banner | `#000000` |
-| Current page and Add button | `#fcc20f` |
+| Add button | `#fcc20f` |
 | First-run panel and invalid fields only (red) | `#e91d2a` |
 
 On the Books page a tint means one thing: a book's availability. Text on a tint is always black. The dark theme swaps canvas and ink and keeps the tints.
@@ -32,6 +32,8 @@ All are system fonts, with CJK fallbacks. No web fonts.
 - Touch targets are at least 44px high.
 
 ## Components
+
+**Current page.** In the banner it is a light grey button held down: a deep bevel, with the label nudged down and right.
 
 **List divider.** One tinted row over each list: a fold arrow (▾ open, ▸ shut), the name, and the count at the right end. No description. The whole row folds the list and stays at the top while that list scrolls. An empty section is the row alone, with no arrow.
 

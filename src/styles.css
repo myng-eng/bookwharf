@@ -52,7 +52,7 @@ button, a[href], summary, select, label[for], label:has(input[type='radio'], inp
 .quiet, .hint { color: var(--quiet); }
 .hint { font-size: 0.875rem; }
 
-/* Black banner; the current page is the yellow sticker. */
+/* Black banner; the current page is a white button held down. Yellow is left to Add. */
 .top { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; padding: 0.375rem var(--gutter); background: var(--frame); color: #fff; }
 .top a { display: inline-flex; align-items: center; min-height: 44px; color: #fff; text-decoration: none; white-space: nowrap; }
 .top a:hover { text-decoration: underline; }
@@ -61,7 +61,10 @@ button, a[href], summary, select, label[for], label:has(input[type='radio'], inp
 .top nav { display: flex; flex: 1; gap: 0.25rem; font: 700 0.875rem/1 var(--sans); text-transform: uppercase; }
 .top nav a { padding: 0 0.5rem; }
 .top nav a:last-child { margin-left: auto; } /* Settings is housekeeping, so it stands apart from the two lists. */
-.top nav a[aria-current] { background: var(--yellow); color: #000; }
+.top nav a[aria-current] {
+  padding: 4px 0.375rem 0 0.625rem; background: #dcdcdc; color: #000; /* The label sits down and right, as if pushed in. */
+  border: 3px solid; border-color: #666 #fff #fff #666; box-shadow: inset 5px 5px 0 #777, inset -2px -2px 0 #f6f6f6;
+}
 .alert { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; min-height: 44px; padding: 0.375rem var(--gutter); background: var(--yellow); color: #000; font: 700 0.875rem/1.35 var(--sans); border-bottom: 1px solid #000; }
 .alert a { display: inline-flex; align-items: center; min-height: 44px; color: #000; }
 .alert :focus-visible { outline-color: #000; }
