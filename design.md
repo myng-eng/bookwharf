@@ -518,6 +518,10 @@ Product photos are rectangular GIFs with their own internal beveled "monitor" fr
 
 One tinted row over each list on Books and Awards, instead of the large eyebrow block: a fold arrow (▾ open, ▸ shut), the name in Arial Black 24, and the count at the right end. No description and no "Hide" label. The whole row folds the list, and it stays at the top while that list scrolls. An empty section is the row alone, with no arrow.
 
+### Award Card (Bookwharf)
+
+White throughout, so the availability colours stand out: a title row with the award's name and its book count at the right, then one row of labels ("1 in harbor", "1 sailed") and the language flag at the right. No description, website link or bar; those are on the info screen.
+
 ### Ribbon Cards
 
 The brand's signature component. Each product-row "card" is a stack of three pieces:

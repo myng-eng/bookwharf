@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Area, External, Flag, Language, Lines, Link, NameFields, Select, Written, counted } from '../fields'
+import { Area, Flag, Language, Lines, Link, NameFields, Select, Written, counted } from '../fields'
 import { type Chip, FormHead, SAVE_STATE, Section, Toolbar, useConfirm, useFetching } from '../layout'
 import {
   AVAILABILITY, type Award, type AwardFilters, type Book, NO_AWARD_FILTERS, type ViewMode, availability, awardGroups, booksOf, languageName,
@@ -15,9 +15,12 @@ export const linked = (books: Book[], id: string) =>
   books.flatMap((book) => book.vias.flatMap((via) => (via.type === 'award' && via.awardId === id ? [{ book, via }] : [])))
     .sort((a, b) => b.via.year.localeCompare(a.via.year))
 
+const byAvailability = (books: Book[]) =>
+  AVAILABILITY.map((a) => ({ ...a, n: books.filter((b) => availability(b) === a.key).length })).filter((a) => a.n)
+
 /** How far the books of one award have got, in the same colours and order as the Books page. */
 export function Depth({ books }: { books: Book[] }) {
-  const parts = AVAILABILITY.map((a) => ({ ...a, n: books.filter((b) => availability(b) === a.key).length })).filter((a) => a.n)
+  const parts = byAvailability(books)
   return (
     <div className="depth">
       <div className="depth-bar" aria-hidden="true">{parts.map((p) => <i key={p.key} className={`tone-${p.key}`} style={{ flexGrow: p.n }} />)}</div>
@@ -28,15 +31,23 @@ export function Depth({ books }: { books: Book[] }) {
 
 function AwardCard({ award, books, mode }: { award: Award; books: Book[]; mode: ViewMode }) {
   return (
-    <li className="card">
-      <h3><a href={`#/awards/${award.id}`}>
-        {award.title ? <Written shown={shownTitle(award, mode)} language={award.language} what="title" /> : 'Untitled award'}
-      </a></h3>
-      {(award.language || award.link) && (
-        <p>{award.language && <Flag code={award.language} />}{award.language && award.link && ' '}{award.link && <External href={award.link}>website</External>}</p>
+    <li className="card award">
+      <h3>
+        <a href={`#/awards/${award.id}`}>
+          {award.title ? <Written shown={shownTitle(award, mode)} language={award.language} what="title" /> : 'Untitled award'}
+        </a>
+        <span className="total">{books.length}<span className="sr"> {books.length === 1 ? 'book' : 'books'}</span></span>
+      </h3>
+      {(books.length > 0 || award.language) && (
+        <div className="foot">
+          {books.length > 0 && (
+            <ul aria-label="Books by status">
+              {byAvailability(books).map((p) => <li key={p.key} className={`badge tone-${p.key}`}>{p.n} {p.label.toLowerCase()}</li>)}
+            </ul>
+          )}
+          {award.language && <Flag code={award.language} />}
+        </div>
       )}
-      {award.description && <p className="quiet">{award.description}</p>}
-      {books.length > 0 && <Depth books={books} />}
     </li>
   )
 }
