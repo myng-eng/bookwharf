@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { bookmarklet, readFound } from '../amazon'
 import { Cover } from '../fields'
-import { coverUrl, newBook, newEbook } from '../model'
+import { LANGUAGES, coverUrl, newBook, newEbook } from '../model'
 import { go } from '../nav'
 import { writePref } from '../prefs'
 
@@ -13,11 +13,14 @@ function toBook(found: NonNullable<ReturnType<typeof readFound>>) {
     // Japanese titles often end with the imprint in brackets, such as (角川文庫).
     title: (found.title ?? '').replace(/\s*[（(][^（()）]*[)）]\s*$/, ''),
     author: (found.authors ?? []).join(', '),
-    language: LANGUAGE_BY_STORE[(found.store ?? '').split('.').pop() ?? ''] ?? '',
+    // The page names the language in English or in that language; the store is the fallback.
+    language: Object.keys(LANGUAGES).find((code) => code !== 'other'
+      && [LANGUAGES[code], new Intl.DisplayNames(code, { type: 'language' }).of(code)].includes(found.language))
+      ?? LANGUAGE_BY_STORE[(found.store ?? '').split('.').pop() ?? ''] ?? '',
     notes: found.description ?? '',
   }
   // Only a Kindle page is an ebook. A print page still gives the cover.
-  if (/kindle|電子書籍/i.test(found.format ?? '')) book.ebooks = [{ ...newEbook(book), link: found.url ?? '' }]
+  if (found.format === 'Kindle') book.ebooks = [{ ...newEbook(book), link: found.url ?? '' }]
   else book.cover = found.url
   return book
 }
@@ -44,7 +47,7 @@ export function Import({ data }: { data: string }) {
             <Cover src={coverUrl(book)} />
             <dl>
               {Object.entries({
-                Title: found.title, Authors: found.authors?.join(', '), Format: found.format, Code: found.code,
+                Title: found.title, Authors: found.authors?.join(', '), Format: found.format, Language: found.language, ISBN: found.isbn, Code: found.code,
                 Store: found.store, Description: found.description,
               }).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value || <em>Nothing read</em>}</dd></div>)}
             </dl>
