@@ -21,8 +21,8 @@ export interface Snapshot {
 }
 export type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>
 
-export const DATA_KEY = 'bookwharf:data'
-const CONNECTION_KEY = 'bookwharf:connection'
+export const DATA_KEY = 'bookwharf-test:data'
+const CONNECTION_KEY = 'bookwharf-test:connection'
 const SAVE_DELAY = 5000
 const MAX_TRIES = 5
 

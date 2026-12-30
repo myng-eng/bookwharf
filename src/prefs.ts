@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-const PREFIX = 'bookwharf:pref:'
+const PREFIX = 'bookwharf-test:pref:'
 export type Theme = 'system' | 'light' | 'dark'
 
 export function readPref<T>(key: string, fallback: T): T {
