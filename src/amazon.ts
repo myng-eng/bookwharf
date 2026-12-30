@@ -128,6 +128,7 @@ export function merge(target: Book, from: Book, picks: Picks): Book {
   const added = picks.ebook ? newEbooks(target, from).map((e) => ({ ...e, status: picks.status })) : []
   const ebooks = [...target.ebooks, ...added]
   const description = picks.description === 'theirs' ? from.description : target.description
+  const altDescription = target.altDescription ?? (picks.description === 'theirs' ? from.altDescription : undefined)
   // The page the other side's cover comes from: its cover link, or else its ebook.
   // A book showing no cover needs no cover link when an added ebook brings one.
   const brought = !coverUrl(target) && added.length > 0
@@ -138,6 +139,7 @@ export function merge(target: Book, from: Book, picks: Picks): Book {
     author: value('author'), altAuthors: alts('author', 'altAuthors', picks.altAuthor),
     language: value('language'),
     ...(description && { description }),
+    ...(altDescription && { altDescription }),
     ...(cover && { cover }),
     ebooks, noEbook: ebooks.length ? false : target.noEbook,
     vias: [...target.vias, ...from.vias],

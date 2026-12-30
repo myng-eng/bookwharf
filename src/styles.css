@@ -427,3 +427,23 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .new-ebook dd { margin: 0; }
 .new-ebook:has(.keep :checked) a { color: #000; }
 .review-actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 0.75rem; padding: 0.75rem var(--gutter); background: var(--canvas); border-top: 1px solid var(--line); }
+
+/* Main and Alt boxes, for names and descriptions that come in more than one language. */
+.chooser > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 34rem) { .chooser > div { grid-template-columns: minmax(0, 1fr); } }
+.chooser .plain { justify-self: start; }
+.chooser .column { display: grid; gap: 0.5rem; align-content: start; min-width: 0; }
+.box { display: grid; min-width: 0; border: 1px solid #000; }
+.box.main { background: #c0d4a7; color: #000; }
+.box.alt { background: #e6eedb; color: #000; }
+.box .value { display: grid; gap: 0.25rem; padding: 0.5rem; }
+.box small { font: 700 0.75rem/1.6 var(--sans); text-transform: uppercase; }
+.box .roles { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #000; }
+.box .roles label { display: flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 44px; font: 700 0.8125rem/1 var(--sans); text-transform: uppercase; }
+.box .roles label + label { border-left: 1px solid #000; }
+.box .roles input, .latin-choice input { width: 20px; height: 20px; margin: 0; accent-color: #000; }
+.latin-choice { grid-column: 1 / -1; display: grid; }
+.latin-choice legend { float: none; }
+.latin-choice label { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
+.latin-choice input { accent-color: var(--ink); }
+.translate { display: grid; gap: 0.5rem; justify-items: start; }

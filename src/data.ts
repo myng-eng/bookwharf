@@ -112,7 +112,8 @@ const parsers: { [K in Kind]: (r: Raw) => Data[K]['records'][number] } = {
     id: need(r, 'id'), ...named(r), noEbook: flag(r, 'noEbook'),
     vias: list(r.vias, 'vias').map(via), ebooks: list(r.ebooks, 'ebooks').map(ebook),
     notes: str(r, 'notes'), ...(str(r, 'cover') && { cover: str(r, 'cover') }),
-    ...(str(r, 'description') && { description: str(r, 'description') }), ...stamps(r),
+    ...(str(r, 'description') && { description: str(r, 'description') }),
+    ...(str(r, 'altDescription') && { altDescription: str(r, 'altDescription') }), ...stamps(r),
   }),
   awards: (r) => ({
     id: need(r, 'id'), ...titled(r), language: str(r, 'language'),
