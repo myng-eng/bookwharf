@@ -172,7 +172,7 @@ export function coverUrl(book: Book) {
   return linkedCover(book.cover ?? '') ?? book.ebooks.map((e) => amazonCover(e.link)).find(Boolean)
 }
 
-export const newId = () => crypto.randomUUID()
+const newId = () => crypto.randomUUID()
 
 const blankNames = (): Named => ({ title: '', altTitles: [], author: '', altAuthors: [], language: '' })
 export function newBook(): Book {

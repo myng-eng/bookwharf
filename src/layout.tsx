@@ -4,7 +4,7 @@ import type { ViewMode } from './model'
 import { store, useStore } from './store'
 import type { Status } from './sync'
 
-export const VIEW_MODES: Record<ViewMode, string> = { original: 'Original', latin: 'Latin' }
+const VIEW_MODES: Record<ViewMode, string> = { original: 'Original', latin: 'Latin' }
 export const SAVE_STATE: Record<Status['state'], string> = {
   local: 'Kept in this browser only', pending: 'Waiting to save to GitHub', saving: 'Saving to GitHub', saved: 'Saved to GitHub',
   offline: 'Offline, kept in this browser', error: 'Not on GitHub yet, kept in this browser',
