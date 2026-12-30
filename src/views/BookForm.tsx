@@ -4,8 +4,9 @@ import { Area, Check, Choice, Language, Link, NameFields, Select, Text } from '.
 import { FormHead, SAVE_STATE, Section, useConfirm } from '../layout'
 import {
   AVAILABILITY, type Award, type AwardResult, type Book, EBOOK_STATUS, type Ebook, RESULTS, VIA_TYPES, type Via, availability,
-  isLatin, languageName, newAward, newBook, newEbook, newVia, textLang,
+  languageName, newAward, newBook, newEbook, newVia, textLang, tidyNames,
 } from '../model'
+import { parseDraft } from '../data'
 import { go } from '../nav'
 import { readPref, writePref } from '../prefs'
 import { store, useStore } from '../store'
@@ -14,7 +15,7 @@ function QuickAward({ onDone, onCancel }: { onDone: (id: string) => void; onCanc
   const [title, setTitle] = useState('')
   const [language, setLanguage] = useState('')
   const add = () => {
-    const award = { ...newAward(), title: title.trim(), titleLatin: isLatin(title), language }
+    const award = { ...newAward(), title: title.trim(), language }
     store.put('awards', award)
     onDone(award.id)
   }
@@ -54,7 +55,7 @@ function ViaFields({ via, awards, onChange }: { via: Via; awards: Award[]; onCha
   if (via.type === 'personal') return <Text label="Note" value={via.note} onChange={(note) => onChange({ ...via, note })} />
   const award = awards.find((a) => a.id === via.awardId)
   const names = [...awards].sort((a, b) => a.title.localeCompare(b.title))
-    .map((a) => [a.id, a.title + (a.altTitle ? ` (${a.altTitle})` : '')])
+    .map((a) => [a.id, a.title + (a.altTitles.some(Boolean) ? ` (${a.altTitles.filter(Boolean).join(', ')})` : '')])
   const close = (focus: 'select' | 'button', awardId?: string) => {
     flushSync(() => {
       setAdding(false)
@@ -86,7 +87,7 @@ export function BookForm({ id }: { id: string }) {
   const { data, status } = useStore()
   const isNew = id === 'new'
   // A new book stays a local draft until Save puts it in the catalog.
-  const [draft, setDraft] = useState<Book>(() => (isNew && readPref<Book | null>('draft', null)) || newBook())
+  const [draft, setDraft] = useState<Book>(() => (isNew && parseDraft('books', readPref('draft', null))) || newBook())
   const stored = data.books.records.find((b) => b.id === (isNew ? draft.id : id))
   const [deleted, setDeleted] = useState(false)
   // Where keyboard focus goes when the entry that held it is removed.
@@ -120,12 +121,14 @@ export function BookForm({ id }: { id: string }) {
   const group = AVAILABILITY.find((a) => a.key === availability(book))!
   const leave = () => go('#/books')
 
-  const names = ['title', 'altTitle', 'author', 'altAuthor'] as const
+  const names = ['title', 'author'] as const
   const save = () => {
     if (!book.title.trim()) return
     if (!stored) {
-      store.put('books', book)
+      store.put('books', tidyNames(book))
       writePref('draft', null)
+    } else if (JSON.stringify(tidyNames(book)) !== JSON.stringify(book)) {
+      store.put('books', tidyNames(book))
     }
     leave()
   }
@@ -151,7 +154,7 @@ export function BookForm({ id }: { id: string }) {
         {!book.title.trim() ? 'Enter a title to save this book.' : !isNew && SAVE_STATE[status.state]}
       </FormHead>
 
-      <Section name="Book" note="Use the alt fields for a translated or romanized name.">
+      <Section name="Book" note="Add alt names for translations or romanizations. The Latin view shows the first Latin one.">
         <NameFields record={book} fields={[...names]} onChange={set} first={isNew && !book.title} />
         {stored && !book.title.trim() && <p className="problem" role="alert">This book has no title. It is listed as Untitled.</p>}
         <div className="pair"><Language value={book.language} onChange={(language) => set({ language })} /></div>

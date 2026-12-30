@@ -50,6 +50,14 @@ const flag = (r: Raw, key: string): boolean => {
   if (typeof v !== 'boolean') throw new Error(`"${key}" is not true or false`)
   return v
 }
+/** A list of alternative names. Files written before there could be several hold one text under `old`. */
+const alts = (r: Raw, key: string, old: string): string[] => {
+  if (r[key] === undefined) return [str(r, old)].filter(Boolean)
+  return list(r[key], `"${key}"`).map((v) => {
+    if (typeof v !== 'string') throw new Error(`"${key}" holds something that is not text`)
+    return v
+  })
+}
 const oneOf = <T extends string>(r: Raw, key: string, allowed: readonly T[]): T => {
   const v = str(r, key) as T
   if (!allowed.includes(v)) throw new Error(`"${key}" has the unknown value "${v}"`)
@@ -57,13 +65,11 @@ const oneOf = <T extends string>(r: Raw, key: string, allowed: readonly T[]): T 
 }
 
 const titled = (r: Raw): Titled => ({
-  title: str(r, 'title'), titleLatin: flag(r, 'titleLatin'),
-  altTitle: str(r, 'altTitle'), altTitleLatin: flag(r, 'altTitleLatin'),
+  title: str(r, 'title'), altTitles: alts(r, 'altTitles', 'altTitle'),
 })
 const named = (r: Raw): Named => ({
   ...titled(r),
-  author: str(r, 'author'), authorLatin: flag(r, 'authorLatin'),
-  altAuthor: str(r, 'altAuthor'), altAuthorLatin: flag(r, 'altAuthorLatin'),
+  author: str(r, 'author'), altAuthors: alts(r, 'altAuthors', 'altAuthor'),
   language: str(r, 'language'),
 })
 const stamps = (r: Raw) => ({ createdAt: date(r, 'createdAt'), updatedAt: date(r, 'updatedAt') })
@@ -121,6 +127,15 @@ export function parse<K extends Kind>(kind: K, text: string): Data[K] {
   const rawDeleted = root.deleted === undefined ? {} : obj(root.deleted, 'deleted')
   const deleted = Object.fromEntries(Object.keys(rawDeleted).map((id) => [id, date(rawDeleted, id)]))
   return { records, deleted } as unknown as Data[K]
+}
+
+/** A draft kept in the browser, brought up to the current shape. Null if there is none or it cannot be read. */
+export function parseDraft<K extends Kind>(kind: K, value: unknown): Data[K]['records'][number] | null {
+  try {
+    return parsers[kind](obj(value, 'draft')) as Data[K]['records'][number]
+  } catch {
+    return null
+  }
 }
 
 /** Stable order and layout, so equal data always gives equal text and small git diffs. */

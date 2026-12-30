@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Collection, emptyData, merge, parse, serialize } from './data'
+import { type Collection, emptyData, merge, parse, parseDraft, serialize } from './data'
 import { GitHubError, type Remote, fromBase64, toBase64 } from './github'
 import { type Book, newBook, newEbook, newVia } from './model'
 import { Store } from './sync'
@@ -56,6 +56,17 @@ it('round-trips a full book', () => {
   b.vias = [newVia('award'), newVia('social'), newVia('personal')]
   const c = { records: [b], deleted: { x: '2025-01-01T00:00:00.000Z' } }
   expect(parse('books', serialize('books', c))).toEqual(c)
+})
+
+it('reads the single alt names of older files and drafts', () => {
+  const { altTitles: _t, altAuthors: _a, ...b } = book('雪国')
+  const old = { ...b, titleLatin: false, altTitle: 'Snow Country', altTitleLatin: true, altAuthor: '' }
+  const want = { altTitles: ['Snow Country'], altAuthors: [] }
+  const [read] = parse('books', JSON.stringify({ version: 1, books: [old] })).records
+  expect(read).toMatchObject(want)
+  expect(read).not.toHaveProperty('titleLatin')
+  expect(parseDraft('books', old)).toMatchObject(want)
+  expect(parseDraft('books', null)).toBeNull()
 })
 
 describe('merge', () => {
