@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  type Ebook, NO_AWARD_FILTERS, NO_FILTERS, availability, fold, isLatin, newAward, newBook, newEbook, nextLatinFlag, safeUrl, selectAwards, selectBooks,
-  shownTitle, textLang,
+  type Ebook, NO_AWARD_FILTERS, NO_FILTERS, availability, fold, isLatin, newAward, newBook, newEbook, safeUrl, selectAwards, selectBooks,
+  shownTitle, textLang, tidyNames,
 } from './model'
 
 const ebooks = (...statuses: Ebook['status'][]) => statuses.map((status) => ({ ...newEbook(newBook()), status }))
@@ -26,18 +26,20 @@ describe('Latin text', () => {
   ])('%s is %s', (text, want) => expect(isLatin(text)).toBe(want))
   it('handles decomposed Vietnamese', () => expect(isLatin('Nguyễn'.normalize('NFD'))).toBe(true))
 
-  it('follows the text until changed by hand', () => {
-    expect(nextLatinFlag('', true, '雪')).toBe(false)
-    expect(nextLatinFlag('雪', true, '雪国')).toBe(true)
-    expect(nextLatinFlag('', false, 'Snow')).toBe(true)
-  })
-
   it('chooses what to show', () => {
-    const b = { title: '雪国', titleLatin: false, altTitle: 'Snow Country', altTitleLatin: true }
+    const b = { title: '雪国', altTitles: ['설국', 'Snow Country', 'Yukiguni'] }
     expect(shownTitle(b, 'original')).toEqual({ text: '雪国', noLatin: false })
     expect(shownTitle(b, 'latin')).toEqual({ text: 'Snow Country', noLatin: false })
-    expect(shownTitle({ ...b, altTitle: '' }, 'latin')).toEqual({ text: '雪国', noLatin: true })
-    expect(shownTitle({ ...b, title: 'Kokoro', titleLatin: true }, 'latin').text).toBe('Kokoro')
+    expect(shownTitle({ ...b, altTitles: ['', '설국'] }, 'latin')).toEqual({ text: '雪国', noLatin: true })
+    expect(shownTitle({ ...b, title: 'Kokoro' }, 'latin').text).toBe('Kokoro')
+    expect(shownTitle({ title: '', altTitles: ['설국', 'Snow Country'] }, 'latin').text).toBe('Snow Country')
+  })
+
+  it('drops blank alternatives, in ebooks too', () => {
+    const b = { ...newBook(), altTitles: [' Snow ', ''], altAuthors: [' '] }
+    const tidy = tidyNames({ ...b, ebooks: [newEbook(b)] })
+    expect([tidy.altTitles, tidy.altAuthors, tidy.ebooks[0].altTitles]).toEqual([['Snow'], [], ['Snow']])
+    expect(tidyNames(newAward())).not.toHaveProperty('altAuthors')
   })
 
   it('tags text with its language', () => {
@@ -63,7 +65,7 @@ describe('selectBooks', () => {
       { id: '2', type: 'award' as const, awardId: award.id, year: '2024', subPrize: '', result: 'longlisted' as const },
     ],
   }
-  const b = { ...newBook(), title: '雪国', titleLatin: false, altTitle: 'Snow Country', language: 'ja', createdAt: '2025-02-01T00:00:00.000Z' }
+  const b = { ...newBook(), title: '雪国', altTitles: ['Snow Country', 'Yukiguni'], language: 'ja', createdAt: '2025-02-01T00:00:00.000Z' }
   const run = (f: object, mode: 'latin' | 'original' = 'latin') =>
     selectBooks([a, b], [award], { ...NO_FILTERS, ...f }, mode).map((x) => x.title)
 
@@ -71,6 +73,7 @@ describe('selectBooks', () => {
     expect(run({ query: 'nguyen' })).toEqual(['Zebra'])
     expect(run({ query: 'country snow' })).toEqual(['雪国'])
     expect(run({ query: 'booker' })).toEqual(['Zebra'])
+    expect(run({ query: 'yuki' })).toEqual(['雪国'])
   })
   it('requires one via to match all via filters', () => {
     expect(run({ year: '2023', result: 'winner' })).toEqual(['Zebra'])
@@ -87,11 +90,11 @@ describe('selectBooks', () => {
 describe('selectAwards', () => {
   const booker = { ...newAward(), title: 'Booker Prize', language: 'en', createdAt: '2025-01-01T00:00:00.000Z' }
   const naoki = {
-    ...newAward(), title: '直木三十五賞', titleLatin: false, altTitle: 'Naoki Prize', language: 'ja', subPrizes: ['Fiction'], createdAt: '2025-02-01T00:00:00.000Z',
+    ...newAward(), title: '直木三十五賞', altTitles: ['Naoki Prize'], language: 'ja', subPrizes: ['Fiction'], createdAt: '2025-02-01T00:00:00.000Z',
   }
   const won = (awardId: string, year: string) => ({ ...newBook(), vias: [{ id: year, type: 'award' as const, awardId, year, subPrize: '', result: 'winner' as const }] })
   const books = [won(naoki.id, '2021'), won(naoki.id, '2022'), won(booker.id, '2024')]
-  const run = (f: object) => selectAwards([booker, naoki], books, { ...NO_AWARD_FILTERS, ...f }, 'latin').map((a) => a.altTitle || a.title)
+  const run = (f: object) => selectAwards([booker, naoki], books, { ...NO_AWARD_FILTERS, ...f }, 'latin').map((a) => a.altTitles[0] ?? a.title)
 
   it('searches titles and sub prizes', () => {
     expect(run({ query: 'naoki' })).toEqual(['Naoki Prize'])

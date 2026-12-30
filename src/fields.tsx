@@ -1,5 +1,5 @@
 import { type InputHTMLAttributes, type ReactNode, useId, useState } from 'react'
-import { LANGUAGES, type Shown, type Titled, nextLatinFlag, safeUrl, textLang } from './model'
+import { LANGUAGES, type Shown, type Titled, safeUrl, textLang } from './model'
 
 export function Text({ label, value, onChange, hint, options, ...rest }: {
   label: string; value: string; onChange: (v: string) => void; hint?: string; options?: string[]
@@ -90,36 +90,54 @@ export function Check({ label, checked, onChange }: { label: string; checked: bo
   )
 }
 
-type NameField = 'title' | 'altTitle' | 'author' | 'altAuthor'
-const NAME_LABEL: Record<NameField, string> = { title: 'Title', altTitle: 'Alt title', author: 'Author', altAuthor: 'Alt author' }
+type NameField = 'title' | 'author'
+const NAMES = {
+  title: { label: 'Title', alt: 'Alt title', list: 'altTitles' },
+  author: { label: 'Author', alt: 'Alt author', list: 'altAuthors' },
+} as const
 
-/** Name fields in pairs, original beside alternative. The Latin script flags are preset from what is typed, so they stay folded away. */
+/** Each name with its alternatives (translations, romanizations) underneath. */
 export function NameFields<T extends Titled & { language: string }>({ record, fields, onChange, first }: {
   record: T; fields: NameField[]; onChange: (part: Partial<T>) => void; first?: boolean
 }) {
-  const r = record as unknown as Record<string, string | boolean>
-  const text = (f: NameField) => r[f] as string
-  const flag = (f: NameField) => r[`${f}Latin`] as boolean
-  const change = (part: Record<string, string | boolean>) => onChange(part as unknown as Partial<T>)
-  const filled = fields.filter(text)
+  const r = record as unknown as Record<string, string | string[]>
+  const change = (part: Record<string, string | string[]>) => onChange(part as unknown as Partial<T>)
+  // The list whose newest entry takes focus, so only a row added by hand grabs it.
+  const [added, setAdded] = useState('')
+  const lang = (v: string) => textLang(v, record.language)
   return (
-    <>
-      <div className="pair">
-        {fields.map((f) => (
-          <Text key={f} label={NAME_LABEL[f]} value={text(f)} lang={textLang(text(f), record.language)} autoFocus={first && f === 'title'}
-            onChange={(v) => change({ [f]: v, [`${f}Latin`]: nextLatinFlag(text(f), flag(f), v) })} />
-        ))}
-      </div>
-      {filled.length > 0 && (
-        <details className="script">
-          <summary>Script: {filled.map((f) => `${NAME_LABEL[f].toLowerCase()} ${flag(f) ? 'Latin' : 'not Latin'}`).join(', ')}</summary>
-          <p className="hint">Detected as you type. Change one only if it is wrong.</p>
-          <div className="checks">
-            {filled.map((f) => <Check key={f} label={`${NAME_LABEL[f]} is in Latin script`} checked={flag(f)} onChange={(v) => change({ [`${f}Latin`]: v })} />)}
+    <div className="pair">
+      {fields.map((f) => {
+        const { label, alt, list } = NAMES[f]
+        const main = r[f] as string
+        const others = r[list] as string[]
+        return (
+          <div className="names-of" key={f}>
+            <Text label={label} value={main} lang={lang(main)} autoFocus={first && f === 'title'} onChange={(v) => change({ [f]: v })} />
+            {others.map((value, i) => {
+              const name = others.length > 1 ? `${alt} ${i + 1}` : alt
+              return (
+                <div className="with-button" key={i}>
+                  <Text label={name} value={value} lang={lang(value)} autoFocus={added === list && i === others.length - 1}
+                    onChange={(v) => change({ [list]: others.map((o, j) => (j === i ? v : o)) })} />
+                  <button type="button" className="plain" onClick={(e) => {
+                    const add = e.currentTarget.closest('.names-of')?.querySelector<HTMLElement>('.add-alt')
+                    setAdded('')
+                    change({ [list]: others.filter((_, j) => j !== i) })
+                    add?.focus()
+                  }}>
+                    Remove<span className="sr"> {name.toLowerCase()}</span>
+                  </button>
+                </div>
+              )
+            })}
+            <button type="button" className="plain add-alt" onClick={() => { setAdded(list); change({ [list]: [...others, ''] }) }}>
+              Add {alt.toLowerCase()}
+            </button>
           </div>
-        </details>
-      )}
-    </>
+        )
+      })}
+    </div>
   )
 }
 

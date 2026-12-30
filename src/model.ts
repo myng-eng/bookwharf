@@ -5,16 +5,12 @@ export type ViewMode = 'original' | 'latin'
 
 export interface Titled {
   title: string
-  titleLatin: boolean
-  altTitle: string
-  altTitleLatin: boolean
+  altTitles: string[]
 }
 
 export interface Named extends Titled {
   author: string
-  authorLatin: boolean
-  altAuthor: string
-  altAuthorLatin: boolean
+  altAuthors: string[]
   language: string
 }
 
@@ -90,23 +86,29 @@ export function availability(book: Pick<Book, 'ebooks' | 'noEbook'>): Availabili
 /** True when every letter is Latin script. Vietnamese counts; digits and punctuation are ignored. */
 export const isLatin = (text: string) => !/(?!\p{Script=Latin})\p{L}/u.test(text)
 
-/** Keeps the flag in step with the text until it has been changed by hand. */
-export const nextLatinFlag = (before: string, flag: boolean, after: string) =>
-  !before || flag === isLatin(before) ? isLatin(after) : flag
-
 export interface Shown {
   text: string
   noLatin: boolean
 }
-function pick(main: string, mainLatin: boolean, alt: string, altLatin: boolean, mode: ViewMode): Shown {
-  if (mode === 'original' || mainLatin || !main) return { text: main || alt, noLatin: false }
-  if (alt && altLatin) return { text: alt, noLatin: false }
-  return { text: main, noLatin: true }
+/** In the Latin view a non-Latin name gives way to the first Latin alternative. */
+function pick(main: string, alts: string[], mode: ViewMode): Shown {
+  const text = main || (alts.find((a) => a.trim()) ?? '')
+  if (mode === 'original' || (main && isLatin(main))) return { text, noLatin: false }
+  const latin = alts.find((a) => a.trim() && isLatin(a))
+  return latin ? { text: latin, noLatin: false } : { text, noLatin: !isLatin(text) }
 }
-export const shownTitle = (r: Titled, mode: ViewMode) =>
-  pick(r.title, r.titleLatin, r.altTitle, r.altTitleLatin, mode)
-export const shownAuthor = (r: Named, mode: ViewMode) =>
-  pick(r.author, r.authorLatin, r.altAuthor, r.altAuthorLatin, mode)
+export const shownTitle = (r: Titled, mode: ViewMode) => pick(r.title, r.altTitles, mode)
+export const shownAuthor = (r: Named, mode: ViewMode) => pick(r.author, r.altAuthors, mode)
+
+const filled = (alts: string[]) => alts.map((a) => a.trim()).filter(Boolean)
+/** Drops the alternative names left blank in the form. */
+export function tidyNames<T extends Book | Award>(record: T): T {
+  const names = <R extends Titled>(r: R): R => ({
+    ...r, altTitles: filled(r.altTitles),
+    ...('altAuthors' in r && { altAuthors: filled(r.altAuthors as string[]) }),
+  })
+  return 'ebooks' in record ? { ...names(record), ebooks: record.ebooks.map(names) } : names(record)
+}
 
 /** Language tag for a piece of text, so shared Han characters use the right regional glyphs. */
 export function textLang(text: string, language: string): string | undefined {
@@ -124,26 +126,23 @@ export const safeUrl = (url: string) => (/^https?:\/\//i.test(url.trim()) ? url.
 
 export const newId = () => crypto.randomUUID()
 
-const blankNames = {
-  title: '', titleLatin: true, altTitle: '', altTitleLatin: true,
-  author: '', authorLatin: true, altAuthor: '', altAuthorLatin: true, language: '',
-}
+const blankNames = (): Named => ({ title: '', altTitles: [], author: '', altAuthors: [], language: '' })
 export function newBook(): Book {
   const now = new Date().toISOString()
-  return { id: newId(), ...blankNames, noEbook: false, vias: [], ebooks: [], notes: '', createdAt: now, updatedAt: now }
+  return { id: newId(), ...blankNames(), noEbook: false, vias: [], ebooks: [], notes: '', createdAt: now, updatedAt: now }
 }
 export function newAward(): Award {
   const now = new Date().toISOString()
   return {
-    id: newId(), title: '', titleLatin: true, altTitle: '', altTitleLatin: true, language: '',
+    id: newId(), title: '', altTitles: [], language: '',
     subPrizes: [], description: '', link: '', createdAt: now, updatedAt: now,
   }
 }
-export function newEbook(book: Named): Ebook {
-  const names = Object.fromEntries(
-    Object.keys(blankNames).map((k) => [k, book[k as keyof Named]]),
-  ) as unknown as Named
-  return { id: newId(), ...names, status: 'published', link: '' }
+export function newEbook({ title, altTitles, author, altAuthors, language }: Named): Ebook {
+  return {
+    id: newId(), title, altTitles: [...altTitles], author, altAuthors: [...altAuthors], language,
+    status: 'published', link: '',
+  }
 }
 export function newVia(type: Via['type']): Via {
   const id = newId()
@@ -166,7 +165,7 @@ export const NO_FILTERS: Filters = {
 }
 
 export function selectBooks(books: Book[], awards: Award[], f: Filters, mode: ViewMode): Book[] {
-  const awardText = new Map(awards.map((a) => [a.id, `${a.title} ${a.altTitle}`]))
+  const awardText = new Map(awards.map((a) => [a.id, [a.title, ...a.altTitles].join(' ')]))
   const words = fold(f.query).split(/\s+/).filter(Boolean)
   const kept = books.filter((b) => {
     if (f.language && b.language !== f.language && !b.ebooks.some((e) => e.language === f.language)) return false
@@ -179,7 +178,7 @@ export function selectBooks(books: Book[], awards: Award[], f: Filters, mode: Vi
     )) return false
     if (!words.length) return true
     const hay = fold([
-      ...[b, ...b.ebooks].flatMap((r) => [r.title, r.altTitle, r.author, r.altAuthor]),
+      ...[b, ...b.ebooks].flatMap((r) => [r.title, ...r.altTitles, r.author, ...r.altAuthors]),
       ...b.vias.map((v) => (v.type === 'award' ? awardText.get(v.awardId) ?? '' : '')),
     ].join(' '))
     return words.every((w) => hay.includes(w))
@@ -208,7 +207,7 @@ export function selectAwards(awards: Award[], books: Book[], f: AwardFilters, mo
   const kept = awards.filter((a) => {
     if (f.language && a.language !== f.language) return false
     if (f.year && !books.some((b) => b.vias.some((v) => v.type === 'award' && v.awardId === a.id && v.year === f.year))) return false
-    const hay = fold([a.title, a.altTitle, a.description, ...a.subPrizes].join(' '))
+    const hay = fold([a.title, ...a.altTitles, a.description, ...a.subPrizes].join(' '))
     return words.every((w) => hay.includes(w))
   })
   const byTitle = (a: Award, b: Award) => shownTitle(a, mode).text.localeCompare(shownTitle(b, mode).text)

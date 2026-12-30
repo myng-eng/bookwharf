@@ -3,8 +3,9 @@ import { Area, External, Language, Lines, Link, NameFields, Select, Written, cou
 import { type Chip, FormHead, SAVE_STATE, Section, Toolbar, useConfirm, useFetching } from '../layout'
 import {
   AVAILABILITY, type Award, type AwardFilters, type Book, NO_AWARD_FILTERS, RESULTS, type ViewMode, availability, booksOf, languageName,
-  newAward, selectAwards, shownTitle,
+  newAward, selectAwards, shownTitle, tidyNames,
 } from '../model'
+import { parseDraft } from '../data'
 import { go } from '../nav'
 import { readPref, usePref, writePref } from '../prefs'
 import { store, useStore } from '../store'
@@ -104,7 +105,7 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
   const [ask, dialog] = useConfirm()
   const isNew = id === 'new'
   // A new award stays a local draft until Save puts it in the catalog.
-  const [draft, setDraft] = useState<Award>(() => (isNew && readPref<Award | null>('awardDraft', null)) || newAward())
+  const [draft, setDraft] = useState<Award>(() => (isNew && parseDraft('awards', readPref('awardDraft', null))) || newAward())
   const [deleted, setDeleted] = useState(false)
   const stored = data.awards.records.find((a) => a.id === (isNew ? draft.id : id))
   const award = stored ?? (isNew ? draft : undefined)
@@ -125,8 +126,10 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
   const save = () => {
     if (!award.title.trim()) return
     if (!stored) {
-      store.put('awards', award)
+      store.put('awards', tidyNames(award))
       writePref('awardDraft', null)
+    } else if (JSON.stringify(tidyNames(award)) !== JSON.stringify(award)) {
+      store.put('awards', tidyNames(award))
     }
     leave()
   }
@@ -151,8 +154,8 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
         {!award.title.trim() ? 'Enter a title to save this award.' : !isNew && SAVE_STATE[status.state]}
         {!isNew && books.length > 0 && '. To delete this award, first remove it from its books.'}
       </FormHead>
-      <Section name="Award" note="Use the alt title for a translated or romanized name.">
-        <NameFields record={award} fields={['title', 'altTitle']} onChange={set} first={isNew && !award.title} />
+      <Section name="Award" note="Add alt titles for translations or romanizations. The Latin view shows the first Latin one.">
+        <NameFields record={award} fields={['title']} onChange={set} first={isNew && !award.title} />
         <div className="pair">
           <Language value={award.language} onChange={(language) => set({ language })} />
           <Link label="Website" value={award.link} onChange={(link) => set({ link })} />
