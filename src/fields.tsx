@@ -149,11 +149,17 @@ export const Written = ({ shown, language, what }: { shown: Shown; language: str
     {shown.noLatin && <span className="nolatin"> (no Latin {what})</span>}
   </>
 )
+// Images, because Windows draws flag emoji as two letters. The list matches the countries in model.ts.
+const FLAGS = import.meta.glob<string>(
+  '../node_modules/flag-icons/flags/4x3/{gb,vn,jp,cn,tw,kr,sa,bd,cz,dk,nl,fi,fr,de,gr,il,in,hu,is,id,it,no,ir,pl,pt,ro,ru,es,se,th,tr,ua,pk}.svg',
+  { eager: true, query: '?url', import: 'default' },
+)
+
 /** The flag stands in for the name, which stays as its label and tooltip. A language without a flag shows as text. */
 export function Flag({ code }: { code: string }) {
   const flag = languageFlag(code)
   const name = languageName(code)
-  return flag ? <span className="flag" role="img" aria-label={name} title={name}>{flag}</span> : <>{name}</>
+  return flag ? <img className="flag" src={FLAGS[`../node_modules/flag-icons/flags/4x3/${flag}.svg`]} alt={name} title={name} /> : <>{name}</>
 }
 
 export function External({ href, children }: { href: string; children: ReactNode }) {

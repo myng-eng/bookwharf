@@ -314,3 +314,5 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
   .top nav { flex-basis: 100%; }
   .choice label { padding-inline: 0.5rem; }
 }
+
+.flag { display: inline-block; width: 1.333em; height: 1em; vertical-align: -0.125em; border: 1px solid #000; box-sizing: content-box; }

@@ -79,14 +79,13 @@ export const languageName = (code: string) => LANGUAGES[code] ?? code
 
 /** A language is not a country, so each gets the flag of one country that speaks it. */
 const FLAG_COUNTRY: Record<string, string> = {
-  en: 'GB', vi: 'VN', ja: 'JP', 'zh-Hans': 'CN', 'zh-Hant': 'TW', ko: 'KR', ar: 'SA', bn: 'BD', cs: 'CZ',
-  da: 'DK', nl: 'NL', fi: 'FI', fr: 'FR', de: 'DE', el: 'GR', he: 'IL', hi: 'IN', hu: 'HU', is: 'IS', id: 'ID',
-  it: 'IT', no: 'NO', fa: 'IR', pl: 'PL', pt: 'PT', ro: 'RO', ru: 'RU', es: 'ES', sv: 'SE', th: 'TH', tr: 'TR',
-  uk: 'UA', ur: 'PK',
+  en: 'gb', vi: 'vn', ja: 'jp', 'zh-Hans': 'cn', 'zh-Hant': 'tw', ko: 'kr', ar: 'sa', bn: 'bd', cs: 'cz',
+  da: 'dk', nl: 'nl', fi: 'fi', fr: 'fr', de: 'de', el: 'gr', he: 'il', hi: 'in', hu: 'hu', is: 'is', id: 'id',
+  it: 'it', no: 'no', fa: 'ir', pl: 'pl', pt: 'pt', ro: 'ro', ru: 'ru', es: 'es', sv: 'se', th: 'th', tr: 'tr',
+  uk: 'ua', ur: 'pk',
 }
-/** A flag emoji is the country code spelled in regional indicator letters. */
-export const languageFlag = (code: string): string | undefined =>
-  FLAG_COUNTRY[code]?.replace(/[A-Z]/g, (c) => String.fromCodePoint(0x1f1e6 + c.charCodeAt(0) - 65))
+/** ISO country code of the flag to show for a language. */
+export const languageFlag = (code: string): string | undefined => FLAG_COUNTRY[code]
 
 /** First match wins: a copy in hand outranks a published edition. */
 export function availability(book: Pick<Book, 'ebooks' | 'noEbook'>): Availability {

@@ -150,9 +150,17 @@ describe('language flags', () => {
     expect(Object.keys(LANGUAGES).filter((code) => !languageFlag(code))).toEqual(['other'])
   })
 
-  it('spells the country in regional indicators', () => {
-    expect(languageFlag('ja')).toBe('🇯🇵')
-    expect(languageFlag('en')).toBe('🇬🇧')
+  it('names the country whose flag stands for the language', () => {
+    expect(languageFlag('ja')).toBe('jp')
+    expect(languageFlag('en')).toBe('gb')
     expect(languageFlag('xx')).toBeUndefined()
+  })
+})
+
+describe('flag images', () => {
+  it('bundles one for every flag country', () => {
+    const images = import.meta.glob('../node_modules/flag-icons/flags/4x3/*.svg')
+    const missing = Object.keys(LANGUAGES).map(languageFlag).filter((c) => c && !images[`../node_modules/flag-icons/flags/4x3/${c}.svg`])
+    expect(missing).toEqual([])
   })
 })
