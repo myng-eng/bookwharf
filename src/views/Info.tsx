@@ -9,7 +9,7 @@ import { readPref } from '../prefs'
 import { useStore } from '../store'
 import { Window, WindowControls } from '../window'
 import { Depth, linked } from './Awards'
-import { ViaLine } from './Books'
+import { EbookLink, ViaLine } from './Books'
 
 const added = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -34,7 +34,8 @@ function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: V
   const group = bookGroups([book]).find((g) => g.key === availability(book))!
   return (
     <>
-      <div className="info-head">
+      <div className={`info-head tinted tone-${group.key}`}>
+        <p className="status">{group.label}</p>
         <Heading record={book} language={book.language} mode={mode} />
         {(author.text || book.language) && (
           <p className="byline">
@@ -45,7 +46,6 @@ function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: V
           </p>
         )}
       </div>
-      <p className={`ribbon tone-${group.key}`}><strong>{group.label}</strong>: {group.meaning}</p>
       <dl className="facts">
         {book.ebooks.length > 0 && (
           <div>
@@ -57,7 +57,7 @@ function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: V
                   return (
                     <li key={e.id}>
                       <span>
-                        <External href={e.link}>{e.language ? <><Flag code={e.language} /> ebook</> : 'Ebook'}</External>
+                        <EbookLink ebook={e} />
                         {own.length > 0 && <span className="quiet own"><Names names={own} language={e.language} /></span>}
                       </span>
                       <span className={`st st-${e.status}`}>{EBOOK_STATUS[e.status]}</span>
@@ -85,8 +85,8 @@ function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: V
           </div>
         )}
         {book.notes.trim() && <div><dt>Notes</dt><dd className="prose">{book.notes}</dd></div>}
-        <div><dt>Added</dt><dd>{added(book.createdAt)}</dd></div>
       </dl>
+      <p className="added quiet">Added {added(book.createdAt)}</p>
     </>
   )
 }

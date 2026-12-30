@@ -180,7 +180,7 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .card > .found { margin-inline: 0; padding-inline: 0.75rem; border-top: 1px solid #000; }
 .card > :has(+ .found) { margin-bottom: 0.375rem; }
 .card:has(> .found) { padding-bottom: 0.5rem; }
-.card .editions a { display: inline-flex; align-items: center; gap: 0.375rem; }
+.card .editions a, .facts .editions a { display: inline-flex; align-items: center; gap: 0.375rem; }
 .editions { padding-top: 0.5rem; }
 .editions li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.2rem 0; }
 .st { font: 700 0.875rem/1.4 var(--sans); white-space: nowrap; }
@@ -299,26 +299,31 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .info-head h1 { font-size: 2rem; }
 .byline { font-size: 1.25rem; }
 .prose { white-space: pre-wrap; }
-.ribbon { padding: 0.625rem var(--gutter); background: var(--tint); color: #000; border-block: 1px solid var(--line); font-family: var(--sans); }
-.ribbon strong { text-transform: uppercase; }
+/* A book's title block takes its availability colour. */
+.info-head.tinted { background: var(--tint); color: #000; border-bottom: 1px solid var(--line); }
+.info-head.tinted .quiet, .info-head.tinted .nolatin { color: #000; }
+.status { font: 700 0.875rem/1 var(--sans); text-transform: uppercase; }
 .facts { margin: 0; padding: 0 var(--gutter) 1rem; }
 .facts > div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 0 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
 .facts > div:last-child { border-bottom: 0; }
+.added { padding: 0 var(--gutter) 1rem; font-size: 0.875rem; }
 .facts dt { font: 700 0.875rem/1.6 var(--sans); text-transform: uppercase; }
 .facts dd { margin: 0; }
 .facts .editions { padding: 0; }
+.facts .editions a { align-items: baseline; } /* So the status shares the baseline of the words, not of the flag. */
+.facts .editions li { display: grid; grid-template-columns: minmax(0, 13rem) auto; justify-content: start; align-items: baseline; }
 .facts a { display: inline-block; padding-block: 0.6rem; margin-block: -0.6rem; }
 .facts li + li { margin-top: 0.5rem; }
 .own { display: block; }
 .logged { margin: 0 var(--gutter); border-top: 1px solid var(--line); }
-.logged li { position: relative; display: grid; grid-template-columns: 3rem minmax(0, 1fr) 9rem 7.5rem; align-items: center; gap: 0.25rem 1rem; min-height: 52px; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.logged li { position: relative; display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; align-content: center; align-items: baseline; column-gap: 1rem; min-height: 52px; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
 .logged a::after { content: ''; position: absolute; inset: 0; } /* The whole row opens the book. */
-.year { font-family: var(--sans); }
-.badge { justify-self: start; padding: 0.125rem 0.5rem; background: var(--tint); color: #000; border: 1px solid #000; font: 700 0.8125rem/1.4 var(--sans); white-space: nowrap; }
+.year { grid-area: 1 / 1; font-family: var(--sans); }
+.logged li > a { grid-area: 1 / 2; }
+.logged li > .quiet { grid-area: 2 / 2; font-size: 0.875rem; }
+.badge { grid-area: 1 / 3 / 3 / 4; align-self: center; justify-self: end; padding: 0.125rem 0.5rem; background: var(--tint); color: #000; border: 1px solid #000; font: 700 0.8125rem/1.4 var(--sans); white-space: nowrap; }
 @media (max-width: 40rem) {
   .facts > div { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
-  .logged li { grid-template-columns: 3rem minmax(0, 1fr); }
-  .logged .quiet, .logged .badge { grid-column: 2; }
 }
 
 /* Phones: the name choice takes its own row, and on the narrowest so does the menu. */

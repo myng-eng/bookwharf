@@ -1,7 +1,7 @@
 import { External, Flag, Select, Written, counted } from '../fields'
 import { type Chip, Section, Toolbar, useFetching } from '../layout'
 import {
-  type Award, type Availability, type Book, EBOOK_STATUS, type Filters, NO_FILTERS, RESULTS, VIA_TYPES, type Via,
+  type Award, type Availability, type Book, type Ebook, EBOOK_STATUS, type Filters, NO_FILTERS, RESULTS, VIA_TYPES, type Via,
   type ViewMode, bookGroups, languageName, selectBooks, shownAuthor, shownTitle,
 } from '../model'
 import { usePref } from '../prefs'
@@ -17,6 +17,14 @@ export function ViaLine({ via, awards, mode }: { via: Via; awards: Award[]; mode
   if (via.type === 'social') return <External href={via.link}>{via.source || VIA_TYPES.social}</External>
   return <>{via.note || VIA_TYPES.personal}</>
 }
+
+/** An ebook's link, naming its language; the flag beside the words is only decoration. */
+export const EbookLink = ({ ebook }: { ebook: Ebook }) => (
+  <External href={ebook.link}>
+    {ebook.language && <Flag code={ebook.language} decorative />}
+    {ebook.language && ebook.language !== 'other' ? `${languageName(ebook.language)} ebook` : 'Ebook'}
+  </External>
+)
 
 function Card({ book, awards, mode }: { book: Book; awards: Award[]; mode: ViewMode }) {
   const title = shownTitle(book, mode)
@@ -37,10 +45,7 @@ function Card({ book, awards, mode }: { book: Book; awards: Award[]; mode: ViewM
         <ul className="editions" aria-label="Ebooks">
           {book.ebooks.map((e) => (
             <li key={e.id}>
-              <External href={e.link}>
-                {e.language && <Flag code={e.language} decorative />}
-                {e.language && e.language !== 'other' ? `${languageName(e.language)} ebook` : 'Ebook'}
-              </External>
+              <EbookLink ebook={e} />
               <span className={`st st-${e.status}`}>{EBOOK_STATUS[e.status]}</span>
             </li>
           ))}

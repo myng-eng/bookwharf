@@ -563,6 +563,7 @@ All seven share identical chrome: 1 px solid `{colors.frame-ink}` border, `{spac
 - The header stays in view: title, then the form's buttons (Delete and Done when editing, Cancel and Save when adding), then two 44px icons in the far corner, full screen (a square, two squares to restore) and close (×), as on Windows.
 - Closing (×, Escape, a click outside or the browser's Back) returns to the previous screen. Edits save as typed, so nothing is lost, and an unfinished new entry stays as a draft.
 - At 640px and below the window always fills the screen and has no full screen icon.
+- A book's info screen opens on its title block, tinted with the availability colour, with the status name above the title and no description. Ebook links name their language, with the status beside them. The date added is one small line at the end.
 - The book form's order is Found via, Book, Ebooks, Notes. In a window that is not full screen, the side column of section names narrows to 208px.
 
 ### Navigation
