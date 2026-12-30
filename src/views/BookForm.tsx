@@ -4,7 +4,7 @@ import { Area, Choice, Language, Link, NameFields, Select, Text } from '../field
 import { FormHead, SAVE_STATE, Section, useConfirm } from '../layout'
 import {
   AVAILABILITY, type Award, type AwardResult, type Book, EBOOK_STATUS, type Ebook, RESULTS, VIA_TYPES, type Via, availability,
-  languageName, newAward, newBook, newEbook, newVia, textLang, tidyNames,
+  languageName, newAward, newBook, newEbook, newVia, sameTitle, shownAuthor, textLang, tidyNames,
 } from '../model'
 import { parseDraft } from '../data'
 import { back, closeWindow } from '../nav'
@@ -172,6 +172,7 @@ export function BookForm({ id }: { id: string }) {
     set({ noEbook: answer === 'no', ebooks: [] })
   }
 
+  const twins = isNew ? sameTitle(book, data.books.records) : []
   const names = ['title', 'author'] as const
   const commit = () => {
     if (!stored) {
@@ -220,7 +221,21 @@ export function BookForm({ id }: { id: string }) {
           onChange={(vias) => set({ vias })} focusFirst={isNew} />
 
         <Section name="Book">
-          <NameFields record={book} fields={[...names]} onChange={set} />
+          <NameFields record={book} fields={[...names]} onChange={set} titleNote={isNew && (
+            <div className="twins" role="status">
+              {twins.length > 0 && (
+                <>
+                  <p>Already in your catalog:</p>
+                  <ul>
+                    {twins.map((b) => {
+                      const author = shownAuthor(b, 'original').text
+                      return <li key={b.id}><a href={`#/books/${b.id}`}>{b.title || b.altTitles[0]}{author && `, ${author}`}</a></li>
+                    })}
+                  </ul>
+                </>
+              )}
+            </div>
+          )} />
           {stored && !book.title.trim() && <p className="problem" role="alert">This book has no title. It is listed as Untitled.</p>}
           <div className="pair"><Language value={book.language} onChange={(language) => set({ language })} /></div>
         </Section>

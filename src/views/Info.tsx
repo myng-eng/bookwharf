@@ -188,6 +188,11 @@ export function Info({ page, id, mode, filters, awardFilters }: {
     <Window label={`${shownTitle(record, mode).text || 'Untitled'}, ${one}`} onClose={closeWindow} onKeyDown={onKeyDown} top={id}>
       <div className="info">
         <div className="infobar">
+          {from === 'books/new' && (
+            <button type="button" className="button from" onClick={() => history.back()}>
+              <span aria-hidden="true">‹ </span>Back to new book
+            </button>
+          )}
           {origin && (
             <button type="button" className="button from" onClick={() => history.back()}>
               <span aria-hidden="true">‹ </span>Back to {shownTitle(origin, mode).text || 'Untitled'}

@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   type Ebook, NO_AWARD_FILTERS, NO_FILTERS, availability, awardGroups, bookGroups, otherNames, bulkBooks, fold, isLatin, newAward, newBook, newEbook, newVia, repeatedTitles, safeUrl, selectAwards, selectBooks,
   shownTitle, textLang, tidyNames,
-  LANGUAGES, languageFlag,
-} from './model'
+  LANGUAGES, languageFlag, sameTitle } from './model'
 
 const ebooks = (...statuses: Ebook['status'][]) => statuses.map((status) => ({ ...newEbook(newBook()), status }))
 
@@ -163,4 +162,12 @@ describe('flag images', () => {
     const missing = Object.keys(LANGUAGES).map(languageFlag).filter((c) => c && !images[`../node_modules/flag-icons/flags/4x3/${c}.svg`])
     expect(missing).toEqual([])
   })
+})
+
+it('finds other books sharing a title or alt title', () => {
+  const have = { ...newBook(), title: '雪国', altTitles: ['Snow  Country'] }
+  expect(sameTitle({ ...newBook(), title: ' snow country ' }, [have])).toEqual([have])
+  expect(sameTitle({ ...newBook(), title: 'Snow' }, [have])).toEqual([])
+  expect(sameTitle(newBook(), [newBook()])).toEqual([])
+  expect(sameTitle(have, [have])).toEqual([])
 })

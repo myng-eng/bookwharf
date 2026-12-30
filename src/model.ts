@@ -170,13 +170,18 @@ export function bulkBooks(titles: string, language: string, vias: Via[], now = D
     return { ...newBook(), title, language, vias: vias.map((v) => ({ ...v, id: newId() })), createdAt: at, updatedAt: at }
   })
 }
+const titleKey = (t: string) => t.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase()
+/** Other books sharing a title or alt title with this one. */
+export function sameTitle(book: Book, books: Book[]): Book[] {
+  const keys = new Set([book.title, ...book.altTitles].map(titleKey).filter(Boolean))
+  return books.filter((b) => b.id !== book.id && [b.title, ...b.altTitles].some((t) => keys.has(titleKey(t))))
+}
 /** Titles that the catalog already has, or that are listed twice. Accents count, unlike in search. */
 export function repeatedTitles(titles: string, books: Book[]): string[] {
-  const key = (t: string) => t.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase()
-  const seen = new Set(books.flatMap((b) => [b.title, ...b.altTitles]).map(key))
+  const seen = new Set(books.flatMap((b) => [b.title, ...b.altTitles]).map(titleKey))
   const found = new Map<string, string>()
   for (const title of lines(titles)) {
-    const k = key(title)
+    const k = titleKey(title)
     if (seen.has(k)) found.set(k, title)
     seen.add(k)
   }

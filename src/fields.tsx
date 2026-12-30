@@ -97,8 +97,8 @@ const NAMES = {
 } as const
 
 /** Each name with its alternatives (translations, romanizations) underneath. */
-export function NameFields<T extends Titled & { language: string }>({ record, fields, onChange, first }: {
-  record: T; fields: NameField[]; onChange: (part: Partial<T>) => void; first?: boolean
+export function NameFields<T extends Titled & { language: string }>({ record, fields, onChange, first, titleNote }: {
+  titleNote?: ReactNode; record: T; fields: NameField[]; onChange: (part: Partial<T>) => void; first?: boolean
 }) {
   const r = record as unknown as Record<string, string | string[]>
   const change = (part: Record<string, string | string[]>) => onChange(part as unknown as Partial<T>)
@@ -114,6 +114,7 @@ export function NameFields<T extends Titled & { language: string }>({ record, fi
         return (
           <div className="names-of" key={f}>
             <Text label={label} value={main} lang={lang(main)} data-first={(first && f === 'title') || undefined} onChange={(v) => change({ [f]: v })} />
+            {f === 'title' && titleNote}
             {others.map((value, i) => {
               const name = others.length > 1 ? `${alt} ${i + 1}` : alt
               return (

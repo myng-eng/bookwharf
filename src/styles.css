@@ -246,6 +246,9 @@ summary:hover { text-decoration: underline; }
 .entry > .remove { position: absolute; top: -0.75rem; right: 0; }
 .quick { display: grid; gap: 0.875rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 0.75rem; }
+.twins:not(:empty) { padding: 0.375rem 0.625rem; background: var(--yellow); color: #000; border: 1px solid #000; font: 700 0.875rem/1.35 var(--sans); }
+.twins a { display: inline-flex; align-items: center; min-height: 44px; color: #000; }
+.twins :focus-visible { outline-color: #000; }
 .answer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
 .answer .choice label { padding-inline: 1.5rem; }
 .actions > a { display: inline-flex; align-items: center; min-height: 44px; }
