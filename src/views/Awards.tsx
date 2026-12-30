@@ -6,6 +6,7 @@ import {
   newAward, selectAwards, shownTitle, tidyNames,
 } from '../model'
 import { parseDraft } from '../data'
+import { untouched, useBackAsCancel } from '../discard'
 import { back, closeWindow } from '../nav'
 import { readPref, usePref, writePref } from '../prefs'
 import { store, useStore } from '../store'
@@ -109,6 +110,15 @@ export function AwardForm({ id }: { id: string }) {
   const [deleted, setDeleted] = useState(false)
   const stored = data.awards.records.find((a) => a.id === (isNew ? draft.id : id))
   const award = stored ?? (isNew ? draft : undefined)
+  const cancel = async () => {
+    if (!award) return
+    if (!untouched('awards', award) && !(await ask('Discard what you entered for this award?', 'Discard'))) return
+    setDeleted(true)
+    writePref('awardDraft', null)
+    closeWindow()
+  }
+  useBackAsCancel('awards', isNew, () => void cancel())
+
   if (deleted) return null
   if (!award) {
     return (
@@ -141,16 +151,10 @@ export function AwardForm({ id }: { id: string }) {
     if (isNew) closeWindow()
     else back(`awards/${award.id}`)
   }
-  // Closing keeps everything: an edit is tidied like Done, and a new award stays a draft.
+  // Closing an edit is like Done, and closing a new award is like Cancel.
   const close = () => {
+    if (isNew) return void cancel()
     if (stored && award.title.trim()) commit()
-    closeWindow()
-  }
-  const cancel = async () => {
-    const untouched = JSON.stringify({ ...award, id: '', createdAt: '', updatedAt: '' }) === JSON.stringify({ ...newAward(), id: '', createdAt: '', updatedAt: '' })
-    if (!untouched && !(await ask('Discard what you entered for this award?', 'Discard'))) return
-    setDeleted(true)
-    writePref('awardDraft', null)
     closeWindow()
   }
   const remove = async () => {
