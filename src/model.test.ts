@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  type Ebook, NO_AWARD_FILTERS, NO_FILTERS, availability, fold, isLatin, newAward, newBook, newEbook, safeUrl, selectAwards, selectBooks,
+  type Ebook, NO_AWARD_FILTERS, NO_FILTERS, availability, bulkBooks, fold, isLatin, newAward, newBook, newEbook, newVia, repeatedTitles, safeUrl, selectAwards, selectBooks,
   shownTitle, textLang, tidyNames,
 } from './model'
 
@@ -109,5 +109,20 @@ describe('selectAwards', () => {
     expect(run({})).toEqual(['Booker Prize', 'Naoki Prize'])
     expect(run({ sort: 'books' })).toEqual(['Naoki Prize', 'Booker Prize'])
     expect(run({ sort: 'added' })).toEqual(['Naoki Prize', 'Booker Prize'])
+  })
+})
+
+describe('bulk add', () => {
+  it('makes one book per title, with its own copy of the vias', () => {
+    const via = newVia('social')
+    const books = bulkBooks(' One, two \n\n  \nThree\n', 'ja', [via], 1000)
+    expect(books.map((b) => [b.title, b.language, b.author])).toEqual([['One, two', 'ja', ''], ['Three', 'ja', '']])
+    expect(new Set([via.id, ...books.map((b) => b.vias[0].id)]).size).toBe(3)
+    expect(selectBooks(books, [], NO_FILTERS, 'original').map((b) => b.title)).toEqual(['One, two', 'Three'])
+  })
+
+  it('names repeated titles, keeping accents apart', () => {
+    const have = [{ ...newBook(), title: 'Ma', altTitles: ['Snow Country'] }]
+    expect(repeatedTitles('má\nsnow  country\nNew\nnew', have)).toEqual(['snow  country', 'new'])
   })
 })

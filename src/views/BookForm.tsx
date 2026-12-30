@@ -78,9 +78,40 @@ function ViaFields({ via, awards, onChange }: { via: Via; awards: Award[]; onCha
       <div className="row">
         <Text label="Year" inputMode="numeric" value={via.year} onChange={(year) => onChange({ ...via, year: year.trim() })} />
         <Text label="Sub prize" options={award?.subPrizes} value={via.subPrize} onChange={(subPrize) => onChange({ ...via, subPrize })} />
-        <Select label="Result" value={via.result} options={RESULTS} onChange={(r) => onChange({ ...via, result: r as AwardResult })} />
+        <Select label="Result" empty="Not set" value={via.result} options={RESULTS} onChange={(r) => onChange({ ...via, result: r as AwardResult })} />
       </div>
     </>
+  )
+}
+
+/** The "Found via" entries and the buttons that add them. */
+export function FoundVia({ note, vias, awards, onChange, focusFirst, create = newVia }: {
+  note: string; vias: Via[]; awards: Award[]; onChange: (vias: Via[]) => void; focusFirst?: boolean
+  create?: (type: Via['type']) => Via
+}) {
+  // Where keyboard focus goes when the entry that held it is removed.
+  const heading = useRef<HTMLHeadingElement>(null)
+  return (
+    <Section name="Found via" note={note} headingRef={heading}>
+      {vias.map((v) => (
+        <fieldset className="entry" key={v.id}>
+          <legend>{VIA_TYPES[v.type]}</legend>
+          <button type="button" className="plain remove" onClick={() => {
+            onChange(vias.filter((x) => x.id !== v.id))
+            heading.current?.focus()
+          }}>
+            Remove<span className="sr"> {VIA_TYPES[v.type]}</span>
+          </button>
+          <ViaFields via={v} awards={awards} onChange={(next) => onChange(vias.map((x) => (x.id === next.id ? next : x)))} />
+        </fieldset>
+      ))}
+      <div className="actions">
+        {(Object.keys(VIA_TYPES) as Via['type'][]).map((t) => (
+          <button key={t} type="button" className="button" data-first={(focusFirst && t === Object.keys(VIA_TYPES)[0]) || undefined}
+            onClick={() => onChange([...vias, create(t)])}>Add {VIA_TYPES[t].toLowerCase()}</button>
+        ))}
+      </div>
+    </Section>
   )
 }
 
@@ -92,7 +123,6 @@ export function BookForm({ id }: { id: string }) {
   const stored = data.books.records.find((b) => b.id === (isNew ? draft.id : id))
   const [deleted, setDeleted] = useState(false)
   // Where keyboard focus goes when the entry that held it is removed.
-  const viaHeading = useRef<HTMLHeadingElement>(null)
   const ebooksHeading = useRef<HTMLHeadingElement>(null)
   const [ask, dialog] = useConfirm()
   const book = stored ?? (isNew ? draft : undefined)
@@ -119,7 +149,6 @@ export function BookForm({ id }: { id: string }) {
       writePref('draft', next)
     }
   }
-  const setVia = (v: Via) => set({ vias: book.vias.map((x) => (x.id === v.id ? v : x)) })
   const setEbook = (eid: string, part: Partial<Ebook>) =>
     set({ ebooks: book.ebooks.map((x) => (x.id === eid ? { ...x, ...part } : x)) })
   const group = AVAILABILITY.find((a) => a.key === availability(book))!
@@ -161,26 +190,8 @@ export function BookForm({ id }: { id: string }) {
           {!book.title.trim() ? 'Enter a title to save this book.' : !isNew && SAVE_STATE[status.state]}
         </FormHead>
 
-        <Section name="Found via" note="Where you came across it." headingRef={viaHeading}>
-          {book.vias.map((v) => (
-            <fieldset className="entry" key={v.id}>
-              <legend>{VIA_TYPES[v.type]}</legend>
-              <button type="button" className="plain remove" onClick={() => {
-                set({ vias: book.vias.filter((x) => x.id !== v.id) })
-                viaHeading.current?.focus()
-              }}>
-                Remove<span className="sr"> {VIA_TYPES[v.type]}</span>
-              </button>
-              <ViaFields via={v} awards={data.awards.records} onChange={setVia} />
-            </fieldset>
-          ))}
-          <div className="actions">
-            {(Object.keys(VIA_TYPES) as Via['type'][]).map((t) => (
-              <button key={t} type="button" className="button" data-first={(isNew && t === Object.keys(VIA_TYPES)[0]) || undefined}
-                onClick={() => set({ vias: [...book.vias, newVia(t)] })}>Add {VIA_TYPES[t].toLowerCase()}</button>
-            ))}
-          </div>
-        </Section>
+        <FoundVia note="Where you came across it." vias={book.vias} awards={data.awards.records}
+          onChange={(vias) => set({ vias })} focusFirst={isNew} />
 
         <Section name="Book" note="Add alt names for translations or romanizations. The Latin view shows the first Latin one.">
           <NameFields record={book} fields={[...names]} onChange={set} />

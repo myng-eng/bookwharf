@@ -81,7 +81,7 @@ function via(v: unknown): Via {
   if (type === 'award') {
     return {
       id, type, awardId: str(r, 'awardId'), year: str(r, 'year'), subPrize: str(r, 'subPrize'),
-      result: oneOf(r, 'result', ['winner', 'shortlisted', 'longlisted']),
+      result: oneOf(r, 'result', ['', 'winner', 'shortlisted', 'longlisted']),
     }
   }
   if (type === 'social') return { id, type, source: str(r, 'source'), link: str(r, 'link') }

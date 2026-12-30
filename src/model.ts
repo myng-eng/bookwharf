@@ -1,6 +1,6 @@
 export type EbookStatus = 'unavailable' | 'published' | 'sailed'
 export type Availability = 'unknown' | 'landlocked' | 'onshelf' | 'sailed'
-export type AwardResult = 'winner' | 'shortlisted' | 'longlisted'
+export type AwardResult = 'winner' | 'shortlisted' | 'longlisted' | ''
 export type ViewMode = 'original' | 'latin'
 
 export interface Titled {
@@ -56,7 +56,8 @@ export const EBOOK_STATUS: Record<EbookStatus, string> = {
   published: 'Published',
   sailed: 'Sailed',
 }
-export const RESULTS: Record<AwardResult, string> = {
+/** An empty result means "Not set". */
+export const RESULTS: Record<Exclude<AwardResult, ''>, string> = {
   winner: 'Winner',
   shortlisted: 'Shortlisted',
   longlisted: 'Longlisted',
@@ -149,6 +150,27 @@ export function newVia(type: Via['type']): Via {
   if (type === 'award') return { id, type, awardId: '', year: '', subPrize: '', result: 'winner' }
   if (type === 'social') return { id, type, source: '', link: '' }
   return { id, type, note: '' }
+}
+
+const lines = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean)
+/** One new book per non-blank line, each with its own copy of the vias. The first line counts as newest. */
+export function bulkBooks(titles: string, language: string, vias: Via[], now = Date.now()): Book[] {
+  return lines(titles).map((title, i) => {
+    const at = new Date(now - i).toISOString()
+    return { ...newBook(), title, language, vias: vias.map((v) => ({ ...v, id: newId() })), createdAt: at, updatedAt: at }
+  })
+}
+/** Titles that the catalog already has, or that are listed twice. Accents count, unlike in search. */
+export function repeatedTitles(titles: string, books: Book[]): string[] {
+  const key = (t: string) => t.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase()
+  const seen = new Set(books.flatMap((b) => [b.title, ...b.altTitles]).map(key))
+  const found = new Map<string, string>()
+  for (const title of lines(titles)) {
+    const k = key(title)
+    if (seen.has(k)) found.set(k, title)
+    seen.add(k)
+  }
+  return [...found.values()]
 }
 
 export interface Filters {
