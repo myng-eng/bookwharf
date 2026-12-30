@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { Cover, External, Flag, NoLatin, Written, EBOOK_TONE, StatusTag } from '../fields'
-import {
+import { isLatin,
   AVAILABILITY, type Award, type AwardFilters, type Book, EBOOK_STATUS, type Filters, RESULTS, type ViewMode, availability, awardGroups, bookGroups,
   booksOf, coverUrl, languageFlag, otherNames, selectAwards, selectBooks, shownAuthor, shownTitle, textLang,
 } from '../model'
@@ -25,6 +25,27 @@ function Heading({ record, language, mode }: { record: Book | Award; language: s
     <>
       <h1>{title.text ? <Written shown={title} language={language} /> : 'Untitled'}</h1>
       {others.length > 0 && <p className="also"><span className="label">Also titled</span> <Names names={others} language={language} /></p>}
+    </>
+  )
+}
+
+/** The Latin view shows whichever version is in Latin script, and the other is a click away. */
+function Descriptions({ book, mode }: { book: Book; mode: ViewMode }) {
+  const [swapped, setSwapped] = useState(false)
+  const main = book.description ?? '', alt = book.altDescription ?? ''
+  const latinAlt = mode === 'latin' && !!alt && !isLatin(main) && isLatin(alt)
+  const first = !main || latinAlt ? alt : main
+  const second = first === alt ? main : alt
+  const shown = swapped && second ? second : first
+  const other = shown === first ? second : first
+  return (
+    <>
+      <Description key={shown === main ? 'main' : 'alt'} text={shown} language={book.language} />
+      {other && (
+        <button type="button" className="plain" onClick={() => setSwapped(!swapped)}>
+          {isLatin(other) ? 'Show English' : 'Show original'}
+        </button>
+      )}
     </>
   )
 }
@@ -76,10 +97,10 @@ function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: V
         </div>
       </div>
       <dl className="facts">
-        {book.description && (
+        {(book.description || book.altDescription) && (
           <div>
             <dt>Description</dt>
-            <dd><Description key={book.id} text={book.description} language={book.language} /></dd>
+            <dd><Descriptions key={book.id} book={book} mode={mode} /></dd>
           </div>
         )}
         {book.ebooks.length > 0 && (

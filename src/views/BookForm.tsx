@@ -1,3 +1,4 @@
+import { Chooser } from './Chooser'
 import { Review } from './Review'
 import { type KeyboardEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -7,12 +8,14 @@ import {
   AVAILABILITY, type Award, type AwardResult, type Book, EBOOK_STATUS, type Ebook, RESULTS, VIA_TYPES, type Via, availability,
   coverUrl, isShortLink, languageName, linkedCover, newAward, newBook, newEbook, newVia, sameTitle, shownAuthor, textLang, tidyNames,
 } from '../model'
+import { type Choosing, choosing, chosen } from '../choosing'
 import { offerClose } from '../closetab'
 import { parseDraft } from '../data'
 import { untouched, useBackAsCancel } from '../discard'
 import { back, closeWindow, swap } from '../nav'
 import { readPref, writePref } from '../prefs'
 import { store, useStore } from '../store'
+import { TRANSLATE_FAILED, canTranslate, toEnglish } from '../translate'
 import { Window } from '../window'
 
 function QuickAward({ onDone, onCancel }: { onDone: (id: string) => void; onCancel: () => void }) {
@@ -136,7 +139,12 @@ export function BookForm({ id }: { id: string }) {
   const [coverOpen, setCoverOpen] = useState(false)
   const [reviewing, setReviewing] = useState('')
   const [ask, dialog] = useConfirm()
+  // Boxes for Amazon's text beside the English, once translated. After a reload the plain fields show the result.
+  const [translated, setTranslated] = useState<Record<'title' | 'author' | 'description', Choosing> | null>(null)
+  const [translating, setTranslating] = useState<'' | 'busy' | 'failed'>('')
   const book = stored ?? (isNew ? draft : undefined)
+  // Translating takes a while, so its result is applied to the book as it is by then.
+  const fill = useRef<(english: string[]) => void>(() => {})
   const title = isNew ? 'Add book' : 'Edit book'
 
   const cancel = async () => {
@@ -206,6 +214,38 @@ export function BookForm({ id }: { id: string }) {
     offerClose(merged.title || merged.altTitles[0])
   }
   const names = ['title', 'author'] as const
+  const translate = async () => {
+    setTranslating('busy')
+    try {
+      const english = await toEnglish(book.language, [book.title, book.author, book.description ?? ''])
+      fill.current(english)
+      setTranslating('')
+    } catch {
+      setTranslating('failed')
+    }
+  }
+  fill.current = ([title, author, description]) => {
+    const pair = (value: string | undefined, english: string, alts: string[] = []) => choosing([
+      { label: 'Amazon', value, column: 0, role: 'main' },
+      ...alts.map((a) => ({ label: 'Added', value: a, column: 0 as const, role: 'alt' as const })),
+      { label: 'Amazon · English', value: english, column: 1, role: 'alt' },
+    ])
+    const next = {
+      title: pair(book.title, title, book.altTitles),
+      author: pair(book.author, author, book.altAuthors),
+      description: pair(book.description, description),
+    }
+    setTranslated(next)
+    apply(next)
+  }
+  const apply = (next: NonNullable<typeof translated>) => {
+    setTranslated(next)
+    const title = chosen(next.title), author = chosen(next.author), description = chosen(next.description)
+    set({
+      title: title.main, altTitles: title.alts, author: author.main, altAuthors: author.alts,
+      description: description.main || undefined, altDescription: description.alts[0] || undefined,
+    })
+  }
   const commit = () => {
     if (!stored) {
       store.put('books', tidyNames(book))
@@ -267,6 +307,18 @@ export function BookForm({ id }: { id: string }) {
           onChange={(vias) => set({ vias })} focusFirst={isNew} />
 
         <Section name="Book">
+          {fromAmazon && canTranslate(book.language) && !translated && (
+            <div className="translate">
+              <button type="button" className="button" disabled={translating === 'busy'} onClick={() => void translate()}>
+                {translating === 'busy' ? 'Translating…' : 'Translate to English'}
+              </button>
+              {translating === 'failed' && <p className="problem" role="alert">{TRANSLATE_FAILED}</p>}
+            </div>
+          )}
+          {translated ? (['title', 'author'] as const).map((f) => (
+            <Chooser key={f} label={f === 'title' ? 'Title' : 'Author'} value={translated[f]} language={book.language}
+              editable={() => true} add={`Add alt ${f}`} onChange={(v) => apply({ ...translated, [f]: v })} />
+          )) : (
           <NameFields record={book} fields={[...names]} onChange={set} titleNote={isNew && (
             <div className="twins" role="status">
               {twins.length > 0 && !fromAmazon && (
@@ -282,9 +334,20 @@ export function BookForm({ id }: { id: string }) {
               )}
             </div>
           )} />
+          )}
           {stored && !book.title.trim() && <p className="problem" role="alert">This book has no title. It is listed as Untitled.</p>}
           <div className="pair"><Language value={book.language} onChange={(language) => set({ language })} /></div>
-          <Area label="Description" rows={4} value={book.description ?? ''} onChange={(v) => set({ description: v || undefined })} />
+          {translated?.description.items.length ? (
+            <Chooser label="Description" area value={translated.description} language={book.language}
+              editable={() => true} onChange={(v) => apply({ ...translated, description: v })} />
+          ) : (
+            <>
+              <Area label="Description" rows={4} value={book.description ?? ''} onChange={(v) => set({ description: v || undefined })} />
+              {book.altDescription !== undefined && (
+                <Area label="Alternative description" rows={4} value={book.altDescription} onChange={(v) => set({ altDescription: v || undefined })} />
+              )}
+            </>
+          )}
           {coverOpen || book.cover || cover
             ? (
               <div className="cover-field">
