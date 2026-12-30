@@ -3,7 +3,6 @@ import { Choice } from './fields'
 import type { ViewMode } from './model'
 import { store, useStore } from './store'
 import type { Status } from './sync'
-import { WindowControls } from './window'
 
 export const VIEW_MODES: Record<ViewMode, string> = { original: 'Original', latin: 'Latin' }
 export const SAVE_STATE: Record<Status['state'], string> = {
@@ -106,7 +105,7 @@ export function Toolbar({ hint, query, setQuery, mode, setMode, add, also, chips
   )
 }
 
-/** The form's title and buttons. Stays in view at the top, with the window's icons in the far corner. */
+/** The form's title and buttons. Stays in view at the top, under the window's title bar. */
 export const FormHead = ({ title, submit, done, other, children }: {
   title: string; submit: string; done: boolean; other?: ReactNode; children?: ReactNode
 }) => (
@@ -117,7 +116,6 @@ export const FormHead = ({ title, submit, done, other, children }: {
       {other}
       <button type="submit" className="button primary" disabled={!done}>{submit}</button>
     </div>
-    <WindowControls />
   </div>
 )
 

@@ -259,7 +259,6 @@ summary:hover { text-decoration: underline; }
 .formhead p:empty { position: absolute; }
 /* Narrow: the title and window icons share the first row, and the buttons take the next. */
 .formhead .actions { order: 1; flex: 1 0 100%; justify-content: flex-end; }
-.formhead .controls { margin-left: auto; }
 .formhead + .sec { border-top: 0; }
 @media (max-width: 30rem) { .formhead h1 { font-size: 1.125rem; } }
 @media (min-width: 46rem) {
@@ -267,7 +266,6 @@ summary:hover { text-decoration: underline; }
   .formhead p { flex: 1; order: 0; }
   .formhead p:empty { position: static; }
   .formhead .actions { order: 0; flex: none; margin-left: auto; }
-  .formhead .controls { margin-left: 0; }
 }
 .confirm { width: min(28rem, calc(100vw - 2rem)); padding: 1.5rem; color: var(--ink); background: var(--canvas); border: 1px solid var(--line); border-radius: 0; box-shadow: 4px 4px 0 #000; }
 .confirm p { margin-bottom: 1.25rem; }
@@ -280,9 +278,15 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .window:focus { outline: none; }
 .window.full { width: 100%; height: 100dvh; max-height: none; border: 0; }
 :root:has(.window[open]) { overflow: hidden; }
-.controls { display: flex; justify-content: flex-end; }
-.icon { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; color: inherit; background: none; border: 0; cursor: pointer; }
-.icon:hover { background: var(--ink); color: var(--canvas); }
+/* The window's title bar is part of the black frame; its buttons are raised grey blocks with a 44px target. */
+.window > .titlebar { flex: none; position: sticky; top: 0; z-index: 4; display: flex; align-items: center; height: 44px; padding-left: var(--gutter); background: #000; color: #fff; }
+.titlebar p { margin: 0 auto 0 0; font: 700 0.875rem/1 var(--sans); text-transform: uppercase; }
+.icon { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; color: #000; background: none; border: 0; cursor: pointer; }
+.icon span { display: grid; place-items: center; width: 36px; height: 32px; background: #dcdcdc; border: 3px solid; border-color: #fff #666 #666 #fff; }
+.icon:active span { border-color: #666 #fff #fff #666; }
+.titlebar :focus-visible { outline: 3px solid var(--yellow); outline-offset: -3px; }
+.window .infobar, .window .formhead { top: 44px; }
+.window :is(input, select, textarea) { scroll-margin-top: 9rem; }
 @media (max-width: 40rem) {
   .window { width: 100%; height: 100dvh; max-height: none; border: 0; }
   .icon.maximize { display: none; }

@@ -1,8 +1,4 @@
-import { type KeyboardEvent, type ReactNode, createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
-
-const Controls = createContext<ReactNode>(null)
-/** The full screen and close icons of the window around the caller. */
-export const WindowControls = () => <>{useContext(Controls)}</>
+import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 
 const Icon = ({ d }: { d: string }) => (
   <svg viewBox="0 0 12 12" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true"><path d={d} /></svg>
@@ -15,9 +11,10 @@ const CLOSE = 'M1.5 1.5l9 9M10.5 1.5l-9 9'
 let keptFull = false
 export const forgetFullScreen = () => { keptFull = false }
 
-/** A record in a window over its list. Escape, the close icon and a click outside all call onClose. */
-export function Window({ label, onClose, onKeyDown, top, children }: {
-  label: string; onClose: () => void; onKeyDown?: (e: KeyboardEvent) => void
+/** A record in a window over its list, under a title bar in the frame. Escape, the close icon and a click outside all call onClose. */
+export function Window({ kind, label, onClose, onKeyDown, top, children }: {
+  /** Named in the title bar. */
+  kind: 'Book' | 'Award' | 'Books'; label: string; onClose: () => void; onKeyDown?: (e: KeyboardEvent) => void
   /** Changes when another record takes over the window, which then starts at its top. */
   top?: string; children: ReactNode
 }) {
@@ -51,16 +48,14 @@ export function Window({ label, onClose, onKeyDown, top, children }: {
       onPointerDown={(e) => { pressedOutside.current = e.target === e.currentTarget }}
       onClick={(e) => { if (pressedOutside.current && e.target === e.currentTarget) onClose() }}
     >
-      <Controls.Provider value={
-        <div className="controls">
-          <button type="button" className="icon maximize" aria-label={size} title={size} onClick={() => { keptFull = !full; setFull(!full) }}>
-            <Icon d={full ? RESTORE : MAXIMIZE} />
-          </button>
-          <button type="button" className="icon" aria-label="Close" title="Close" onClick={onClose}><Icon d={CLOSE} /></button>
-        </div>
-      }>
-        {children}
-      </Controls.Provider>
+      <div className="titlebar">
+        <p aria-hidden="true">{kind}</p>
+        <button type="button" className="icon maximize" aria-label={size} title={size} onClick={() => { keptFull = !full; setFull(!full) }}>
+          <span><Icon d={full ? RESTORE : MAXIMIZE} /></span>
+        </button>
+        <button type="button" className="icon" aria-label="Close" title="Close" onClick={onClose}><span><Icon d={CLOSE} /></span></button>
+      </div>
+      {children}
     </dialog>
   )
 }

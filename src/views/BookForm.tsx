@@ -10,7 +10,7 @@ import { parseDraft } from '../data'
 import { back, closeWindow } from '../nav'
 import { readPref, writePref } from '../prefs'
 import { store, useStore } from '../store'
-import { Window, WindowControls } from '../window'
+import { Window } from '../window'
 
 function QuickAward({ onDone, onCancel }: { onDone: (id: string) => void; onCancel: () => void }) {
   const [title, setTitle] = useState('')
@@ -137,9 +137,8 @@ export function BookForm({ id }: { id: string }) {
   if (deleted) return null
   if (!book) {
     return (
-      <Window label="Book not found" onClose={closeWindow}>
+      <Window kind="Book" label="Book not found" onClose={closeWindow}>
         <div className="empty">
-          <WindowControls />
           <h1>Book not found</h1>
           <p>{status.state === 'saving' ? 'Still fetching from GitHub.' : 'It may have been deleted on another device.'}</p>
           <p><a href="#/books">Back to books</a></p>
@@ -209,7 +208,7 @@ export function BookForm({ id }: { id: string }) {
   }
 
   return (
-    <Window label={title} onClose={close}>
+    <Window kind="Book" label={title} onClose={close}>
       <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); save() }}>
         <FormHead title={title} submit={isNew ? 'Save' : 'Done'} done={!!book.title.trim()} other={isNew
           ? <button type="button" className="button" onClick={() => void cancel()}>Cancel</button>

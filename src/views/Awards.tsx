@@ -9,7 +9,7 @@ import { parseDraft } from '../data'
 import { back, closeWindow } from '../nav'
 import { readPref, usePref, writePref } from '../prefs'
 import { store, useStore } from '../store'
-import { Window, WindowControls } from '../window'
+import { Window } from '../window'
 
 export const linked = (books: Book[], id: string) =>
   books.flatMap((book) => book.vias.flatMap((via) => (via.type === 'award' && via.awardId === id ? [{ book, via }] : [])))
@@ -112,8 +112,8 @@ export function AwardForm({ id }: { id: string }) {
   if (deleted) return null
   if (!award) {
     return (
-      <Window label="Award not found" onClose={closeWindow}>
-        <div className="empty"><WindowControls /><h1>Award not found</h1><p><a href="#/awards">Back to awards</a></p></div>
+      <Window kind="Award" label="Award not found" onClose={closeWindow}>
+        <div className="empty"><h1>Award not found</h1><p><a href="#/awards">Back to awards</a></p></div>
       </Window>
     )
   }
@@ -165,7 +165,7 @@ export function AwardForm({ id }: { id: string }) {
     closeWindow()
   }
   return (
-    <Window label={isNew ? 'Add award' : 'Edit award'} onClose={close}>
+    <Window kind="Award" label={isNew ? 'Add award' : 'Edit award'} onClose={close}>
       <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); save() }}>
         <FormHead title={isNew ? 'Add award' : 'Edit award'} submit={isNew ? 'Save' : 'Done'} done={!!award.title.trim()} other={isNew
           ? <button type="button" className="button" onClick={() => void cancel()}>Cancel</button>

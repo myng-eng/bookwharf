@@ -55,7 +55,7 @@ export function BulkForm() {
   }
 
   return (
-    <Window label="Bulk add books" onClose={closeWindow}>
+    <Window kind="Books" label="Bulk add books" onClose={closeWindow}>
       <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); save() }}>
         <FormHead title="Bulk add books" submit={books.length ? `Add ${counted(books.length, 'book')}` : 'Add books'} done={books.length > 0}
           other={<button type="button" className="button" onClick={() => void cancel()}>Cancel</button>}>

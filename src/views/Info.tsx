@@ -7,7 +7,7 @@ import {
 import { closeWindow, currentEntry, swap } from '../nav'
 import { readPref } from '../prefs'
 import { useStore } from '../store'
-import { Window, WindowControls } from '../window'
+import { Window } from '../window'
 import { Statuses, linked } from './Awards'
 import { EbookLink, ViaLine } from './Books'
 
@@ -174,9 +174,8 @@ export function Info({ page, id, mode, filters, awardFilters }: {
 
   if (!record) {
     return (
-      <Window label={`${page === 'books' ? 'Book' : 'Award'} not found`} onClose={closeWindow} top={id}>
+      <Window kind={page === 'books' ? 'Book' : 'Award'} label={`${page === 'books' ? 'Book' : 'Award'} not found`} onClose={closeWindow} top={id}>
         <div className="empty">
-          <WindowControls />
           <h1>{page === 'books' ? 'Book' : 'Award'} not found</h1>
           <p>{status.state === 'saving' ? 'Still fetching from GitHub.' : 'It may have been deleted on another device.'}</p>
           <p><a href={`#/${page}`}>Back to {page}</a></p>
@@ -185,7 +184,7 @@ export function Info({ page, id, mode, filters, awardFilters }: {
     )
   }
   return (
-    <Window label={`${shownTitle(record, mode).text || 'Untitled'}, ${one}`} onClose={closeWindow} onKeyDown={onKeyDown} top={id}>
+    <Window kind={book ? 'Book' : 'Award'} label={`${shownTitle(record, mode).text || 'Untitled'}, ${one}`} onClose={closeWindow} onKeyDown={onKeyDown} top={id}>
       <div className="info">
         <div className="infobar">
           {from === 'books/new' && (
@@ -207,7 +206,6 @@ export function Info({ page, id, mode, filters, awardFilters }: {
           )}
           <div className="end">
             <a className="button primary" href={`#/${page}/${id}/edit`}>Edit<span className="sr"> {one}</span></a>
-            <WindowControls />
           </div>
         </div>
         {book && <BookInfo book={book} awards={awards} mode={mode} />}
