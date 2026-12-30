@@ -49,7 +49,7 @@ export function App() {
   }, [route])
 
   const nav = (page: string, label: string) => (
-    <a href={`#/${page}`} aria-current={list === page ? 'page' : undefined}>{label}</a>
+    <a href={`#/${page}`} aria-current={list === page ? 'page' : undefined}><span>{label}</span></a>
   )
   return (
     <>

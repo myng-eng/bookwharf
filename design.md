@@ -33,7 +33,7 @@ All are system fonts, with CJK fallbacks. No web fonts.
 
 ## Components
 
-**Current page.** In the banner it is a light grey button held down: a deep bevel, with the label nudged down and right.
+**Banner.** Books and Awards are raised grey blocks, the same as the window's buttons, and go down when pressed. The current page stays held down with a deeper bevel, its label nudged down and right. Settings stays plain text, underlined when current.
 
 **List divider.** One tinted row over each list: a fold arrow (▾ open, ▸ shut), the name, and the count at the right end. No description. The whole row folds the list and stays at the top while that list scrolls. An empty section is the row alone, with no arrow.
 
