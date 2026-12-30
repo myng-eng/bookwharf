@@ -346,8 +346,8 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .info-head > .flag { flex: none; margin-top: 0.25rem; font-size: 1.5rem; }
 .cover { position: relative; flex: none; }
 .cover img:not(.flag) { display: block; width: 100%; height: auto; aspect-ratio: auto 2 / 3; border: 1px solid #000; }
-.info-head .cover { width: 7rem; margin: 0 0.375rem 0.375rem 0; }
-.info-head .cover .flag { position: absolute; right: -0.375rem; bottom: -0.375rem; font-size: 1.5rem; outline: 2px solid #fff; }
+.info-head .cover { width: 7rem; }
+.info-head .cover .flag { position: absolute; right: 0; bottom: 0; margin: 0; font-size: 1.5rem; }
 .cover-field { display: flex; align-items: flex-start; gap: 0.75rem; }
 .cover-field .cover { width: 4rem; }
 .cover-field .field { flex: 1; min-width: 0; }
