@@ -256,8 +256,8 @@ export function selectAwards(awards: Award[], books: Book[], f: AwardFilters, mo
 export function awardGroups(shown: Award[], books: Book[]) {
   const used = (a: Award) => booksOf(books, a.id).length > 0
   return [
-    { key: 'with', name: 'With books', note: 'You logged a book from it', awards: shown.filter(used) },
-    { key: 'without', name: 'No books yet', note: 'Nothing logged from it', awards: shown.filter((a) => !used(a)) },
+    { key: 'with', name: 'With books', awards: shown.filter(used) },
+    { key: 'without', name: 'No books yet', awards: shown.filter((a) => !used(a)) },
   ]
 }
 

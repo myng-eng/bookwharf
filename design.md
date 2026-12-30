@@ -514,6 +514,10 @@ Product photos are rectangular GIFs with their own internal beveled "monitor" fr
 **`section-eyebrow-salmon`** — same chrome with the OptiPlex line's salmon-pink fill ("OPTIPLEX DESKTOP SYSTEMS").
 - Background `{colors.tint-salmon}`, otherwise identical to the olive variant.
 
+### List Divider (Bookwharf)
+
+One tinted row over each list on Books and Awards, instead of the large eyebrow block: a fold arrow (▾ open, ▸ shut), the name in Arial Black 24, and the count at the right end. No description and no "Hide" label. The whole row folds the list, and it stays at the top while that list scrolls. An empty section is the row alone, with no arrow.
+
 ### Ribbon Cards
 
 The brand's signature component. Each product-row "card" is a stack of three pieces:

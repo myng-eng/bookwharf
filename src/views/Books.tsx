@@ -98,15 +98,13 @@ export function Books({ mode, setMode, filters, setFilters }: {
         {shown.length === 0 && (
           <div className="empty"><h2>No book matches</h2><p>Check the spelling, or remove a filter.</p></div>
         )}
-        {bookGroups(shown).map(({ key, label, meaning, books: group }) => {
+        {bookGroups(shown).map(({ key, label, books: group }) => {
           if (filtering && !group.length) return null
           const isOpen = !collapsed.includes(key)
           return (
-            <Section key={key} name={label} note={meaning} tone={key} count={group.length} open={isOpen}
+            <Section key={key} name={label} tone={key} count={group.length} open={isOpen}
               onToggle={() => setCollapsed(isOpen ? [...collapsed, key] : collapsed.filter((k) => k !== key))}>
-              {group.length > 0
-                ? <ul className="cards">{group.map((b) => <Card key={b.id} book={b} awards={awards} mode={mode} />)}</ul>
-                : <p className="quiet">No books here.</p>}
+              <ul className="cards">{group.map((b) => <Card key={b.id} book={b} awards={awards} mode={mode} />)}</ul>
             </Section>
           )
         })}

@@ -136,22 +136,30 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .tone-inharbor { --tint: #c0d4a7; }
 .tone-sailed { --tint: #8c9ae0; }
 
-/* Sections: a plain title bar in forms, a tinted display block over lists. */
+/* Sections: a plain title bar in forms, a one-row tinted divider over lists. */
 .sec { border-top: 1px solid var(--line); }
 .strip { padding: 0.375rem var(--gutter); border-bottom: 1px solid var(--line); }
 .strip-in { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; }
 .strip h2 { display: flex; align-items: baseline; gap: 0.75rem; font: 700 1.125rem/1.2 var(--sans); padding-block: 0.375rem; }
 .strip h2:focus { outline: none; } /* Focused by script when an entry is removed; never a tab stop. */
-.tone > .strip, .strip:has(h2 button) { background: var(--tint); color: #000; }
-.strip:has(h2 button) { padding-block: 0.75rem; }
-.strip:has(h2 button) h2 { flex: 1 0 100%; font: 900 2.25rem/1 var(--display); padding: 0; }
-.tone > .strip :focus-visible, .strip:has(button) :focus-visible { outline-color: #000; }
+.tone > .strip, .divider > .strip { background: var(--tint); color: #000; }
+/* The bar sticks to the top while its own list scrolls, and all of it is the button. */
+.divider > .strip { position: sticky; top: 0; z-index: 2; padding-block: 0.25rem; }
+.divider h2 { flex: 1 0 100%; align-items: center; min-height: 44px; font: 900 1.5rem/1 var(--display); padding: 0; }
+.divider h2 button::after { content: ''; position: absolute; inset: 0; }
+.divider h2 button:focus-visible { outline: none; }
+.divider h2 button:focus-visible::after { outline: 3px solid #000; outline-offset: -5px; }
+.divider .fold { flex: none; width: 1rem; font: 700 1rem/1 var(--sans); }
+.divider.none .fold { visibility: hidden; }
+.divider .count { margin-left: auto; font-size: 1.25rem; }
+/* Bars that touch share one rule. */
+.divider.none + .sec, .divider:has(> .body[hidden]) + .sec { border-top: 0; }
+.card a { scroll-margin-top: 4rem; } /* Tabbing must not land under a stuck bar. */
+.tone > .strip :focus-visible { outline-color: #000; }
 .strip h2 button { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 44px; padding: 0; font: inherit; text-transform: inherit; color: inherit; background: none; border: 0; text-align: left; }
-.strip .name, .fold { white-space: nowrap; }
+.strip .name { white-space: nowrap; }
 .count { font: 700 1.125rem/1 var(--sans); }
-.fold { margin-left: auto; font: 700 0.875rem/1 var(--sans); text-decoration: underline; text-underline-offset: 0.15em; }
-@media (max-width: 30rem) { .strip:has(h2 button) h2 { font-size: 1.5rem; } }
-.body { padding: 1rem var(--gutter) 2rem; min-width: 0; }
+.body { padding: 1rem var(--gutter) 1.25rem; min-width: 0; }
 
 /* Ribbon cards: white title bar, black rule, tinted body. */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); gap: 0.75rem; }

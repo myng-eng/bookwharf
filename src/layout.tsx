@@ -17,18 +17,33 @@ export function Section({ name, note, tone, count, open, onToggle, headingRef, c
   headingRef?: Ref<HTMLHeadingElement>; children: ReactNode
 }) {
   const id = useId()
-  const label = <><span className="name">{name}</span>{count !== undefined && <span className="count">{count}</span>}</>
+  // A divider over a list: one row that folds it, stays in view while it scrolls, and has nothing to open when empty.
+  const divider = onToggle !== undefined
+  const empty = divider && count === 0
+  const label = (
+    <>
+      {divider && <span className="fold" aria-hidden="true">{open ? '▾' : '▸'}</span>}
+      <span className="name">{name}</span>
+      {count !== undefined && <span className="count">{count}</span>}
+    </>
+  )
+  const toggle = (button: HTMLButtonElement) => {
+    const section = button.closest('section')!
+    onToggle!()
+    // Folding from a bar that has stuck to the top would leave the reader further down the page than the bar.
+    requestAnimationFrame(() => { if (section.getBoundingClientRect().top < 0) section.scrollIntoView() })
+  }
   return (
-    <section className={`sec${tone ? ` tone tone-${tone}` : ''}`} aria-labelledby={`${id}-h`}>
+    <section className={`sec${divider ? ' divider' : ''}${empty ? ' none' : ''}${tone ? ` tone tone-${tone}` : ''}`} aria-labelledby={`${id}-h`}>
       <div className="strip"><div className="strip-in">
         <h2 id={`${id}-h`} ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
-          {onToggle
-            ? <button type="button" aria-expanded={open} aria-controls={`${id}-b`} onClick={onToggle}>{label}<span className="fold">{open ? 'Hide' : 'Show'}</span></button>
+          {divider && !empty
+            ? <button type="button" aria-expanded={open} aria-controls={`${id}-b`} onClick={(e) => toggle(e.currentTarget)}>{label}</button>
             : label}
         </h2>
         {note && <p>{note}</p>}
       </div></div>
-      <div className="body" id={`${id}-b`} hidden={open === false}>{children}</div>
+      {!empty && <div className="body" id={`${id}-b`} hidden={open === false}>{children}</div>}
     </section>
   )
 }

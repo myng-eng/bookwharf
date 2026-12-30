@@ -88,7 +88,7 @@ export function Awards({ mode, setMode, filters, setFilters }: {
         {awardGroups(shown, books).filter((g) => g.awards.length).map((g) => {
           const isOpen = !collapsed.includes(g.key)
           return (
-            <Section key={g.key} name={g.name} note={g.note} count={g.awards.length} open={isOpen}
+            <Section key={g.key} name={g.name} count={g.awards.length} open={isOpen}
               onToggle={() => setCollapsed(isOpen ? [...collapsed, g.key] : collapsed.filter((k) => k !== g.key))}>
               <ul className="cards">{g.awards.map((a) => <AwardCard key={a.id} award={a} books={booksOf(books, a.id)} mode={mode} />)}</ul>
             </Section>
