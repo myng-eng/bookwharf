@@ -26,11 +26,14 @@ export function Window({ label, onClose, onKeyDown, top, children }: {
   const [full, setFull] = useState(keptFull)
   useLayoutEffect(() => {
     const dialog = ref.current!
+    // The page stops scrolling under the window. Keep its scrollbar's width, so nothing behind shifts sideways.
+    const page = document.documentElement
+    page.style.paddingRight = `${innerWidth - page.clientWidth}px`
     dialog.showModal()
     const first = dialog.querySelector<HTMLElement>('[data-first]')
     ;(first ?? dialog).focus({ preventScroll: true })
     // Closing before removal hands focus back to whatever opened the window.
-    return () => dialog.close()
+    return () => { dialog.close(); page.style.paddingRight = '' }
   }, [])
   useLayoutEffect(() => {
     const dialog = ref.current!
