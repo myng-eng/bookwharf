@@ -147,18 +147,19 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .menu .size { display: grid; gap: 0.25rem; padding: 0.5rem; font: 700 0.875rem/1 var(--sans); }
 .menu input[type='range'] { width: 14rem; min-height: 44px; padding: 0; border: 0; accent-color: var(--ink); }
 
-.toolbar { display: grid; gap: 0.5rem; padding: 0 var(--gutter) 0.625rem; background: var(--canvas); }
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.375rem; border: 2px solid var(--line); }
-.bar .group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.toolbar { container-type: inline-size; display: grid; gap: 0.5rem; padding: 0 var(--gutter) 0.625rem; background: var(--canvas); }
+.bar { display: flex; align-items: center; gap: 0.375rem; padding: 0.375rem; border: 2px solid var(--line); }
+.bar .group { display: flex; align-items: center; gap: 0.25rem; }
 .choice > legend { margin-bottom: 0.25rem; }
-.search { flex: 1 1 14rem; display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.5rem; border: 1px solid var(--line); }
+.search { flex: 1 1 0; min-width: 7rem; display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.5rem; border: 1px solid var(--line); }
 .search:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
-.search input { flex: 1; min-width: 0; min-height: 42px !important; border: 0 !important; outline: none; }
+.search input { flex: 1; min-width: 0; text-overflow: ellipsis; min-height: 42px !important; border: 0 !important; outline: none; }
 .search kbd { flex: none; padding: 0 0.5rem; font: 400 0.75rem/1.6 var(--sans); color: var(--quiet); border: 1px solid var(--line); }
-.sort select { width: auto; font: 700 0.875rem/1 var(--sans); }
+.sort select { width: auto; max-width: 9.5rem; font: 700 0.875rem/1 var(--sans); }
 .tool { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-width: 44px; min-height: 44px; padding: 0 0.625rem; font: 700 0.875rem/1 var(--sans); color: var(--ink); background: var(--canvas); border: 1px solid transparent; cursor: pointer; }
 .tool:hover { border-color: var(--line); }
 .tool[aria-expanded='true'] { background: var(--sage); color: #000; }
+.names-toggle { display: none; border-color: var(--line); text-transform: uppercase; }
 .views { display: flex; border: 1px solid var(--line); }
 .views .tool { border: 0; min-height: 42px; }
 .views .tool[aria-pressed='true'] { background: var(--ink); color: var(--canvas); }
@@ -166,6 +167,19 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .outcome { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; font: 700 0.875rem/1 var(--sans); }
 .chip { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.75rem; font: 700 0.875rem/1 var(--sans); color: var(--ink); background: var(--canvas); border: 1px solid var(--line); }
 .chip:hover { text-decoration: underline; }
+/* One line: the search gives way first, then words turn into icons. Only a phone takes more. */
+@container (max-width: 62rem) {
+  .names, .search kbd { display: none; }
+  .names-toggle { display: inline-flex; }
+}
+@container (max-width: 52rem) {
+  .tool .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sort select { max-width: 7rem; }
+}
+@container (max-width: 40rem) {
+  .bar, .bar .group { flex-wrap: wrap; }
+  .search { flex-basis: 100%; }
+}
 
 /* The shelf: covers, or a tile in the availability colour when a book has none. */
 .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--cover, 140px)), 1fr)); gap: 1rem 0.875rem; align-content: start; padding: 0.25rem var(--gutter) 1.25rem; }
@@ -173,10 +187,7 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .tile .art { display: flex; flex-direction: column; aspect-ratio: 2 / 3; border: 1px solid var(--line); border-bottom: 6px solid var(--tint); overflow: hidden; }
 .tile .art .cover { flex: 1; min-height: 0; }
 .tile .art .cover img { width: 100%; height: 100%; object-fit: cover; border: 0; aspect-ratio: auto; }
-.blank { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--canvas); }
-.blank .face { flex: 1; min-height: 0; overflow: hidden; padding: 0.625rem; background: var(--tint); color: #000; font: 700 0.875rem/1.2 var(--sans); text-transform: uppercase; }
-.blank .foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.5rem; min-height: 2.75rem; max-height: 3.5rem; overflow: hidden; padding: 0.375rem 0.625rem; font-size: 0.8125rem; border-top: 1px solid #000; }
-.blank .foot .flag { flex: none; margin-left: auto; }
+.blank { flex: 1; min-height: 0; }
 .tile h3, .tile p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tile h3 { margin-top: 0.3125rem; font-size: 0.8125rem; text-transform: none; }
 .tile h3 a { color: inherit; text-decoration: none; }
@@ -198,7 +209,7 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .rows td:first-child a:hover { text-decoration: underline; }
 .rows td .gap { position: relative; top: 0; right: 0; margin-left: 0.5rem; }
 
-.list.railed > .shelf { padding-right: calc(var(--gutter) + 1.5rem); }
+.list.railed > .shelf, .list.railed > .cards { padding-right: calc(var(--gutter) + 1.5rem); }
 .list.railed > .rows { width: calc(100% - 2 * var(--gutter) - 1.5rem); margin-right: calc(var(--gutter) + 1.5rem); }
 .rail-az { position: fixed; right: calc(var(--frame-width) + 0.25rem); bottom: calc(var(--frame-width) + 0.75rem); z-index: 2; display: flex; flex-direction: column; max-height: calc(100dvh - 15rem); overflow-y: auto; background: var(--canvas); border: 1px solid var(--line); }
 .rail-az button { flex: none; width: 1.5rem; height: 1.25rem; padding: 0; font: 700 0.6875rem/1 var(--sans); color: var(--ink); background: none; border: 0; cursor: pointer; }
@@ -379,7 +390,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
   .shell > aside { display: block; }
   .shell > aside > .side { position: sticky; top: 0; height: calc(100dvh - 2 * var(--frame-width)); }
   .topbar { display: none; }
-  .listhead + .toolbar:has(+ .list > .shelf), .listhead + .toolbar:has(+ .list > .rows) { position: sticky; top: 0; z-index: 3; padding-block: 0.375rem; }
+  .listhead + .toolbar:has(+ .list > :is(.shelf, .cards, .rows)) { position: sticky; top: 0; z-index: 3; padding-block: 0.375rem; }
 
   .form .sec { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); }
   .form .strip { padding-block: 0.625rem; border-bottom: 0; border-right: 1px solid var(--line); }
@@ -514,3 +525,27 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .tabs a[aria-current] { background: var(--ink); color: var(--canvas); }
 .tabs a:focus-visible { outline-offset: -5px; }
 .tabs + .sec { border-top: 0; }
+
+/* Flag and medal are two circles side by side. Title and author sit on a band at the foot of the cover, or under it. */
+.tile.over, .tile.under { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.tile > .art, .tile > .pins { grid-area: 1 / 1; }
+.tile.over > .caption { grid-area: 1 / 1; }
+.tile .blank { background: var(--tint); }
+.pins { z-index: 1; align-self: start; justify-self: start; display: flex; gap: 4px; margin: 6px; pointer-events: none; }
+.pin { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.85), 0 0 0 2px rgb(0 0 0 / 0.5); }
+.pin.flagged .flag { width: 28px; height: 28px; object-fit: cover; border: 0; }
+.medal-pin { background: rgb(0 0 0 / 0.82); color: #fff; }
+.medal-pin.won { color: var(--yellow); }
+.medal-pin .result { margin: 0; padding: 0; color: inherit; background: none; }
+.pin svg { display: block; width: 18px; height: 18px; margin: 0; }
+.tile.over > .caption { z-index: 1; align-self: end; min-width: 0; margin: 0 1px 7px; padding: 0.375rem 0.5rem; background: rgb(0 0 0 / 0.82); color: #fff; }
+.tile.over h3 { margin: 0; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.tile.over p:not(.sr) { min-height: 0; color: #ddd; }
+.menu .titles { padding: 0.5rem; }
+
+/* Grouped, the same three views sit inside each section. */
+.cards.padded { padding: 0.75rem var(--gutter) 1.25rem; }
+.list > .sec .shelf, .list > .sec .cards.padded { padding: 0; }
+.list > .sec .rows { width: 100%; margin: 0; }
+/* One set of column names is enough, over the first open section. */
+.list > .sec:has(> .body:not([hidden])) ~ .sec .rows th { padding-block: 0; font-size: 0; line-height: 0; }

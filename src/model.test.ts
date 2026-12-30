@@ -1,7 +1,7 @@
 import { type Picks, defaultPicks, merge, readFound, toBook } from './amazon'
 import { describe, expect, it } from 'vitest'
 import {
-  type Ebook, NO_AWARD_FILTERS, NO_FILTERS, availability, awardGroups, initial, otherNames, bulkBooks, fold, isLatin, newAward, newBook, newEbook, newVia, repeatedTitles, safeUrl, selectAwards, selectBooks,
+  type Ebook, NO_AWARD_FILTERS, NO_FILTERS, availability, awardGroups, groupBooks, initial, otherNames, bulkBooks, fold, isLatin, newAward, newBook, newEbook, newVia, repeatedTitles, safeUrl, selectAwards, selectBooks,
   shownTitle, textLang, tidyNames,
   LANGUAGES, languageFlag, sameTitle, coverUrl,
 } from './model'
@@ -140,6 +140,16 @@ describe('list sections', () => {
     expect(titles({ sort: 'title' })).toEqual(['a', 'b', ''])
     expect(titles({ sort: 'title', reverse: true })).toEqual(['b', 'a', ''])
     expect(titles({ reverse: true })).toEqual(['b', '', 'a'])
+  })
+
+  it('groups by availability, or by the latest award year with the rest last', () => {
+    const won = (title: string, ...years: string[]) => ({
+      ...newBook(), title, vias: years.map((year) => ({ ...newVia('award'), year }) as ReturnType<typeof newVia>),
+    })
+    const books = [won('none'), won('old', '1990'), won('both', '1985', '2001')]
+    expect(groupBooks(books, 'year', 'original').map((g) => [g.name, g.books.map((b) => b.title)]))
+      .toEqual([['2001', ['both']], ['1990', ['old']], ['No award year', ['none']]])
+    expect(groupBooks(books, 'status', 'original').map((g) => [g.name, g.books.length])).toEqual([['Uncharted', 3]])
   })
 
   it('files a name under its first letter without accents', () => {

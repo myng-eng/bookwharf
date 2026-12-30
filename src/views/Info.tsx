@@ -1,7 +1,7 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { Cover, External, Flag, NoLatin, Written, EBOOK_TONE, StatusTag } from '../fields'
 import { isLatin,
-  AVAILABILITY, type Award, type AwardFilters, type Book, EBOOK_STATUS, type Filters, RESULTS, type ViewMode, availability, awardGroups,
+  AVAILABILITY, type Award, type AwardFilters, type Book, EBOOK_STATUS, type Filters, RESULTS, type ViewMode, availability, awardGroups, type GroupBy, groupBooks,
   booksOf, coverUrl, languageFlag, otherNames, selectAwards, selectBooks, shownAuthor, shownTitle, textLang,
 } from '../model'
 import { closeWindow, currentEntry, swap } from '../nav'
@@ -201,9 +201,15 @@ export function Info({ page, id, mode, filters, awardFilters }: {
   const { from } = currentEntry()
 
   // Prev and Next walk the list behind the window as it is shown: filtered, sorted, open sections only.
-  const shut = readPref<string[]>('collapsedAwards', [])
+  const shut = readPref<string[]>(page === 'books' ? 'collapsedBooks' : 'collapsedAwards', [])
+  // Previous and next follow the order on the shelf, passing over folded sections.
+  const onShelf = () => {
+    const found = selectBooks(books, awards, filters, mode)
+    const by = readPref<GroupBy>('group', 'status')
+    return by === 'none' ? found : groupBooks(found, by, mode).filter((g) => !shut.includes(g.key)).flatMap((g) => g.books)
+  }
   const order: string[] = page === 'books'
-    ? selectBooks(books, awards, filters, mode).map((b) => b.id)
+    ? onShelf().map((b) => b.id)
     : awardGroups(selectAwards(awards, books, awardFilters, mode), books).filter((g) => !shut.includes(g.key)).flatMap((g) => g.awards.map((a) => a.id))
   const at = order.indexOf(id)
   const paged = !from && at >= 0 && order.length > 1

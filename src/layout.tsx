@@ -99,10 +99,10 @@ export const ListHead = ({ icon, kind, title, count, children }: {
 
 export interface Chip { key: string; label: string; clear: () => void }
 /** Search, sort, filters and name script. Books and Awards use the same bar; `children` are the filters. */
-export function Toolbar({ hint, query, setQuery, mode, setMode, sort, setSort, sorts, reverse, setReverse, view, chips, result, onClear, children }: {
+export function Toolbar({ hint, query, setQuery, mode, setMode, sort, setSort, sorts, reverse, setReverse, group, view, chips, result, onClear, children }: {
   hint: string; query: string; setQuery: (q: string) => void; mode: ViewMode; setMode: (m: ViewMode) => void
   sort: string; setSort: (s: string) => void; sorts: Record<string, string>; reverse: boolean; setReverse: (r: boolean) => void
-  view?: ReactNode; chips: Chip[]; result?: string; onClear: () => void; children: ReactNode
+  group?: ReactNode; view?: ReactNode; chips: Chip[]; result?: string; onClear: () => void; children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -129,6 +129,7 @@ export function Toolbar({ hint, query, setQuery, mode, setMode, sort, setSort, s
           <kbd aria-hidden="true">/</kbd>
         </div>
         <div className="group">
+          {group}
           <label className="sort"><span className="sr">Sort by</span>
             <select value={sort} onChange={(e) => setSort(e.target.value)}>
               {Object.entries(sorts).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -138,10 +139,13 @@ export function Toolbar({ hint, query, setQuery, mode, setMode, sort, setSort, s
             <Icon d={reverse ? ICONS.up : ICONS.down} />
           </button>
           <button type="button" className="tool" aria-expanded={open} aria-controls={`${id}-f`} onClick={() => setOpen(!open)}>
-            <Icon d={ICONS.filter} />Filters{chips.length > 0 && ` (${chips.length})`}
+            <Icon d={ICONS.filter} /><span className="word">Filters</span>{chips.length > 0 && ` (${chips.length})`}
           </button>
         </div>
         <div className="group">
+          <button type="button" className="tool names-toggle" title="Switch between original and Latin names"
+            aria-label={mode === 'original' ? 'Original names. Show Latin' : 'Latin names. Show original'}
+            onClick={() => setMode(mode === 'original' ? 'latin' : 'original')}>{mode === 'original' ? 'Orig' : 'Latin'}</button>
           <div className="names"><Choice legend="Names" hideLegend value={mode} onChange={setMode} options={VIEW_MODES} /></div>
           {view}
         </div>

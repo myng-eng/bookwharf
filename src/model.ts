@@ -272,6 +272,29 @@ export function selectBooks(books: Book[], awards: Award[], f: Filters, mode: Vi
   return kept.sort((a, b) => way * b.createdAt.localeCompare(a.createdAt))
 }
 
+export type GroupBy = 'none' | 'status' | 'year' | 'language' | 'author'
+export interface Group { key: string; name: string; tone?: Availability; books: Book[] }
+/** The sections of the Books page. Books keep their sorted order inside each; empty sections are left out. */
+export function groupBooks(books: Book[], by: Exclude<GroupBy, 'none'>, mode: ViewMode): Group[] {
+  if (by === 'status') {
+    return AVAILABILITY.map((a) => ({ key: `status:${a.key}`, name: a.label, tone: a.key, books: books.filter((b) => availability(b) === a.key) }))
+      .filter((g) => g.books.length)
+  }
+  // A book with several award years sits under its latest.
+  const valueOf = (b: Book) => {
+    if (by === 'language') return b.language ? languageName(b.language) : ''
+    if (by === 'author') return shownAuthor(b, mode).text
+    return b.vias.flatMap((v) => (v.type === 'award' && v.year ? [`${v.year}`] : [])).sort().reverse()[0] ?? ''
+  }
+  const found = new Map<string, Book[]>()
+  for (const book of books) found.set(valueOf(book), [...(found.get(valueOf(book)) ?? []), book])
+  const unset = { year: 'No award year', language: 'Language not set', author: 'Author not set' }[by]
+  // Newest year first, names from A; books with nothing to go by come last.
+  return [...found]
+    .sort(([a], [b]) => Number(!a) - Number(!b) || (by === 'year' ? b.localeCompare(a) : a.localeCompare(b)))
+    .map(([value, books]) => ({ key: `${by}:${value}`, name: value || unset, books }))
+}
+
 /** The letter a name is filed under on the A to Z rail; '#' for anything that does not start with one. */
 export const initial = (text: string) => {
   const first = fold(text).trim()[0] ?? ''

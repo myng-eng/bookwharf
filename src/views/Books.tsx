@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react'
-import { Cover, External, Flag, NoLatin, Select, StatusTag, Written, counted } from '../fields'
-import { type Chip, ICONS, Icon, ListHead, Menu, Toolbar, useFetching } from '../layout'
+import { Choice, Cover, EBOOK_TONE, External, Flag, NoLatin, Select, StatusTag, Written, counted } from '../fields'
+import { type Chip, ICONS, Icon, ListHead, Menu, Section, Toolbar, useFetching } from '../layout'
 import {
-  AVAILABILITY, type Availability, type Award, type Book, type Ebook, type Filters, NO_FILTERS, RESULTS, VIA_TYPES, type Via,
-  type ViewMode, availability, coverUrl, initial, languageName, selectBooks, shownAuthor, shownTitle,
+  AVAILABILITY, type Availability, type Award, type Book, type Ebook, type Filters, NO_FILTERS, RESULTS, VIA_TYPES, type Via, EBOOK_STATUS, languageFlag,
+  type ViewMode, type GroupBy, availability, coverUrl, groupBooks, initial, languageName, selectBooks, shownAuthor, shownTitle,
 } from '../model'
 import { usePref } from '../prefs'
 import { useStore } from '../store'
@@ -56,29 +56,80 @@ export const EbookLink = ({ ebook }: { ebook: Ebook }) => (
 const STATUS = Object.fromEntries(AVAILABILITY.map((a) => [a.key, a.label])) as Record<Availability, string>
 
 /** A book in the grid: its cover, or a tile in its availability colour when it has none. */
-function Tile({ book, mode }: { book: Book; mode: ViewMode }) {
+function Tile({ book, mode, over }: { book: Book; mode: ViewMode; over: boolean }) {
   const title = shownTitle(book, mode)
   const author = shownAuthor(book, mode)
   const status = availability(book)
   const name = title.text ? <Written shown={title} language={book.language} /> : 'Untitled'
-  const by = author.text && <Written shown={author} language={book.language} />
+  // One medal a book: its best result.
+  const results = book.vias.flatMap((v) => (v.type === 'award' ? [v.result] : []))
+  const best = (['winner', 'shortlisted', 'longlisted'] as const).find((r) => results.includes(r))
   return (
-    <li className={`tile tone-${status}`} data-letter={initial(title.text)} title={`${title.text || 'Untitled'} · ${STATUS[status]}`}>
-      <div className="art">
-        <Cover src={coverUrl(book)} fallback={(
-          <span className="blank" aria-hidden="true">
-            <span className="face">{name}</span>
-            <span className="foot">{by}<Flag code={book.language} decorative /></span>
+    <li className={`tile ${over ? 'over' : 'under'} tone-${status}`} data-letter={initial(title.text)} title={`${title.text || 'Untitled'} · ${STATUS[status]}`}>
+      <div className="art"><Cover src={coverUrl(book)} fallback={<span className="blank" />} /></div>
+      <span className="pins">
+        {book.language && <span className="pin flagged"><Flag code={book.language} decorative /></span>}
+        {results.length > 0 && (
+          <span className={best === 'winner' ? 'pin medal-pin won' : 'pin medal-pin'} title={best ? RESULTS[best] : 'Award'}>
+            {best ? <Result result={best} bare /> : <><Icon d={ICONS.medal} /><span className="sr">Award</span></>}
           </span>
-        )} />
+        )}
+      </span>
+      <div className="caption">
+        <h3><a href={`#/books/${book.id}`}>{name}</a></h3>
+        {author.text && <p><Written shown={author} language={book.language} /></p>}
       </div>
-      <h3><a href={`#/books/${book.id}`}>{name}</a></h3>
-      <p>{by}</p>
       <p className="sr">{STATUS[status]}{book.language && `, ${languageName(book.language)}`}</p>
       <NoLatin title={title} author={author} edit={`#/books/${book.id}/edit`} />
     </li>
   )
 }
+
+function Card({ book, awards, mode }: { book: Book; awards: Award[]; mode: ViewMode }) {
+  const title = shownTitle(book, mode)
+  const author = shownAuthor(book, mode)
+  const flagged = Boolean(languageFlag(book.language))
+  return (
+    <li className="card">
+      <div className="head">
+        <div>
+          <h3>
+            <a href={`#/books/${book.id}`}>
+              {title.text ? <Written shown={title} language={book.language} /> : 'Untitled'}
+            </a>
+          </h3>
+          {(author.text || (book.language && !flagged)) && (
+            <p>
+              {author.text && <Written shown={author} language={book.language} />}
+              {/* A language with no flag is named in words, after the author. */}
+              {book.language && !flagged && <> <Flag code={book.language} /></>}
+            </p>
+          )}
+        </div>
+        {flagged && <Flag code={book.language} />}
+      </div>
+      <NoLatin title={title} author={author} edit={`#/books/${book.id}/edit`} />
+      {book.ebooks.length > 0 && (
+        <ul className="editions" aria-label="Ebooks">
+          {book.ebooks.map((e) => (
+            <li key={e.id}>
+              <EbookLink ebook={e} />
+              <StatusTag tone={EBOOK_TONE[e.status]}>{EBOOK_STATUS[e.status]}</StatusTag>
+            </li>
+          ))}
+        </ul>
+      )}
+      {book.vias.length > 0 && (
+        <ul className="quiet found" aria-label="Found via">
+          {book.vias.map((v) => <li key={v.id}><ViaLine via={v} awards={awards} mode={mode} bare /></li>)}
+        </ul>
+      )}
+    </li>
+  )
+}
+
+const GROUPS: Record<GroupBy, string> = { none: 'No groups', status: 'By status', year: 'By award year', language: 'By language', author: 'By author' }
+const VIEWS = { cards: 'Detail cards', grid: 'Cover grid', list: 'List' } as const
 
 function Table({ books, mode }: { books: Book[]; mode: ViewMode }) {
   return (
@@ -129,8 +180,11 @@ export function Books({ mode, setMode, filters, setFilters, show }: {
   const { data, connection } = useStore()
   const books = data.books.records
   const awards = data.awards.records
-  const [view, setView] = usePref<'grid' | 'list'>('view', 'grid')
+  const [view, setView] = usePref<'cards' | 'grid' | 'list'>('view', 'grid')
+  const [group, setGroup] = usePref<GroupBy>('group', 'status')
+  const [shut, setShut] = usePref<string[]>('collapsedBooks', [])
   const [size, setSize] = usePref('coverSize', 140)
+  const [titles, setTitles] = usePref<'over' | 'under'>('titles', 'over')
   const set = (part: Partial<Filters>) => setFilters({ ...filters, ...part })
 
   const shown = selectBooks(books, awards, filters, mode)
@@ -149,7 +203,12 @@ export function Books({ mode, setMode, filters, setFilters, show }: {
   if (books.length === 0) return <><h1 className="sr">Books</h1><Empty /></>
   // The rail files books by title, so it is offered only when they are in that order.
   const letters = filters.sort === 'title' && shown.length > 20 ? [...new Set(shown.map((b) => initial(shownTitle(b, mode).text)))] : []
-  const railed = letters.length > 1
+  const railed = letters.length > 1 && group === 'none'
+  const draw = (list: Book[]) => view === 'cards'
+    ? <ul className="cards padded">{list.map((b) => <Card key={b.id} book={b} awards={awards} mode={mode} />)}</ul>
+    : view === 'grid'
+      ? <ul className="shelf" style={{ '--cover': `${size}px` } as CSSProperties}>{list.map((b) => <Tile key={b.id} book={b} mode={mode} over={titles === 'over'} />)}</ul>
+      : <Table books={list} mode={mode} />
   // An availability with nothing in it is not a failed search.
   const searching = chips.some((c) => c.key !== 'status') || filters.query.trim() !== ''
   return (
@@ -165,16 +224,24 @@ export function Books({ mode, setMode, filters, setFilters, show }: {
         sorts={{ added: 'Newest added', title: 'Title', author: 'Author' }}
         reverse={filters.reverse} setReverse={(reverse) => set({ reverse })}
         chips={chips} onClear={clear} result={filtering ? `${shown.length} of ${counted(books.length, 'book')}` : undefined}
+        group={(
+          <label className="sort"><span className="sr">Group</span>
+            <select value={group} onChange={(e) => { setGroup(e.target.value as GroupBy) }}>
+              {Object.entries(GROUPS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
+        )}
         view={(
           <>
             <div className="views" role="group" aria-label="View">
-              {(['grid', 'list'] as const).map((v) => (
-                <button key={v} type="button" className="tool" aria-pressed={view === v} aria-label={`${v === 'grid' ? 'Cover grid' : 'List'} view`}
-                  title={v === 'grid' ? 'Cover grid' : 'List'} onClick={() => setView(v)}><Icon d={ICONS[v]} /></button>
+              {(['cards', 'grid', 'list'] as const).map((v) => (
+                <button key={v} type="button" className="tool" aria-pressed={view === v} aria-label={VIEWS[v]}
+                  title={VIEWS[v]} onClick={() => setView(v)}><Icon d={v === 'cards' ? 'M3 4h18v7H3zM3 14h18v6H3zM6 7.5h8' : ICONS[v]} /></button>
               ))}
             </div>
             {view === 'grid' && (
               <Menu label="Display" className="tool" button={<Icon d={ICONS.sliders} />}>
+                <div className="titles"><Choice legend="Titles" value={titles} onChange={setTitles} options={{ over: 'On cover', under: 'Below' }} /></div>
                 <label className="size">Cover size
                   <input type="range" min="100" max="220" step="10" value={size} onChange={(e) => setSize(Number(e.target.value))} />
                 </label>
@@ -198,9 +265,13 @@ export function Books({ mode, setMode, filters, setFilters, show }: {
             {searching && <p>Check the spelling, or remove a filter.</p>}
           </div>
         )}
-        {shown.length > 0 && (view === 'grid'
-          ? <ul className="shelf" style={{ '--cover': `${size}px` } as CSSProperties}>{shown.map((b) => <Tile key={b.id} book={b} mode={mode} />)}</ul>
-          : <Table books={shown} mode={mode} />)}
+        {shown.length > 0 && (group === 'none' ? draw(shown) : groupBooks(shown, group, mode).map((g) => {
+          const open = !shut.includes(g.key)
+          return (
+            <Section key={g.key} name={g.name} tone={g.tone} count={g.books.length} open={open}
+              onToggle={() => setShut(open ? [...shut, g.key] : shut.filter((k) => k !== g.key))}>{draw(g.books)}</Section>
+          )
+        }))}
         {railed && <Rail letters={letters.sort((a, b) => (filters.reverse ? b.localeCompare(a) : a.localeCompare(b)))} />}
       </div>
     </>

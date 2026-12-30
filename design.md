@@ -35,11 +35,15 @@ All are system fonts, with CJK fallbacks. No web fonts.
 
 **Sidebar.** Black, part of the frame: the name, Add book (yellow) and Bulk add, then Books by availability, Awards, Languages, and Settings at the foot. Each row shows its count; the current one has a yellow edge. It folds to a strip of icons and counts under a "B", remembered on the device. Below 1024px it is a drawer opened from a bar at the top. The layout follows BookOrbit's; the code is our own.
 
-**List head and toolbar.** A sage icon, the list's name as a menu, and the count. Under it one bar: search ("/" jumps to it), sort and direction, Filters (a panel below), Original or Latin, and for books cover grid or list and cover size. The bar stays at the top while the shelf scrolls. Sorted by title, more than 20 books get an A to Z rail.
+**List head and toolbar.** A sage icon, the list's name as a menu, and the count. Under it one bar on one line: search ("/" jumps to it), group, sort and direction, Filters, Original or Latin, and for books the view and cover settings. As room runs out the search shrinks, Original or Latin becomes one toggle and Filters an icon; only a phone takes more than one line. Books can be grouped by status (the default), award year, language or author, or not at all. Ungrouped, the bar stays at the top, and sorted by title more than 20 books get an A to Z rail.
 
-**List divider.** One tinted row over each list of awards: a fold arrow (▾ open, ▸ shut), the name, and the count at the right end. No description. The whole row folds the list and stays at the top while that list scrolls. An empty section is the row alone, with no arrow.
+**List divider.** One tinted row over each group of books or awards: a fold arrow (▾ open, ▸ shut), the name, and the count at the right end. No description. The whole row folds the list and stays at the top while that list scrolls. An empty section is the row alone, with no arrow.
 
-**Book tile.** The cover, or where there is none a tile: the title on the availability tint over a white foot with the author and the original language's flag. A 6px rule in the tint closes every cover, and the title and author sit under it. The list view is one row per book: flag, title, author, status tag. Ebooks and where a book was found are on the info screen.
+**Book views.** Three: detail cards, a cover grid, and a list with one row per book (flag, title, author, status tag).
+
+**Book card.** A header tinted by availability holding the title and, faded and smaller, the author, with the original language's flag to their left. Then a black rule and a white body: one line per ebook (language, then its status tag), and where the book was found, under a rule, one source per line.
+
+**Cover tile.** The cover, or a plain tile in the availability tint, closed by a 6px rule in the tint. The flag and an award medal are two circles side by side in the top left, the one exception to square corners: the medal is dark, gold for a winner, and a plain outline when no result is recorded. Title and author sit on a dark band over the foot of the cover, or under it, as chosen in the display settings.
 
 **Missing Latin name.** In the Latin view a record shows its original name, with an amber "!" on the card’s corner or at the top right of the info screen. A click says what is missing and links to the form.
 
