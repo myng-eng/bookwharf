@@ -1,7 +1,7 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { Cover, External, Flag, NoLatin, Written, EBOOK_TONE, StatusTag } from '../fields'
 import { isLatin,
-  AVAILABILITY, type Award, type AwardFilters, type Book, EBOOK_STATUS, type Filters, RESULTS, type ViewMode, availability, awardGroups, bookGroups,
+  AVAILABILITY, type Award, type AwardFilters, type Book, EBOOK_STATUS, type Filters, RESULTS, type ViewMode, availability, awardGroups,
   booksOf, coverUrl, languageFlag, otherNames, selectAwards, selectBooks, shownAuthor, shownTitle, textLang,
 } from '../model'
 import { closeWindow, currentEntry, swap } from '../nav'
@@ -201,9 +201,9 @@ export function Info({ page, id, mode, filters, awardFilters }: {
   const { from } = currentEntry()
 
   // Prev and Next walk the list behind the window as it is shown: filtered, sorted, open sections only.
-  const shut = readPref<string[]>(page === 'books' ? 'collapsed' : 'collapsedAwards', [])
+  const shut = readPref<string[]>('collapsedAwards', [])
   const order: string[] = page === 'books'
-    ? bookGroups(selectBooks(books, awards, filters, mode)).filter((g) => !shut.includes(g.key)).flatMap((g) => g.books.map((b) => b.id))
+    ? selectBooks(books, awards, filters, mode).map((b) => b.id)
     : awardGroups(selectAwards(awards, books, awardFilters, mode), books).filter((g) => !shut.includes(g.key)).flatMap((g) => g.awards.map((a) => a.id))
   const at = order.indexOf(id)
   const paged = !from && at >= 0 && order.length > 1

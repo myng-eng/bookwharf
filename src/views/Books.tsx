@@ -1,8 +1,9 @@
-import { EBOOK_TONE, External, Flag, NoLatin, Select, StatusTag, Written, counted } from '../fields'
-import { type Chip, Section, Toolbar, useFetching } from '../layout'
+import type { CSSProperties } from 'react'
+import { Cover, External, Flag, NoLatin, Select, StatusTag, Written, counted } from '../fields'
+import { type Chip, ICONS, Icon, ListHead, Menu, Toolbar, useFetching } from '../layout'
 import {
-  type Award, type Availability, type Book, type Ebook, EBOOK_STATUS, type Filters, NO_FILTERS, RESULTS, VIA_TYPES, type Via,
-  type ViewMode, bookGroups, languageFlag, languageName, selectBooks, shownAuthor, shownTitle,
+  AVAILABILITY, type Availability, type Award, type Book, type Ebook, type Filters, NO_FILTERS, RESULTS, VIA_TYPES, type Via,
+  type ViewMode, availability, coverUrl, initial, languageName, selectBooks, shownAuthor, shownTitle,
 } from '../model'
 import { usePref } from '../prefs'
 import { useStore } from '../store'
@@ -52,56 +53,84 @@ export const EbookLink = ({ ebook }: { ebook: Ebook }) => (
   </External>
 )
 
-function Card({ book, awards, mode }: { book: Book; awards: Award[]; mode: ViewMode }) {
+const STATUS = Object.fromEntries(AVAILABILITY.map((a) => [a.key, a.label])) as Record<Availability, string>
+
+/** A book in the grid: its cover, or a tile in its availability colour when it has none. */
+function Tile({ book, mode }: { book: Book; mode: ViewMode }) {
   const title = shownTitle(book, mode)
   const author = shownAuthor(book, mode)
-  const flagged = Boolean(languageFlag(book.language))
+  const status = availability(book)
+  const name = title.text ? <Written shown={title} language={book.language} /> : 'Untitled'
+  const by = author.text && <Written shown={author} language={book.language} />
   return (
-    <li className="card">
-      <div className="head">
-        <div>
-          <h3>
-            <a href={`#/books/${book.id}`}>
-              {title.text ? <Written shown={title} language={book.language} /> : 'Untitled'}
-            </a>
-          </h3>
-          {(author.text || (book.language && !flagged)) && (
-            <p>
-              {author.text && <Written shown={author} language={book.language} />}
-              {/* A language with no flag is named in words, after the author. */}
-              {book.language && !flagged && <> <Flag code={book.language} /></>}
-            </p>
-          )}
-        </div>
-        {flagged && <Flag code={book.language} />}
+    <li className={`tile tone-${status}`} data-letter={initial(title.text)} title={`${title.text || 'Untitled'} · ${STATUS[status]}`}>
+      <div className="art">
+        <Cover src={coverUrl(book)} fallback={(
+          <span className="blank" aria-hidden="true">
+            <span className="face">{name}</span>
+            <span className="foot">{by}<Flag code={book.language} decorative /></span>
+          </span>
+        )} />
       </div>
+      <h3><a href={`#/books/${book.id}`}>{name}</a></h3>
+      <p>{by}</p>
+      <p className="sr">{STATUS[status]}{book.language && `, ${languageName(book.language)}`}</p>
       <NoLatin title={title} author={author} edit={`#/books/${book.id}/edit`} />
-      {book.ebooks.length > 0 && (
-        <ul className="editions" aria-label="Ebooks">
-          {book.ebooks.map((e) => (
-            <li key={e.id}>
-              <EbookLink ebook={e} />
-              <StatusTag tone={EBOOK_TONE[e.status]}>{EBOOK_STATUS[e.status]}</StatusTag>
-            </li>
-          ))}
-        </ul>
-      )}
-      {book.vias.length > 0 && (
-        <ul className="quiet found" aria-label="Found via">
-          {book.vias.map((v) => <li key={v.id}><ViaLine via={v} awards={awards} mode={mode} bare /></li>)}
-        </ul>
-      )}
     </li>
   )
 }
 
-export function Books({ mode, setMode, filters, setFilters }: {
+function Table({ books, mode }: { books: Book[]; mode: ViewMode }) {
+  return (
+    <table className="rows">
+      <thead><tr><th scope="col">Title</th><th scope="col" className="by">Author</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {books.map((book) => {
+          const title = shownTitle(book, mode)
+          const author = shownAuthor(book, mode)
+          const status = availability(book)
+          return (
+            <tr key={book.id} data-letter={initial(title.text)}>
+              <td>
+                <a href={`#/books/${book.id}`}>
+                  <Flag code={book.language} decorative />{title.text ? <Written shown={title} language={book.language} /> : 'Untitled'}
+                </a>
+                <NoLatin title={title} author={author} edit={`#/books/${book.id}/edit`} />
+              </td>
+              <td className="by">{author.text && <Written shown={author} language={book.language} />}</td>
+              <td><StatusTag tone={status}>{STATUS[status]}</StatusTag></td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
+}
+
+/** Jumps down a list sorted by name. Only the letters the list has are offered. */
+function Rail({ letters }: { letters: string[] }) {
+  const jump = (letter: string) => {
+    const at = document.querySelector<HTMLElement>(`[data-letter="${letter}"]`)
+    at?.scrollIntoView()
+    at?.querySelector('a')?.focus({ preventScroll: true })
+  }
+  return (
+    <nav className="rail-az" aria-label="Jump to a letter">
+      {letters.map((l) => <button key={l} type="button" onClick={() => jump(l)}>{l}</button>)}
+    </nav>
+  )
+}
+
+export function Books({ mode, setMode, filters, setFilters, show }: {
   mode: ViewMode; setMode: (m: ViewMode) => void; filters: Filters; setFilters: (f: Filters) => void
+  /** Shows every book, or those of one availability. */
+  show: (status: Filters['status']) => void
 }) {
   const { data, connection } = useStore()
   const books = data.books.records
   const awards = data.awards.records
-  const [collapsed, setCollapsed] = usePref<Availability[]>('collapsed', [])
+  const [view, setView] = usePref<'grid' | 'list'>('view', 'grid')
+  const [size, setSize] = usePref('coverSize', 140)
   const set = (part: Partial<Filters>) => setFilters({ ...filters, ...part })
 
   const shown = selectBooks(books, awards, filters, mode)
@@ -110,19 +139,49 @@ export function Books({ mode, setMode, filters, setFilters }: {
   const byName = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).sort((a, b) => a[1].localeCompare(b[1])))
   const awardNames = byName(Object.fromEntries(awards.map((a) => [a.id, shownTitle(a, mode).text || 'Untitled award'])))
   const chips: Chip[] = ([
-    ['language', 'Language', languageName(filters.language)], ['via', 'Found via', VIA_TYPES[filters.via as Via['type']]],
-    ['award', 'Award', awardNames[filters.award]], ['year', 'Award year', filters.year], ['result', 'Result', RESULTS[filters.result as keyof typeof RESULTS]],
+    ['status', 'Status', filters.status && STATUS[filters.status]], ['language', 'Language', languageName(filters.language)],
+    ['via', 'Found via', VIA_TYPES[filters.via as Via['type']]], ['award', 'Award', awardNames[filters.award]],
+    ['year', 'Award year', filters.year], ['result', 'Result', RESULTS[filters.result as keyof typeof RESULTS]],
   ] as const).filter(([k]) => filters[k]).map(([k, name, value]) => ({ key: k, label: `${name}: ${value}`, clear: () => set({ [k]: '' }) }))
   const filtering = chips.length > 0 || filters.query.trim() !== ''
-  const clear = () => setFilters({ ...NO_FILTERS, sort: filters.sort })
+  const clear = () => setFilters({ ...NO_FILTERS, sort: filters.sort, reverse: filters.reverse })
 
   if (books.length === 0) return <><h1 className="sr">Books</h1><Empty /></>
+  // The rail files books by title, so it is offered only when they are in that order.
+  const letters = filters.sort === 'title' && shown.length > 20 ? [...new Set(shown.map((b) => initial(shownTitle(b, mode).text)))] : []
+  const railed = letters.length > 1
+  // An availability with nothing in it is not a failed search.
+  const searching = chips.some((c) => c.key !== 'status') || filters.query.trim() !== ''
   return (
     <>
-      <h1 className="sr">Books</h1>
+      <ListHead icon={ICONS.book} kind="Books" title={filters.status ? STATUS[filters.status] : 'All books'}
+        count={filtering ? `${shown.length} of ${counted(books.length, 'book')}` : counted(books.length, 'book')}>
+        <button type="button" className="item" onClick={() => show('')}>All books</button>
+        {AVAILABILITY.map((a) => <button key={a.key} type="button" className="item" onClick={() => show(a.key)}>{a.label}</button>)}
+        <a className="item" href="#/awards">All awards</a>
+      </ListHead>
       <Toolbar hint="Title, author or award" query={filters.query} setQuery={(query) => set({ query })} mode={mode} setMode={setMode}
-        add={{ href: '#/books/new', label: 'Add book' }} also={{ href: '#/books/bulk', label: 'Bulk add' }} chips={chips} onClear={clear}
-        result={filtering ? `${shown.length} of ${counted(books.length, 'book')}` : undefined}>
+        sort={filters.sort} setSort={(sort) => set({ sort: sort as Filters['sort'], reverse: false })}
+        sorts={{ added: 'Newest added', title: 'Title', author: 'Author' }}
+        reverse={filters.reverse} setReverse={(reverse) => set({ reverse })}
+        chips={chips} onClear={clear} result={filtering ? `${shown.length} of ${counted(books.length, 'book')}` : undefined}
+        view={(
+          <>
+            <div className="views" role="group" aria-label="View">
+              {(['grid', 'list'] as const).map((v) => (
+                <button key={v} type="button" className="tool" aria-pressed={view === v} aria-label={`${v === 'grid' ? 'Cover grid' : 'List'} view`}
+                  title={v === 'grid' ? 'Cover grid' : 'List'} onClick={() => setView(v)}><Icon d={ICONS[v]} /></button>
+              ))}
+            </div>
+            {view === 'grid' && (
+              <Menu label="Display" className="tool" button={<Icon d={ICONS.sliders} />}>
+                <label className="size">Cover size
+                  <input type="range" min="100" max="220" step="10" value={size} onChange={(e) => setSize(Number(e.target.value))} />
+                </label>
+              </Menu>
+            )}
+          </>
+        )}>
         <Select label="Language" empty="Any" value={filters.language} onChange={(language) => set({ language })}
           options={byName(Object.fromEntries(languages.map((l) => [l, languageName(l)])))} />
         <Select label="Found via" empty="Any" value={filters.via} onChange={(via) => set({ via })} options={VIA_TYPES} />
@@ -130,24 +189,19 @@ export function Books({ mode, setMode, filters, setFilters }: {
         <Select label="Award year" empty="Any" value={filters.year} onChange={(year) => set({ year })}
           options={Object.fromEntries(years.map((y) => [`${y}`, y]))} />
         <Select label="Award result" empty="Any" value={filters.result} onChange={(result) => set({ result })} options={RESULTS} />
-        <Select label="Sort by" value={filters.sort} onChange={(sort) => set({ sort: sort as Filters['sort'] })}
-          options={{ added: 'Newest added', title: 'Title', author: 'Author' }} />
       </Toolbar>
-      <div className="list">
+      <div className={railed ? 'list railed' : 'list'}>
         {!connection && <p className="notice">These books are only in this browser. <a href="#/settings/data">Connect GitHub</a> to save them.</p>}
         {shown.length === 0 && (
-          <div className="empty"><h2>No book matches</h2><p>Check the spelling, or remove a filter.</p></div>
+          <div className="empty">
+            <h2>{searching ? 'No book matches' : 'No book here'}</h2>
+            {searching && <p>Check the spelling, or remove a filter.</p>}
+          </div>
         )}
-        {bookGroups(shown).map(({ key, label, books: group }) => {
-          if (filtering && !group.length) return null
-          const isOpen = !collapsed.includes(key)
-          return (
-            <Section key={key} name={label} tone={key} count={group.length} open={isOpen}
-              onToggle={() => setCollapsed(isOpen ? [...collapsed, key] : collapsed.filter((k) => k !== key))}>
-              <ul className="cards">{group.map((b) => <Card key={b.id} book={b} awards={awards} mode={mode} />)}</ul>
-            </Section>
-          )
-        })}
+        {shown.length > 0 && (view === 'grid'
+          ? <ul className="shelf" style={{ '--cover': `${size}px` } as CSSProperties}>{shown.map((b) => <Tile key={b.id} book={b} mode={mode} />)}</ul>
+          : <Table books={shown} mode={mode} />)}
+        {railed && <Rail letters={letters.sort((a, b) => (filters.reverse ? b.localeCompare(a) : a.localeCompare(b)))} />}
       </div>
     </>
   )

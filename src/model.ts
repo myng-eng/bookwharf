@@ -234,16 +234,20 @@ export interface Filters {
   award: string
   year: string
   result: string
+  /** An availability, or '' for every book. */
+  status: Availability | ''
   sort: 'added' | 'title' | 'author'
+  reverse: boolean
 }
 export const NO_FILTERS: Filters = {
-  query: '', language: '', via: '', award: '', year: '', result: '', sort: 'added',
+  query: '', language: '', via: '', award: '', year: '', result: '', status: '', sort: 'added', reverse: false,
 }
 
 export function selectBooks(books: Book[], awards: Award[], f: Filters, mode: ViewMode): Book[] {
   const awardText = new Map(awards.map((a) => [a.id, [a.title, ...a.altTitles].join(' ')]))
   const words = fold(f.query).split(/\s+/).filter(Boolean)
   const kept = books.filter((b) => {
+    if (f.status && availability(b) !== f.status) return false
     if (f.language && b.language !== f.language && !b.ebooks.some((e) => e.language === f.language)) return false
     // One via has to satisfy every via filter, so "2024 winner" cannot match two different awards.
     const wantsAward = f.award || f.year || f.result
@@ -259,24 +263,29 @@ export function selectBooks(books: Book[], awards: Award[], f: Filters, mode: Vi
     ].join(' '))
     return words.every((w) => hay.includes(w))
   })
+  const way = f.reverse ? -1 : 1
+  // A book with nothing to sort by stays last in either direction.
   const byText = (get: (b: Book) => string) => (a: Book, b: Book) =>
-    Number(!get(a)) - Number(!get(b)) || get(a).localeCompare(get(b))
+    Number(!get(a)) - Number(!get(b)) || way * get(a).localeCompare(get(b))
   if (f.sort === 'title') return kept.sort(byText((b) => shownTitle(b, mode).text))
   if (f.sort === 'author') return kept.sort(byText((b) => shownAuthor(b, mode).text))
-  return kept.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return kept.sort((a, b) => way * b.createdAt.localeCompare(a.createdAt))
 }
 
-/** The sections of the Books page, in the order they are shown. */
-export const bookGroups = (shown: Book[]) =>
-  AVAILABILITY.map((a) => ({ ...a, books: shown.filter((b) => availability(b) === a.key) }))
+/** The letter a name is filed under on the A to Z rail; '#' for anything that does not start with one. */
+export const initial = (text: string) => {
+  const first = fold(text).trim()[0] ?? ''
+  return /[a-z]/.test(first) ? first.toUpperCase() : '#'
+}
 
 export interface AwardFilters {
   query: string
   language: string
   year: string
   sort: 'title' | 'books' | 'added'
+  reverse: boolean
 }
-export const NO_AWARD_FILTERS: AwardFilters = { query: '', language: '', year: '', sort: 'title' }
+export const NO_AWARD_FILTERS: AwardFilters = { query: '', language: '', year: '', sort: 'title', reverse: false }
 
 export const booksOf = (books: Book[], awardId: string) =>
   books.filter((b) => b.vias.some((v) => v.type === 'award' && v.awardId === awardId))
@@ -291,9 +300,10 @@ export function selectAwards(awards: Award[], books: Book[], f: AwardFilters, mo
     return words.every((w) => hay.includes(w))
   })
   const byTitle = (a: Award, b: Award) => shownTitle(a, mode).text.localeCompare(shownTitle(b, mode).text)
-  if (f.sort === 'books') return kept.sort((a, b) => count.get(b.id)! - count.get(a.id)! || byTitle(a, b))
-  if (f.sort === 'added') return kept.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  return kept.sort(byTitle)
+  if (f.sort === 'books') kept.sort((a, b) => count.get(b.id)! - count.get(a.id)! || byTitle(a, b))
+  else if (f.sort === 'added') kept.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  else kept.sort(byTitle)
+  return f.reverse ? kept.reverse() : kept
 }
 
 /** The sections of the Awards page, in the order they are shown. */
