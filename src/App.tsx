@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { CloseTab } from './closetab'
 import { type AwardFilters, type Filters, NO_AWARD_FILTERS, NO_FILTERS, type ViewMode } from './model'
 import { type Route, currentEntry, useRoute } from './nav'
 import { usePref } from './prefs'
@@ -82,6 +83,7 @@ export function App() {
       {(route.page === 'books' || route.page === 'awards') && route.id && route.id !== 'bulk' && !form && (
         <Info page={route.page} id={route.id} mode={mode} filters={filters} awardFilters={awardFilters} />
       )}
+      <CloseTab />
     </>
   )
 }

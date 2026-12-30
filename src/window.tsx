@@ -43,8 +43,9 @@ export function Window({ kind, label, onClose, onKeyDown, top, children }: {
     <dialog
       ref={ref} className={full ? 'window full' : 'window'} aria-label={label} tabIndex={-1} onKeyDown={onKeyDown}
       // The confirm box inside has its own cancel and close, which must not close the window.
-      onCancel={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); onClose() } }}
-      // A browser may close it past onCancel on a second Escape. It reopens, in case onClose stays to ask something.
+      onCancel={(e) => { if (e.target === e.currentTarget && e.cancelable) { e.preventDefault(); onClose() } }}
+      // A browser closes it regardless on a second Escape, or before any click in the tab. It reopens, in case onClose
+      // stays to ask something; asking from onCancel as well would put this window back on top of the question.
       onClose={(e) => {
         if (e.target !== e.currentTarget || e.currentTarget.open) return
         e.currentTarget.showModal()

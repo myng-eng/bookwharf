@@ -279,6 +279,7 @@ summary:hover { text-decoration: underline; }
 }
 .confirm { width: min(28rem, calc(100vw - 2rem)); padding: 1.5rem; color: var(--ink); background: var(--canvas); border: 1px solid var(--line); border-radius: 0; box-shadow: 4px 4px 0 #000; }
 .confirm p { margin-bottom: 1.25rem; }
+.confirm h2 { margin-bottom: 0.5rem; font: 700 1.125rem/1.35 var(--sans); }
 dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 
 /* A record's window: centered over its list, or the whole screen. Phones always get the whole screen. */

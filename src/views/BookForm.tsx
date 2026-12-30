@@ -7,6 +7,7 @@ import {
   AVAILABILITY, type Award, type AwardResult, type Book, EBOOK_STATUS, type Ebook, RESULTS, VIA_TYPES, type Via, availability,
   coverUrl, isShortLink, languageName, linkedCover, newAward, newBook, newEbook, newVia, sameTitle, shownAuthor, textLang, tidyNames,
 } from '../model'
+import { offerClose } from '../closetab'
 import { parseDraft } from '../data'
 import { untouched, useBackAsCancel } from '../discard'
 import { back, closeWindow, swap } from '../nav'
@@ -144,6 +145,7 @@ export function BookForm({ id }: { id: string }) {
     setDeleted(true)
     writePref('draft', null)
     closeWindow()
+    offerClose()
   }
   useBackAsCancel('books', isNew, () => void cancel())
 
@@ -201,6 +203,7 @@ export function BookForm({ id }: { id: string }) {
     writePref('draft', null)
     store.put('books', merged)
     swap(`books/${merged.id}`)
+    offerClose(merged.title || merged.altTitles[0])
   }
   const names = ['title', 'author'] as const
   const commit = () => {
@@ -215,8 +218,9 @@ export function BookForm({ id }: { id: string }) {
   const save = () => {
     if (!book.title.trim()) return
     commit()
-    if (isNew) closeWindow()
-    else back(`books/${book.id}`)
+    if (!isNew) return void back(`books/${book.id}`)
+    closeWindow()
+    offerClose(book.title.trim())
   }
   // Closing an edit is like Done, and closing a new book is like Cancel.
   const close = () => {

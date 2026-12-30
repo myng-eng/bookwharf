@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { readFound, toBook } from '../amazon'
+import { markTab } from '../closetab'
 import { parseDraft } from '../data'
 import { useConfirm } from '../layout'
 import { newBook } from '../model'
@@ -31,6 +32,7 @@ export function Import({ data }: { data: string }) {
         writePref('draft', book)
         writePref('filled', { id: book.id, format: found.format })
       }
+      markTab()
       openList()
       go('books/new')
     })()
