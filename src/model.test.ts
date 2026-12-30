@@ -9,11 +9,11 @@ const ebooks = (...statuses: Ebook['status'][]) => statuses.map((status) => ({ .
 
 describe('availability', () => {
   it.each([
-    ['unknown', [], false],
+    ['uncharted', [], false],
     ['landlocked', [], true],
     ['landlocked', ['unavailable', 'unavailable'], false],
-    ['onshelf', ['unavailable', 'published'], false],
-    ['onshelf', ['published'], true],
+    ['inharbor', ['unavailable', 'published'], false],
+    ['inharbor', ['published'], true],
     ['sailed', ['published', 'sailed', 'unavailable'], false],
   ] as const)('%s for %j, noEbook %s', (want, statuses, noEbook) => {
     expect(availability({ ebooks: ebooks(...statuses), noEbook })).toBe(want)

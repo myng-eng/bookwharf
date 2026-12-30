@@ -131,9 +131,9 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .notice { padding: 0 var(--gutter) 0.75rem; }
 
 /* Availability tints */
-.tone-unknown { --tint: #a5b8c0; }
+.tone-uncharted { --tint: #a5b8c0; }
 .tone-landlocked { --tint: #e6915d; }
-.tone-onshelf { --tint: #c0d4a7; }
+.tone-inharbor { --tint: #c0d4a7; }
 .tone-sailed { --tint: #8c9ae0; }
 
 /* Sections: a plain title bar in forms, a tinted display block over lists. */

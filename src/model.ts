@@ -1,5 +1,5 @@
 export type EbookStatus = 'unavailable' | 'published' | 'sailed'
-export type Availability = 'unknown' | 'landlocked' | 'onshelf' | 'sailed'
+export type Availability = 'uncharted' | 'landlocked' | 'inharbor' | 'sailed'
 export type AwardResult = 'winner' | 'shortlisted' | 'longlisted' | ''
 export type ViewMode = 'original' | 'latin'
 
@@ -46,9 +46,9 @@ export interface Award extends Titled, Stamped {
 }
 
 export const AVAILABILITY: { key: Availability; label: string; meaning: string }[] = [
-  { key: 'unknown', label: 'Uncharted', meaning: 'Ebook not checked yet' },
+  { key: 'uncharted', label: 'Uncharted', meaning: 'Ebook not checked yet' },
   { key: 'landlocked', label: 'Landlocked', meaning: 'No ebook to buy' },
-  { key: 'onshelf', label: 'In harbor', meaning: 'At least one ebook published' },
+  { key: 'inharbor', label: 'In harbor', meaning: 'At least one ebook published' },
   { key: 'sailed', label: 'Sailed', meaning: 'You have a copy' },
 ]
 export const EBOOK_STATUS: Record<EbookStatus, string> = {
@@ -90,8 +90,8 @@ export const languageFlag = (code: string): string | undefined => FLAG_COUNTRY[c
 /** First match wins: a copy in hand outranks a published edition. */
 export function availability(book: Pick<Book, 'ebooks' | 'noEbook'>): Availability {
   if (book.ebooks.some((e) => e.status === 'sailed')) return 'sailed'
-  if (book.ebooks.some((e) => e.status === 'published')) return 'onshelf'
-  return book.ebooks.length > 0 || book.noEbook ? 'landlocked' : 'unknown'
+  if (book.ebooks.some((e) => e.status === 'published')) return 'inharbor'
+  return book.ebooks.length > 0 || book.noEbook ? 'landlocked' : 'uncharted'
 }
 
 /** True when every letter is Latin script. Vietnamese counts; digits and punctuation are ignored. */
