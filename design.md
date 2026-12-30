@@ -28,7 +28,7 @@ All are system fonts, with CJK fallbacks. No web fonts.
 ## Layout
 
 - The page sits inside an 8px black frame (4px up to 768px, 2px up to 480px).
-- Below 1024px the content is at most 760px wide. From 1024px the frame grows to 1440px of content, with a 272px side column holding the list tools or a form section's name.
+- Below 1024px the content is at most 760px wide. From 1024px the frame fills the window, with a 272px side column holding the list tools or a form section's name.
 - Touch targets are at least 44px high.
 
 ## Components

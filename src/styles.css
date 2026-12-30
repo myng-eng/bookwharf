@@ -289,9 +289,9 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
   .adds > * { flex: none; }
 }
 
-/* Wide screens: the frame grows, and a side column holds the list tools or a form section's name. */
+/* Wide screens: the frame fills the window, and a side column holds the list tools or a form section's name. */
 @media (min-width: 64rem) {
-  #root { max-width: calc(90rem + 2 * var(--frame-width)); }
+  #root { max-width: none; }
 
   main:has(> .toolbar) { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); grid-template-rows: 1fr; }
   .toolbar { position: sticky; top: 0; align-self: start; align-content: start; max-height: 100dvh; overflow-y: auto; }
