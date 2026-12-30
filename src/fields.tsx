@@ -97,14 +97,6 @@ export function Choice<T extends string>({ legend, value, onChange, options, hid
     </fieldset>
   )
 }
-function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="check">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span>{label}</span>
-    </label>
-  )
-}
 
 type NameField = 'title' | 'author'
 const NAMES = {
