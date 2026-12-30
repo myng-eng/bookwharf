@@ -1,4 +1,4 @@
-import { External, Flag, NoLatin, Select, Written, counted } from '../fields'
+import { EBOOK_TONE, External, Flag, NoLatin, Select, StatusTag, Written, counted } from '../fields'
 import { type Chip, Section, Toolbar, useFetching } from '../layout'
 import {
   type Award, type Availability, type Book, type Ebook, EBOOK_STATUS, type Filters, NO_FILTERS, RESULTS, VIA_TYPES, type Via,
@@ -7,24 +7,24 @@ import {
 import { usePref } from '../prefs'
 import { useStore } from '../store'
 
-/** A result's label. The medal is solid, half or empty, and only decorates the word. */
-const Result = ({ result }: { result: keyof typeof RESULTS }) => (
-  <span className="result">
+/** A result. The medal is solid, half or empty. Beside the word it is decoration; alone, on a card, it stands for it. */
+const Result = ({ result, bare }: { result: keyof typeof RESULTS; bare?: boolean }) => (
+  <span className={bare ? 'result medal' : 'result'} title={bare ? RESULTS[result] : undefined}>
     <svg viewBox="0 0 13 16" aria-hidden="true">
       <path d="M2 0h3l2 5H5zM11 0H8L6 5h2z" />
       <circle cx="6.5" cy="10.5" r="4.6" className={result === 'winner' ? 'solid' : 'ring'} />
       {result === 'shortlisted' && <path d="M6.5 5.9a4.6 4.6 0 0 0 0 9.2z" />}
     </svg>
-    {RESULTS[result]}
+    {bare ? <span className="sr">{RESULTS[result]} </span> : RESULTS[result]}
   </span>
 )
 
-export function ViaLine({ via, awards, mode }: { via: Via; awards: Award[]; mode: ViewMode }) {
+export function ViaLine({ via, awards, mode, bare }: { via: Via; awards: Award[]; mode: ViewMode; bare?: boolean }) {
   if (via.type === 'award') {
     const award = awards.find((a) => a.id === via.awardId)
     return (
       <>
-        {via.result && <Result result={via.result} />}
+        {via.result && <Result result={via.result} bare={bare} />}
         {award ? <Written shown={shownTitle(award, mode)} language={award.language} /> : 'Award not chosen'}
         {via.year && `\u00a0${via.year}`}{/* Never a year alone on a line. */}
         {via.subPrize && `, ${via.subPrize}`}
@@ -75,14 +75,14 @@ function Card({ book, awards, mode }: { book: Book; awards: Award[]; mode: ViewM
           {book.ebooks.map((e) => (
             <li key={e.id}>
               <EbookLink ebook={e} />
-              <span className={`st st-${e.status}`}>{EBOOK_STATUS[e.status]}</span>
+              <StatusTag tone={EBOOK_TONE[e.status]}>{EBOOK_STATUS[e.status]}</StatusTag>
             </li>
           ))}
         </ul>
       )}
       {book.vias.length > 0 && (
         <ul className="quiet found" aria-label="Found via">
-          {book.vias.map((v) => <li key={v.id}><ViaLine via={v} awards={awards} mode={mode} /></li>)}
+          {book.vias.map((v) => <li key={v.id}><ViaLine via={v} awards={awards} mode={mode} bare /></li>)}
         </ul>
       )}
     </li>
