@@ -1,5 +1,6 @@
 import { Chooser } from './Chooser'
 import { Review } from './Review'
+import { Translate, useTranslate } from './Translate'
 import { type KeyboardEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Area, Choice, Cover, Language, Link, NameFields, Select, Text } from '../fields'
@@ -15,7 +16,6 @@ import { untouched, useBackAsCancel } from '../discard'
 import { back, closeWindow, swap } from '../nav'
 import { readPref, writePref } from '../prefs'
 import { store, useStore } from '../store'
-import { TRANSLATE_FAILED, canTranslate, toEnglish } from '../translate'
 import { Window } from '../window'
 
 function QuickAward({ onDone, onCancel }: { onDone: (id: string) => void; onCancel: () => void }) {
@@ -141,11 +141,16 @@ export function BookForm({ id }: { id: string }) {
   const [ask, dialog] = useConfirm()
   // Boxes for Amazon's text beside the English, once translated. After a reload the plain fields show the result.
   const [translated, setTranslated] = useState<Record<'title' | 'author' | 'description', Choosing> | null>(null)
-  const [translating, setTranslating] = useState<'' | 'busy' | 'failed'>('')
   const book = stored ?? (isNew ? draft : undefined)
-  // Translating takes a while, so its result is applied to the book as it is by then.
-  const fill = useRef<(english: string[]) => void>(() => {})
   const title = isNew ? 'Add book' : 'Edit book'
+  const fill = useRef<(english: string[]) => void>(() => {})
+  const imported = isNew && !!book && readPref<{ id: string } | null>('filled', null)?.id === book.id
+  const translation = useTranslate(
+    book?.language ?? '', [book?.title ?? '', book?.author ?? '', book?.description ?? ''], (english) => fill.current(english),
+    imported && !translated && !reviewing,
+    // Not by itself for a draft that already holds other versions.
+    !book?.altDescription && !book?.altTitles.length,
+  )
 
   const cancel = async () => {
     if (!book) return
@@ -214,16 +219,6 @@ export function BookForm({ id }: { id: string }) {
     offerClose(merged.title || merged.altTitles[0])
   }
   const names = ['title', 'author'] as const
-  const translate = async () => {
-    setTranslating('busy')
-    try {
-      const english = await toEnglish(book.language, [book.title, book.author, book.description ?? ''])
-      fill.current(english)
-      setTranslating('')
-    } catch {
-      setTranslating('failed')
-    }
-  }
   fill.current = ([title, author, description]) => {
     const pair = (value: string | undefined, english: string, alts: string[] = []) => choosing([
       { label: 'Amazon', value, column: 0, role: 'main' },
@@ -307,14 +302,7 @@ export function BookForm({ id }: { id: string }) {
           onChange={(vias) => set({ vias })} focusFirst={isNew} />
 
         <Section name="Book">
-          {fromAmazon && canTranslate(book.language) && !translated && (
-            <div className="translate">
-              <button type="button" className="button" disabled={translating === 'busy'} onClick={() => void translate()}>
-                {translating === 'busy' ? 'Translating…' : 'Translate to English'}
-              </button>
-              {translating === 'failed' && <p className="problem" role="alert">{TRANSLATE_FAILED}</p>}
-            </div>
-          )}
+          <Translate language={book.language} {...translation} />
           {translated ? (['title', 'author'] as const).map((f) => (
             <Chooser key={f} label={f === 'title' ? 'Title' : 'Author'} value={translated[f]} language={book.language}
               editable={() => true} add={`Add alt ${f}`} onChange={(v) => apply({ ...translated, [f]: v })} />

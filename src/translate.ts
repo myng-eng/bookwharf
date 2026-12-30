@@ -1,20 +1,39 @@
 /** Chrome's built-in, on-device translator. Other browsers may not have it. */
+export type Model = 'available' | 'downloadable' | 'downloading' | 'unavailable'
 interface Translator {
-  create(o: { sourceLanguage: string; targetLanguage: string }): Promise<{ translate(text: string): Promise<string> }>
+  availability(o: Pair): Promise<Model>
+  create(o: Pair & { monitor?: (m: EventTarget) => void }): Promise<{ translate(text: string): Promise<string> }>
 }
+interface Pair { sourceLanguage: string; targetLanguage: string }
 const api = () => (globalThis as { Translator?: Translator }).Translator
+const pair = (language: string): Pair => ({ sourceLanguage: language === 'zh-Hans' ? 'zh' : language, targetLanguage: 'en' })
 
-export const canTranslate = (language: string) => !!api() && !['', 'en', 'other'].includes(language)
+export const hasTranslator = () => !!api()
+/** A language that could be translated into English. */
+export const isForeign = (language: string) => !['', 'en', 'other'].includes(language)
+export const canTranslate = (language: string) => hasTranslator() && isForeign(language)
 
-/** Call straight from a click: Chrome needs one to download a language model. Empty texts stay empty. */
-export async function toEnglish(language: string, texts: string[]): Promise<string[]> {
-  const translator = await api()!.create({
-    sourceLanguage: language === 'zh-Hans' ? 'zh' : language, targetLanguage: 'en',
+export async function modelFor(language: string): Promise<Model> {
+  try {
+    return await api()!.availability(pair(language))
+  } catch {
+    return 'unavailable'
+  }
+}
+
+/** Call straight from a click: Chrome needs one to download a language model. */
+export async function downloadModel(language: string, onProgress: (share: number) => void) {
+  await api()!.create({
+    ...pair(language),
+    monitor: (m) => m.addEventListener('downloadprogress', (e) => onProgress((e as ProgressEvent).loaded)),
   })
+}
+
+/** Needs a click unless the model is already downloaded. Empty texts stay empty. */
+export async function toEnglish(language: string, texts: string[]): Promise<string[]> {
+  const translator = await api()!.create(pair(language))
   const out: string[] = []
   // One at a time, as Chrome runs them.
   for (const text of texts) out.push(text.trim() ? (await translator.translate(text)).trim() : '')
   return out
 }
-
-export const TRANSLATE_FAILED = 'Could not translate. Chrome may not support this language on this computer. Try again.'

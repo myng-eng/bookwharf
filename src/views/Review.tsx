@@ -3,8 +3,8 @@ import { PICKED, type Picks, type Side, defaultPicks, fieldOf, merge, newEbooks 
 import { type Choosing, type Offer, choosing, chosen, setMain } from '../choosing'
 import { Choice, Cover } from '../fields'
 import { type Book, EBOOK_STATUS, coverUrl, languageName, safeUrl, textLang, tidyNames } from '../model'
-import { TRANSLATE_FAILED, canTranslate, toEnglish } from '../translate'
 import { Chooser } from './Chooser'
+import { Translate, useTranslate } from './Translate'
 
 const LABELS = { title: 'Title', author: 'Author', language: 'Language', cover: 'Cover', description: 'Description' }
 
@@ -24,24 +24,16 @@ export function Review({ target, from, onBack, onConfirm }: {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus(), [])
   const [translated, setTranslated] = useState<Record<'title' | 'author' | 'description', Choosing> | null>(null)
-  const [translating, setTranslating] = useState<'' | 'busy' | 'failed'>('')
-  const translate = async () => {
-    setTranslating('busy')
-    try {
-      // What is already in another language is not translated again.
-      const [title, author, description] = await toEnglish(from.language, [
-        from.title, from.author, target.altDescription ? '' : from.description ?? '',
-      ])
-      setTranslated({
-        title: names('title', 'altTitles', title),
-        author: names('author', 'altAuthors', author),
-        description: descriptions(description),
-      })
-      setTranslating('')
-    } catch {
-      setTranslating('failed')
-    }
-  }
+  // What is already in another language is not translated again.
+  const translation = useTranslate(
+    from.language, [from.title, from.author, target.altDescription ? '' : from.description ?? ''],
+    ([title, author, description]) => setTranslated({
+      title: names('title', 'altTitles', title),
+      author: names('author', 'altAuthors', author),
+      description: descriptions(description),
+    }),
+    !translated,
+  )
   const names = (field: 'title' | 'author', list: 'altTitles' | 'altAuthors', english: string) => {
     const theirs = picks[field] === 'theirs' || !target[field]
     const keep = field === 'title' ? picks.altTitle : picks.altAuthor
@@ -136,12 +128,7 @@ export function Review({ target, from, onBack, onConfirm }: {
       <div className="review-head">
         <h1 ref={heading} tabIndex={-1}>Add to {target.title || target.altTitles[0]}</h1>
         {translated && <p>Pick one Main for each. Tick Alt to keep others too.</p>}
-        {canTranslate(from.language) && !translated && (
-          <button type="button" className="button" disabled={translating === 'busy'} onClick={() => void translate()}>
-            {translating === 'busy' ? 'Translating…' : 'Translate to English'}
-          </button>
-        )}
-        {translating === 'failed' && <p className="problem" role="alert">{TRANSLATE_FAILED}</p>}
+        <Translate language={from.language} {...translation} />
         {(differing.length > 0 || translated) && (
           <>
             {!translated && <p>Pick what to keep. Empty fields take Amazon’s by default.</p>}

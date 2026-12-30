@@ -5,6 +5,7 @@ import { Choice, Text, counted } from '../fields'
 import { Section, useConfirm } from '../layout'
 import { type Theme, applyTheme, usePref } from '../prefs'
 import { store, useStore } from '../store'
+import { TranslationSettings } from './TranslationSettings'
 
 function download() {
   const { data } = store.getSnapshot()
@@ -111,6 +112,7 @@ export function Settings() {
           onChange={(t) => { setTheme(t); applyTheme() }} />
       </Section>
       <AmazonSetup />
+      <TranslationSettings />
       <Section name="Backup" note="A copy you keep yourself.">
         <p>{counted(data.books.records.length, 'book')} and {counted(data.awards.records.length, 'award')} on this device.</p>
         <button type="button" className="button" onClick={download}>Download JSON backup</button>
