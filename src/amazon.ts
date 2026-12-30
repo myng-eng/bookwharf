@@ -1,5 +1,5 @@
 // Reads one Amazon book page through a bookmarklet and hands it to the app in the address.
-import { LANGUAGES, type Book, newBook, newEbook } from './model'
+import { LANGUAGES, type Book, coverUrl, newBook, newEbook } from './model'
 
 export interface Found {
   title?: string
@@ -97,6 +97,7 @@ export function addTo(target: Book, from: Book): Book {
     ...(!target.author && from.author && { author: from.author }),
     ...(!target.language && from.language && { language: from.language }),
     ...(!target.description && from.description && { description: from.description }),
-    ...(!target.cover && from.cover && { cover: from.cover }),
+    // A cover link outranks the ebook link's cover, so it only goes on a book showing none.
+    ...(!coverUrl(target) && from.cover && { cover: from.cover }),
   }
 }

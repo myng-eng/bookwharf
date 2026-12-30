@@ -244,7 +244,9 @@ export function BookForm({ id }: { id: string }) {
                 : twins.map((b) => (
                   <div key={b.id}>
                     <p>Already in your catalog: <a href={`#/books/${b.id}`}>{b.title || b.altTitles[0]}{b.author && `, ${b.author}`}</a></p>
-                    {book.ebooks.length > 0 && <button type="button" className="button" onClick={() => addToExisting(b)}>Add this ebook to it</button>}
+                    <button type="button" className="button" onClick={() => addToExisting(b)}>
+                      {book.ebooks.length > 0 ? 'Add this ebook to it' : 'Add these details to it'}
+                    </button>
                   </div>
                 ))}
             </div>

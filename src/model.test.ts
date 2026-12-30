@@ -218,6 +218,11 @@ describe('adding from Amazon', () => {
     expect(addTo(bulk, toBook(page({})))).toMatchObject({ author: '呉 勝浩', language: 'ja' })
     expect(addTo({ ...bulk, author: 'kept', language: 'en' }, toBook(page({})))).toMatchObject({ author: 'kept', language: 'en' })
   })
+  it('takes a print cover only when the book shows none', () => {
+    const print = toBook(page({ format: 'Print' }))
+    expect(addTo({ ...newBook(), title: 'スワン' }, print).cover).toBe(print.cover)
+    expect(addTo(toBook(page({ url: 'https://www.amazon.co.jp/dp/B000000000' })), print).cover).toBeUndefined()
+  })
   it('adds the ebook to a book once, without overwriting', () => {
     const target = { ...newBook(), title: 'スワン', description: 'mine', noEbook: true }
     const once = addTo(target, toBook(page({})))
