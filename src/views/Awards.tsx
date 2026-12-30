@@ -59,7 +59,7 @@ export function Awards({ mode, setMode, filters, setFilters }: {
       <>
         <h1 className="sr">Awards</h1>
         {waiting ?? (
-          <div className="empty">
+          <div className="empty cta">
             <h2>No awards yet</h2>
             <p>Add one here, or while logging a book.</p>
             <a className="button primary" href="#/awards/new">Add award</a>

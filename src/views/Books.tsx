@@ -116,7 +116,7 @@ function Empty() {
   const waiting = useFetching('books')
   if (waiting) return waiting
   return (
-    <div className="empty">
+    <div className="empty cta">
       <h2>No books logged yet</h2>
       <p>Add a book with its title, author and language, where you found it, then whether an ebook exists.</p>
       <a className="button primary" href="#/books/new">Add book</a>
