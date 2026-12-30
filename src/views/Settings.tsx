@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { bookmarklet } from '../amazon'
-import { fileName, serialize } from '../data'
+import { serialize } from '../data'
 import { Choice, Text, counted } from '../fields'
 import { Section, useConfirm } from '../layout'
 import { type Theme, applyTheme, usePref } from '../prefs'
@@ -77,7 +77,7 @@ export function Settings() {
         <p role="status">{message}</p>
         {connection && (
           <>
-            <p>Saving to <strong>{connection.repo}</strong>, {fileName('books')} and {fileName('awards')}.</p>
+            <p>Saving to <strong>{connection.repo}</strong>, books-*.json and awards.json.</p>
             <div className="actions">
               <button type="button" className="button" disabled={status.state === 'saving'} onClick={() => void store.sync()}>Sync now</button>
               {!status.refused && (

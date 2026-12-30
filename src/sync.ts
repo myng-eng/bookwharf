@@ -1,4 +1,4 @@
-import { type Data, KINDS, type Kind, emptyData, fileName, merge, mergeData, parse, serialize } from './data'
+import { type Data, FILES, type Kind, emptyData, merge, mergeData, parse, serialize, toFiles } from './data'
 import { GitHubError, type Remote, github } from './github'
 import type { Award, Book } from './model'
 
@@ -38,8 +38,8 @@ export class Store {
   private timer: ReturnType<typeof setTimeout> | undefined
   private running: Promise<void> | null = null
   private again = false
-  /** Last known remote content per file, keyed by its sha, to skip needless downloads. */
-  private seen: Partial<Record<Kind, { sha: string; text: string }>> = {}
+  /** Last known remote content per file, keyed by file name and sha, to skip needless downloads. */
+  private seen: Record<string, { sha: string; text: string }> = {}
 
   constructor(
     private storage: Storage,
@@ -191,7 +191,7 @@ export class Store {
         }
       }
       if (!current()) return
-      const clean = KINDS.every((k) => serialize(k, this.snap.data[k]) === this.seen[k]?.text)
+      const clean = this.changed().length === 0
       this.set({ status: { state: clean ? 'saved' : 'pending', message: '', pulled: true } })
       if (!clean) this.again = true
     } catch (e) {
@@ -202,30 +202,33 @@ export class Store {
     }
   }
 
+  /** Files whose content differs from what the repo was last seen to hold. */
+  private changed() {
+    return toFiles(this.snap.data).filter(({ name, text, empty }) =>
+      this.seen[name] ? this.seen[name].text !== text : !empty)
+  }
+
   private async exchange(remote: Remote, current: () => boolean) {
     const shas = await remote.list()
     // Read and check every file before writing any, so a broken file stops the whole save.
-    for (const kind of KINDS) {
-      const sha = shas[fileName(kind)]
+    for (const { name, kind } of FILES) {
+      const sha = shas[name]
       if (!sha) {
-        delete this.seen[kind]
+        delete this.seen[name]
         continue
       }
-      const text = this.seen[kind]?.sha === sha ? this.seen[kind].text : await remote.read(sha)
-      const incoming = parse(kind, text)
+      const text = this.seen[name]?.sha === sha ? this.seen[name].text : await remote.read(sha)
+      const incoming = parse(kind, text, name)
       if (!current()) return
-      this.seen[kind] = { sha, text }
+      this.seen[name] = { sha, text }
       const { data } = this.snap
       this.persist({ ...data, [kind]: merge<Book | Award>(data[kind], incoming) })
     }
-    for (const kind of KINDS) {
+    for (const { name, kind, text } of this.changed()) {
       if (!current()) return
-      const text = serialize(kind, this.snap.data[kind])
-      const known = this.seen[kind]
-      if (known?.text === text) continue
-      const sha = await remote.write(fileName(kind), text, known?.sha, `Update ${kind}`)
+      const sha = await remote.write(name, text, this.seen[name]?.sha, `Update ${kind}`)
       if (!current()) return
-      this.seen[kind] = { sha, text }
+      this.seen[name] = { sha, text }
     }
   }
 }

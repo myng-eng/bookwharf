@@ -10,8 +10,21 @@ export interface Data {
   awards: Collection<Award>
 }
 export type Kind = keyof Data
-export const KINDS: Kind[] = ['awards', 'books']
-export const fileName = (kind: Kind) => `${kind}.json`
+
+/** Books are spread over several files, so a save uploads only the ones that changed. */
+const SHARDS = 16
+export const bookFile = (id: string) => {
+  let hash = 0
+  for (let i = 0; i < id.length; i++) hash = (Math.imul(hash, 31) + id.charCodeAt(i)) >>> 0
+  return `books-${(hash % SHARDS).toString(16)}.json`
+}
+/** Every file read from the repo. */
+export const FILES: { name: string; kind: Kind }[] = [
+  { name: 'awards.json', kind: 'awards' },
+  // The single file used before the split. Read, never written, so older copies of the app lose nothing.
+  { name: 'books.json', kind: 'books' },
+  ...Array.from({ length: SHARDS }, (_, i) => ({ name: `books-${i.toString(16)}.json`, kind: 'books' as const })),
+]
 export const emptyData = (): Data => ({
   books: { records: [], deleted: {} },
   awards: { records: [], deleted: {} },
@@ -109,20 +122,20 @@ const parsers: { [K in Kind]: (r: Raw) => Data[K]['records'][number] } = {
 }
 
 /** Throws on anything unexpected. The caller must then leave the file alone. */
-export function parse<K extends Kind>(kind: K, text: string): Data[K] {
+export function parse<K extends Kind>(kind: K, text: string, name = `${kind}.json`): Data[K] {
   let root: Raw
   try {
     root = obj(JSON.parse(text), 'file')
   } catch (e) {
-    throw new Error(`${fileName(kind)} is not valid JSON (${(e as Error).message})`)
+    throw new Error(`${name} is not valid JSON (${(e as Error).message})`)
   }
-  if (root.version !== VERSION) throw new Error(`${fileName(kind)} has an unsupported version`)
-  if (!Array.isArray(root[kind])) throw new Error(`${fileName(kind)} has no "${kind}" list`)
+  if (root.version !== VERSION) throw new Error(`${name} has an unsupported version`)
+  if (!Array.isArray(root[kind])) throw new Error(`${name} has no "${kind}" list`)
   const records = (root[kind] as unknown[]).map((v, i) => {
     try {
       return parsers[kind](obj(v, 'record'))
     } catch (e) {
-      throw new Error(`${fileName(kind)}, record ${i + 1}: ${(e as Error).message}`)
+      throw new Error(`${name}, record ${i + 1}: ${(e as Error).message}`)
     }
   })
   const rawDeleted = root.deleted === undefined ? {} : obj(root.deleted, 'deleted')
@@ -146,6 +159,17 @@ export function serialize<K extends Kind>(kind: K, c: Data[K]): string {
     .map((r) => parsers[kind](r as unknown as Raw))
   const deleted = Object.fromEntries(Object.entries(c.deleted).sort(([a], [b]) => a.localeCompare(b)))
   return JSON.stringify({ version: VERSION, [kind]: records, deleted }, null, 2) + '\n'
+}
+
+/** The text of each file the data belongs in, and whether that file has anything to hold. */
+export function toFiles(data: Data): { name: string; kind: Kind; text: string; empty: boolean }[] {
+  return FILES.filter((f) => f.name !== 'books.json').map(({ name, kind }) => {
+    if (kind === 'awards') return { name, kind, text: serialize('awards', data.awards), empty: false }
+    const records = data.books.records.filter((r) => bookFile(r.id) === name)
+    const deleted = Object.fromEntries(Object.entries(data.books.deleted).filter(([id]) => bookFile(id) === name))
+    const empty = !records.length && !Object.keys(deleted).length
+    return { name, kind, text: serialize('books', { records, deleted }), empty }
+  })
 }
 
 /** Newest change to each record wins. The result does not depend on argument order. */

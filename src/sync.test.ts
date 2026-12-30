@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Collection, emptyData, merge, parse, parseDraft, serialize } from './data'
+import { type Collection, bookFile, emptyData, merge, parse, parseDraft, serialize } from './data'
 import { GitHubError, type Remote, fromBase64, toBase64 } from './github'
 import { type Book, newBook, newEbook, newVia } from './model'
 import { Store } from './sync'
@@ -44,6 +44,7 @@ const device = async (repo: FakeRepo, storage = memory()) => {
 }
 const titles = (s: Store) => s.getSnapshot().data.books.records.map((b) => b.title).sort()
 const book = (title: string): Book => ({ ...newBook(), title })
+const bookTexts = (repo: FakeRepo) => Object.keys(repo.files).filter((f) => f.startsWith('books-')).map(repo.text).join('')
 
 it('round-trips text through base64', () => {
   const text = 'Nỗi buồn 雪国 채식 🚢'
@@ -89,25 +90,58 @@ describe('Store', () => {
   it('seeds an empty repo and commits a new book once', async () => {
     const repo = new FakeRepo()
     const s = await device(repo)
-    expect(Object.keys(repo.files).sort()).toEqual(['awards.json', 'books.json'])
+    expect(Object.keys(repo.files).sort()).toEqual(['awards.json'])
     s.put('books', book('雪国'))
     expect(s.getSnapshot().status.state).toBe('pending')
     await s.sync()
-    expect(repo.text('books.json')).toContain('雪国')
+    expect(bookTexts(repo)).toContain('雪国')
     expect(s.getSnapshot().status.state).toBe('saved')
     const n = repo.writes
     await s.sync()
     expect(repo.writes).toBe(n)
   })
 
-  it('merges when another device saves first', async () => {
+  it('uploads only the file of the book that changed', async () => {
+    const repo = new FakeRepo()
+    const s = await device(repo)
+    const a = { ...book('A'), id: 'a' }, b = { ...book('B'), id: 'b' }
+    s.putAll('books', [a, b])
+    await s.sync()
+    const before = { ...repo.files }, n = repo.writes
+    s.put('books', { ...a, title: 'A2' })
+    await s.sync()
+    expect(repo.writes).toBe(n + 1)
+    expect(repo.files[bookFile('b')]).toBe(before[bookFile('b')])
+    expect(repo.text(bookFile('a'))).toContain('A2')
+  })
+
+  it('moves a single books.json into the split files, and keeps reading it', async () => {
+    const repo = new FakeRepo()
+    const old = book('old')
+    const legacy = serialize('books', { records: [old], deleted: {} })
+    repo.seed('books.json', legacy)
+    const s = await device(repo)
+    expect(repo.text(bookFile(old.id))).toContain('old')
+    expect(repo.text('books.json')).toBe(legacy)
+    const late = book('late')
+    repo.seed('books.json', serialize('books', { records: [old, late], deleted: {} }))
+    await s.sync()
+    expect(repo.text(bookFile(late.id))).toContain('late')
+    s.remove('books', old.id)
+    await s.sync()
+    expect(titles(await device(repo))).toEqual(['late'])
+  })
+
+  // Ids "a" and "q" share a book file; "a" and "b" do not.
+  it.each(['q', 'b'])('merges when another device saves first (second id "%s")', async (id) => {
     const repo = new FakeRepo()
     const a = await device(repo), b = await device(repo)
-    a.put('books', book('A'))
-    b.put('books', book('B'))
+    a.put('books', { ...book('A'), id: 'a' })
+    b.put('books', { ...book('B'), id })
     repo.beforeWrite = () => a.sync()
     await b.sync()
     await a.sync()
+    await b.sync()
     expect(titles(a)).toEqual(['A', 'B'])
     expect(titles(b)).toEqual(['A', 'B'])
   })
@@ -134,7 +168,7 @@ describe('Store', () => {
     await s.sync()
     expect(titles(s)).toEqual(['first', 'second'])
     await s.sync()
-    expect(repo.text('books.json')).toContain('second')
+    expect(bookTexts(repo)).toContain('second')
   })
 
   it.each(['{ broken', '{"version":1}', '{"version":2,"books":[]}', '{"version":1,"books":[{"id":"x"}]}'])(
@@ -163,7 +197,7 @@ describe('Store', () => {
     expect(titles(reopened)).toEqual(['A'])
     repo.offline = false
     await reopened.sync()
-    expect(repo.text('books.json')).toContain('"A"')
+    expect(bookTexts(repo)).toContain('"A"')
   })
 
   it('does not let two tabs overwrite each other', () => {
