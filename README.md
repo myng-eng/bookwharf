@@ -16,9 +16,9 @@ Worked out from a book's ebooks. The first match wins:
 | Section | Rule |
 | --- | --- |
 | Sailed | Any ebook is `sailed` (you have a copy) |
-| On shelf | Any ebook is `published` |
+| In harbor | Any ebook is `published` |
 | Landlocked | All ebooks are `unavailable`, or `noEbook` is true |
-| Unknown | No ebook data |
+| Uncharted | No ebook data |
 
 ## Data
 

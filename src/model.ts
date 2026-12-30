@@ -46,9 +46,9 @@ export interface Award extends Titled, Stamped {
 }
 
 export const AVAILABILITY: { key: Availability; label: string; meaning: string }[] = [
-  { key: 'unknown', label: 'Unknown', meaning: 'Ebook not checked yet' },
+  { key: 'unknown', label: 'Uncharted', meaning: 'Ebook not checked yet' },
   { key: 'landlocked', label: 'Landlocked', meaning: 'No ebook to buy' },
-  { key: 'onshelf', label: 'On shelf', meaning: 'At least one ebook published' },
+  { key: 'onshelf', label: 'In harbor', meaning: 'At least one ebook published' },
   { key: 'sailed', label: 'Sailed', meaning: 'You have a copy' },
 ]
 export const EBOOK_STATUS: Record<EbookStatus, string> = {
