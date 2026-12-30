@@ -2,20 +2,20 @@ import type { KeyboardEvent } from 'react'
 import { External, Flag, NoLatin, Written } from '../fields'
 import {
   AVAILABILITY, type Award, type AwardFilters, type Book, EBOOK_STATUS, type Filters, RESULTS, type ViewMode, availability, awardGroups, bookGroups,
-  booksOf, otherNames, selectAwards, selectBooks, shownAuthor, shownTitle, textLang,
+  booksOf, languageFlag, otherNames, selectAwards, selectBooks, shownAuthor, shownTitle, textLang,
 } from '../model'
 import { closeWindow, currentEntry, swap } from '../nav'
 import { readPref } from '../prefs'
 import { useStore } from '../store'
 import { Window, WindowControls } from '../window'
-import { Depth, linked } from './Awards'
+import { Statuses, linked } from './Awards'
 import { EbookLink, ViaLine } from './Books'
 
 const groupOf = (book: Book) => AVAILABILITY.find((a) => a.key === availability(book))!
 const added = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
 const Names = ({ names, language }: { names: string[]; language: string }) => (
-  <>{names.map((name, i) => <span key={name}>{i > 0 && ' · '}<span lang={textLang(name, language)}>{name}</span></span>)}</>
+  <>{names.map((name, i) => <span key={name}>{i > 0 && ', '}<span lang={textLang(name, language)}>{name}</span></span>)}</>
 )
 
 function Heading({ record, language, mode }: { record: Book | Award; language: string; mode: ViewMode }) {
@@ -24,7 +24,7 @@ function Heading({ record, language, mode }: { record: Book | Award; language: s
   return (
     <>
       <h1>{title.text ? <Written shown={title} language={language} /> : 'Untitled'}</h1>
-      {others.length > 0 && <p className="quiet"><Names names={others} language={language} /></p>}
+      {others.length > 0 && <p className="also"><span className="label">Also titled</span> <Names names={others} language={language} /></p>}
     </>
   )
 }
@@ -33,20 +33,25 @@ function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: V
   const author = shownAuthor(book, mode)
   const otherAuthors = otherNames(book.author, book.altAuthors, author.text)
   const group = groupOf(book)
+  const flagged = Boolean(languageFlag(book.language))
   return (
     <>
       <div className={`info-head tinted tone-${group.key}`}>
-        <p className="status">{group.label}</p>
         <NoLatin title={shownTitle(book, mode)} author={author} edit={`#/books/${book.id}/edit`} />
-        <Heading record={book} language={book.language} mode={mode} />
-        {(author.text || book.language) && (
-          <p className="byline">
-            {author.text && <Written shown={author} language={book.language} />}
-            {otherAuthors.length > 0 && <> (<Names names={otherAuthors} language={book.language} />)</>}
-            {author.text && book.language && ' '}
-            {book.language && <Flag code={book.language} />}
-          </p>
-        )}
+        {flagged && <Flag code={book.language} />}
+        <div>
+          {/* Sighted readers get the status from the colour of this block. */}
+          <p className="sr">Status: {group.label}</p>
+          <Heading record={book} language={book.language} mode={mode} />
+          {(author.text || (book.language && !flagged)) && (
+            <p className="byline">
+              {author.text && <Written shown={author} language={book.language} />}
+              {otherAuthors.length > 0 && <>{author.text && ', '}<Names names={otherAuthors} language={book.language} /></>}
+              {/* A language with no flag is named in words, after the author. */}
+              {book.language && !flagged && <> <Flag code={book.language} /></>}
+            </p>
+          )}
+        </div>
       </div>
       <dl className="facts">
         {book.ebooks.length > 0 && (
@@ -95,17 +100,22 @@ function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: V
 
 function AwardInfo({ award, books, mode }: { award: Award; books: Book[]; mode: ViewMode }) {
   const rows = linked(books, award.id)
+  const logged = booksOf(books, award.id)
+  const flagged = Boolean(languageFlag(award.language))
   return (
     <>
       <div className="info-head">
         <NoLatin title={shownTitle(award, mode)} edit={`#/awards/${award.id}/edit`} />
-        <Heading record={award} language={award.language} mode={mode} />
-        {(award.language || award.link) && (
-          <p className="byline">{award.language && <Flag code={award.language} />}{award.language && award.link && ' '}{award.link && <External href={award.link}>website</External>}</p>
-        )}
-        {award.description.trim() && <p className="prose">{award.description}</p>}
-        {rows.length > 0 ? <Depth books={booksOf(books, award.id)} /> : <p className="quiet">No books logged from this award yet.</p>}
+        {flagged && <Flag code={award.language} />}
+        <div>
+          <Heading record={award} language={award.language} mode={mode} />
+          {award.language && !flagged && <p><Flag code={award.language} /></p>}
+          {award.link && <p><External href={award.link}>website</External></p>}
+          {award.description.trim() && <p className="prose">{award.description}</p>}
+        </div>
+        <p className="total">{logged.length}<span className="sr"> {logged.length === 1 ? 'book' : 'books'}</span></p>
       </div>
+      {logged.length > 0 ? <Statuses books={logged} /> : <p className="statuses quiet">No books logged from this award yet.</p>}
       {rows.length > 0 && (
         <ul className="logged" aria-label="Books">
           {rows.map(({ book, via }) => {

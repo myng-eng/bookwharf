@@ -19,15 +19,11 @@ const byAvailability = (books: Book[]) =>
   AVAILABILITY.map((a) => ({ ...a, n: books.filter((b) => availability(b) === a.key).length })).filter((a) => a.n)
 
 /** How far the books of one award have got, in the same colours and order as the Books page. */
-export function Depth({ books }: { books: Book[] }) {
-  const parts = byAvailability(books)
-  return (
-    <div className="depth">
-      <div className="depth-bar" aria-hidden="true">{parts.map((p) => <i key={p.key} className={`tone-${p.key}`} style={{ flexGrow: p.n }} />)}</div>
-      <p><strong>{counted(books.length, 'book')}</strong>: {parts.map((p) => `${p.n} ${p.label.toLowerCase()}`).join(', ')}</p>
-    </div>
-  )
-}
+export const Statuses = ({ books }: { books: Book[] }) => (
+  <ul className="statuses" aria-label="Books by status">
+    {byAvailability(books).map((p) => <li key={p.key} className={`badge tone-${p.key}`}>{p.n} {p.label.toLowerCase()}</li>)}
+  </ul>
+)
 
 function AwardCard({ award, books, mode }: { award: Award; books: Book[]; mode: ViewMode }) {
   return (
@@ -41,11 +37,7 @@ function AwardCard({ award, books, mode }: { award: Award; books: Book[]; mode: 
         <span className="total">{books.length}<span className="sr"> {books.length === 1 ? 'book' : 'books'}</span></span>
       </h3>
       <NoLatin title={shownTitle(award, mode)} edit={`#/awards/${award.id}/edit`} />
-      {books.length > 0 && (
-        <ul className="statuses" aria-label="Books by status">
-          {byAvailability(books).map((p) => <li key={p.key} className={`badge tone-${p.key}`}>{p.n} {p.label.toLowerCase()}</li>)}
-        </ul>
-      )}
+      {books.length > 0 && <Statuses books={books} />}
     </li>
   )
 }
