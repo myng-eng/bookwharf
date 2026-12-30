@@ -213,6 +213,11 @@ describe('adding from Amazon', () => {
     expect(readFound('nonsense')).toBeNull()
     expect(readFound(encodeURIComponent('{"title":1}'))).toBeNull()
   })
+  it('fills an author and language the book was missing', () => {
+    const bulk = { ...newBook(), title: 'スワン' }
+    expect(addTo(bulk, toBook(page({})))).toMatchObject({ author: '呉 勝浩', language: 'ja' })
+    expect(addTo({ ...bulk, author: 'kept', language: 'en' }, toBook(page({})))).toMatchObject({ author: 'kept', language: 'en' })
+  })
   it('adds the ebook to a book once, without overwriting', () => {
     const target = { ...newBook(), title: 'スワン', description: 'mine', noEbook: true }
     const once = addTo(target, toBook(page({})))

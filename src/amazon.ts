@@ -94,6 +94,8 @@ export function addTo(target: Book, from: Book): Book {
   const ebooks = [...target.ebooks, ...from.ebooks.filter((e) => !links.has(e.link))]
   return {
     ...target, ebooks, noEbook: ebooks.length ? false : target.noEbook, vias: [...target.vias, ...from.vias],
+    ...(!target.author && from.author && { author: from.author }),
+    ...(!target.language && from.language && { language: from.language }),
     ...(!target.description && from.description && { description: from.description }),
     ...(!target.cover && from.cover && { cover: from.cover }),
   }
