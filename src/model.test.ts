@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   type Ebook, NO_AWARD_FILTERS, NO_FILTERS, availability, awardGroups, bookGroups, otherNames, bulkBooks, fold, isLatin, newAward, newBook, newEbook, newVia, repeatedTitles, safeUrl, selectAwards, selectBooks,
   shownTitle, textLang, tidyNames,
-  LANGUAGES, languageFlag, sameTitle } from './model'
+  LANGUAGES, languageFlag, sameTitle, coverUrl,
+} from './model'
 
 const ebooks = (...statuses: Ebook['status'][]) => statuses.map((status) => ({ ...newEbook(newBook()), status }))
 
@@ -170,4 +171,25 @@ it('finds other books sharing a title or alt title', () => {
   expect(sameTitle({ ...newBook(), title: 'Snow' }, [have])).toEqual([])
   expect(sameTitle(newBook(), [newBook()])).toEqual([])
   expect(sameTitle(have, [have])).toEqual([])
+})
+
+describe('covers', () => {
+  const withLink = (link: string, cover?: string) => ({ ...newBook(), cover, ebooks: [{ ...newEbook(newBook()), link }] })
+  const image = (code: string) => `https://images-na.ssl-images-amazon.com/images/P/${code}.01._SCLZZZZZZZ_.jpg`
+
+  it('reads the product code from Amazon ebook links', () => {
+    expect(coverUrl(withLink('https://www.amazon.co.jp/dp/B0B5WS5XRW?ref=x'))).toBe(image('B0B5WS5XRW'))
+    expect(coverUrl(withLink('https://www.amazon.co.jp/o/ASIN/4065338557/name-22'))).toBe(image('4065338557'))
+    expect(coverUrl(withLink('https://www.amazon.com/Some-Title/dp/b000fc0pda/'))).toBe(image('B000FC0PDA'))
+  })
+  it('gives nothing for short links and other sites', () => {
+    expect(coverUrl(withLink('https://amzn.asia/d/03afh8Ox'))).toBeUndefined()
+    expect(coverUrl(withLink('https://example.com/dp/B0B5WS5XRW'))).toBeUndefined()
+  })
+  it('prefers the cover link, unless it holds no image', () => {
+    const image1 = 'https://m.media-amazon.com/images/I/81VBwJ7BJeL._SY342_.jpg'
+    expect(coverUrl(withLink('https://www.amazon.co.jp/dp/B0B5WS5XRW', image1))).toBe(image1)
+    expect(coverUrl(withLink('https://www.amazon.co.jp/dp/B0B5WS5XRW', 'https://a.co/d/abc'))).toBe(image('B0B5WS5XRW'))
+    expect(coverUrl(withLink('https://www.amazon.co.jp/dp/B0B5WS5XRW', 'https://www.amazon.co.jp/'))).toBe(image('B0B5WS5XRW'))
+  })
 })

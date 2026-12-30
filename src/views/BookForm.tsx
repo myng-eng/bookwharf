@@ -1,10 +1,10 @@
 import { type KeyboardEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Area, Choice, Language, Link, NameFields, Select, Text } from '../fields'
+import { Area, Choice, Cover, Language, Link, NameFields, Select, Text } from '../fields'
 import { FormHead, SAVE_STATE, Section, useConfirm } from '../layout'
 import {
   AVAILABILITY, type Award, type AwardResult, type Book, EBOOK_STATUS, type Ebook, RESULTS, VIA_TYPES, type Via, availability,
-  languageName, newAward, newBook, newEbook, newVia, sameTitle, shownAuthor, textLang, tidyNames,
+  coverUrl, isShortLink, languageName, newAward, newBook, newEbook, newVia, sameTitle, shownAuthor, textLang, tidyNames,
 } from '../model'
 import { parseDraft } from '../data'
 import { back, closeWindow } from '../nav'
@@ -130,6 +130,7 @@ export function BookForm({ id }: { id: string }) {
   const ebooksHeading = useRef<HTMLHeadingElement>(null)
   const ebookChoice = useRef<HTMLDivElement>(null)
   const [notesOpen, setNotesOpen] = useState(false)
+  const [coverOpen, setCoverOpen] = useState(false)
   const [ask, dialog] = useConfirm()
   const book = stored ?? (isNew ? draft : undefined)
   const title = isNew ? 'Add book' : 'Edit book'
@@ -171,6 +172,9 @@ export function BookForm({ id }: { id: string }) {
     set({ noEbook: answer === 'no', ebooks: [] })
   }
 
+  const cover = coverUrl(book)
+  const shortHint = (link: string) =>
+    (!cover && isShortLink(link) ? 'No cover from short links. Open it and paste the full address.' : undefined)
   const twins = isNew ? sameTitle(book, data.books.records) : []
   const names = ['title', 'author'] as const
   const commit = () => {
@@ -237,6 +241,24 @@ export function BookForm({ id }: { id: string }) {
           )} />
           {stored && !book.title.trim() && <p className="problem" role="alert">This book has no title. It is listed as Untitled.</p>}
           <div className="pair"><Language value={book.language} onChange={(language) => set({ language })} /></div>
+          {coverOpen || book.cover
+            ? (
+              <div className="cover-field">
+                <Cover src={cover} />
+                <Link label="Cover link" placeholder={cover && !book.cover ? 'From the Amazon link' : 'Image or Amazon page'}
+                  value={book.cover ?? ''} hint={shortHint(book.cover ?? '')}
+                  onChange={(v) => { setCoverOpen(true); set({ cover: v || undefined }) }} />
+              </div>
+            )
+            : (
+              <button type="button" className="button" onClick={(e) => {
+                const section = e.currentTarget.closest('section')!
+                flushSync(() => setCoverOpen(true))
+                section.querySelector<HTMLInputElement>('.cover-field input')?.focus()
+              }}>
+                <span aria-hidden="true">+&nbsp;</span><span className="sr">Add </span>Cover
+              </button>
+            )}
         </Section>
 
         <Section name="Ebooks" tone={group.key} headingRef={ebooksHeading}>
@@ -265,7 +287,7 @@ export function BookForm({ id }: { id: string }) {
               <Choice legend="Status" value={e.status} options={EBOOK_STATUS} onChange={(s) => setEbook(e.id, { status: s })} />
               <div className="pair">
                 <Language value={e.language} onChange={(language) => setEbook(e.id, { language })} />
-                <Link value={e.link} onChange={(link) => setEbook(e.id, { link })} />
+                <Link value={e.link} hint={shortHint(e.link)} onChange={(link) => setEbook(e.id, { link })} />
               </div>
               <details>
                 <summary>Title and author of this ebook{e.title && <>: <span lang={textLang(e.title, e.language)}>{e.title}</span></>}</summary>

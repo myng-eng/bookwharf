@@ -1,8 +1,8 @@
 import type { KeyboardEvent } from 'react'
-import { External, Flag, NoLatin, Written, EBOOK_TONE, StatusTag } from '../fields'
+import { Cover, External, Flag, NoLatin, Written, EBOOK_TONE, StatusTag } from '../fields'
 import {
   AVAILABILITY, type Award, type AwardFilters, type Book, EBOOK_STATUS, type Filters, RESULTS, type ViewMode, availability, awardGroups, bookGroups,
-  booksOf, languageFlag, otherNames, selectAwards, selectBooks, shownAuthor, shownTitle, textLang,
+  booksOf, coverUrl, languageFlag, otherNames, selectAwards, selectBooks, shownAuthor, shownTitle, textLang,
 } from '../model'
 import { closeWindow, currentEntry, swap } from '../nav'
 import { readPref } from '../prefs'
@@ -38,7 +38,9 @@ function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: V
     <>
       <div className={`info-head tinted tone-${group.key}`}>
         <NoLatin title={shownTitle(book, mode)} author={author} edit={`#/books/${book.id}/edit`} />
-        {flagged && <Flag code={book.language} />}
+        <Cover src={coverUrl(book)} fallback={flagged && <Flag code={book.language} />}>
+          {flagged && <Flag code={book.language} />}
+        </Cover>
         <div>
           {/* Sighted readers get the status from the colour of this block. */}
           <p className="sr">Status: {group.label}</p>

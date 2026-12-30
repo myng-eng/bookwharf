@@ -32,6 +32,8 @@ export interface Stamped {
 }
 
 export interface Book extends Named, Stamped {
+  /** An image or Amazon page to take the cover from, when the ebook links do not give the right one. */
+  cover?: string
   noEbook: boolean
   vias: Via[]
   ebooks: Ebook[]
@@ -134,6 +136,37 @@ export const fold = (text: string) =>
   text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd')
 
 export const safeUrl = (url: string) => (/^https?:\/\//i.test(url.trim()) ? url.trim() : undefined)
+
+const hostAndPath = (link: string) => {
+  try {
+    const { hostname, pathname } = new URL(link.trim())
+    return { hostname, pathname }
+  } catch {
+    return undefined
+  }
+}
+
+/** Share links such as amzn.asia/d/... carry no product code, and Amazon lets no page follow them. */
+export const isShortLink = (link: string) => /^(amzn\.[a-z]+|a\.co)$/.test(hostAndPath(link)?.hostname ?? '')
+
+const isAmazon = (link: string) => /(^|\.)amazon(\.[a-z]{2,3}){1,2}$/.test(hostAndPath(link)?.hostname ?? '')
+
+/** The cover image for an Amazon product page, from the product code in its address. */
+function amazonCover(link: string) {
+  const url = hostAndPath(link)
+  if (!url || !isAmazon(link)) return undefined
+  const code = url.pathname.match(/\/(?:dp|gp\/product|gp\/aw\/d|o\/ASIN|exec\/obidos\/ASIN)\/([A-Z0-9]{10})(?=\/|$)/i)?.[1]
+  return code && `https://images-na.ssl-images-amazon.com/images/P/${code.toUpperCase()}.01._SCLZZZZZZZ_.jpg`
+}
+
+/** The book's own cover link first, then the first ebook link that names a product. */
+export function coverUrl(book: Book) {
+  const own = safeUrl(book.cover ?? '')
+  // Any other link is taken to be the image itself. An Amazon page without a code is not one.
+  const image = own && !isShortLink(own) ? amazonCover(own) ?? (isAmazon(own) ? undefined : own) : undefined
+  if (image) return image
+  return book.ebooks.map((e) => amazonCover(e.link)).find(Boolean)
+}
 
 export const newId = () => crypto.randomUUID()
 

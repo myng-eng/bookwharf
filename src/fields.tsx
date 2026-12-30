@@ -17,15 +17,31 @@ export function Text({ label, value, onChange, hint, options, ...rest }: {
     </div>
   )
 }
-export function Link({ value, onChange, label = 'Link' }: { value: string; onChange: (v: string) => void; label?: string }) {
+export function Link({ value, onChange, label = 'Link', hint, placeholder = 'https://' }: {
+  value: string; onChange: (v: string) => void; label?: string; hint?: string; placeholder?: string
+}) {
   const bad = value !== '' && !safeUrl(value)
   return (
     <Text
-      label={label} type="url" inputMode="url" placeholder="https://" value={value} onChange={onChange}
-      aria-invalid={bad || undefined} hint={bad ? 'Start the link with https:// so it can be opened.' : undefined}
+      label={label} type="url" inputMode="url" placeholder={placeholder} value={value} onChange={onChange}
+      aria-invalid={bad || undefined} hint={bad ? 'Start the link with https:// so it can be opened.' : hint}
     />
   )
 }
+/** A cover image with `children` laid over it, or `fallback` when there is no image to show. */
+export function Cover({ src, children, fallback = null }: { src: string | undefined; children?: ReactNode; fallback?: ReactNode }) {
+  const [missing, setMissing] = useState('')
+  if (!src || missing === src) return fallback
+  return (
+    <span className="cover">
+      {/* Amazon answers an unknown product with a 1px image, not an error. */}
+      <img key={src} src={src} alt="" onError={() => setMissing(src)}
+        onLoad={(e) => { if (e.currentTarget.naturalWidth < 2) setMissing(src) }} />
+      {children}
+    </span>
+  )
+}
+
 export function Area({ label, value, onChange, rows = 3 }: { label: string; value: string; onChange: (v: string) => void; rows?: number }) {
   const id = useId()
   return (
