@@ -173,8 +173,7 @@ export function AwardForm({ id }: { id: string }) {
           {!isNew && !!award.title.trim() && SAVE_STATE[status.state]}
         </FormHead>
         <Section name="Award" note="Add alt titles for translations or romanizations. The Latin view shows the first Latin one.">
-          <NameFields record={award} fields={['title']} onChange={set} first={isNew && !award.title}
-            titleHint={award.title.trim() ? undefined : 'Enter a title to save this award.'} />
+          <NameFields record={award} fields={['title']} onChange={set} first={isNew && !award.title} />
           <div className="pair">
             <Language value={award.language} onChange={(language) => set({ language })} />
             <Link label="Website" value={award.link} onChange={(link) => set({ link })} />

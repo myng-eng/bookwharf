@@ -220,8 +220,7 @@ export function BookForm({ id }: { id: string }) {
           onChange={(vias) => set({ vias })} focusFirst={isNew} />
 
         <Section name="Book">
-          <NameFields record={book} fields={[...names]} onChange={set}
-            titleHint={book.title.trim() ? undefined : 'Enter a title to save this book.'} titleNote={isNew && (
+          <NameFields record={book} fields={[...names]} onChange={set} titleNote={isNew && (
             <div className="twins" role="status">
               {twins.length > 0 && (
                 <>
