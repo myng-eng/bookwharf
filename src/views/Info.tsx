@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react'
-import { External, Flag, NoLatin, Written } from '../fields'
+import { External, Flag, NoLatin, Written, EBOOK_TONE, StatusTag } from '../fields'
 import {
   AVAILABILITY, type Award, type AwardFilters, type Book, EBOOK_STATUS, type Filters, RESULTS, type ViewMode, availability, awardGroups, bookGroups,
   booksOf, languageFlag, otherNames, selectAwards, selectBooks, shownAuthor, shownTitle, textLang,
@@ -67,7 +67,7 @@ function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: V
                         <EbookLink ebook={e} />
                         {own.length > 0 && <span className="quiet own"><Names names={own} language={e.language} /></span>}
                       </span>
-                      <span className={`st st-${e.status}`}>{EBOOK_STATUS[e.status]}</span>
+                      <StatusTag tone={EBOOK_TONE[e.status]}>{EBOOK_STATUS[e.status]}</StatusTag>
                     </li>
                   )
                 })}
@@ -125,7 +125,7 @@ function AwardInfo({ award, books, mode }: { award: Award; books: Book[]; mode: 
                 <strong className="year">{via.year}</strong>
                 <a href={`#/books/${book.id}`}><Written shown={shownTitle(book, mode)} language={book.language} /></a>
                 <span className="quiet">{[via.subPrize, via.result && RESULTS[via.result]].filter(Boolean).join(', ')}</span>
-                <span className={`badge tone-${group.key}`}>{group.label}</span>
+                <StatusTag tone={group.key}>{group.label}</StatusTag>
               </li>
             )
           })}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Area, Flag, NoLatin, Language, Lines, Link, NameFields, Select, Written, counted } from '../fields'
+import { Area, Flag, NoLatin, Language, Lines, Link, NameFields, Select, Written, counted, StatusTag } from '../fields'
 import { type Chip, FormHead, SAVE_STATE, Section, Toolbar, useConfirm, useFetching } from '../layout'
 import {
   AVAILABILITY, type Award, type AwardFilters, type Book, NO_AWARD_FILTERS, type ViewMode, availability, awardGroups, booksOf, languageName,
@@ -21,7 +21,7 @@ const byAvailability = (books: Book[]) =>
 /** How far the books of one award have got, in the same colours and order as the Books page. */
 export const Statuses = ({ books }: { books: Book[] }) => (
   <ul className="statuses" aria-label="Books by status">
-    {byAvailability(books).map((p) => <li key={p.key} className={`badge tone-${p.key}`}>{p.n} {p.label.toLowerCase()}</li>)}
+    {byAvailability(books).map((p) => <StatusTag key={p.key} as="li" tone={p.key}>{p.n} {p.label.toLowerCase()}</StatusTag>)}
   </ul>
 )
 

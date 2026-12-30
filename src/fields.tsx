@@ -1,5 +1,5 @@
 import { useRef, type InputHTMLAttributes, type ReactNode, useId, useState } from 'react'
-import { LANGUAGES, type Shown, type Titled, languageFlag, languageName, safeUrl, textLang } from './model'
+import { type Availability, type EbookStatus, LANGUAGES, type Shown, type Titled, languageFlag, languageName, safeUrl, textLang } from './model'
 
 export function Text({ label, value, onChange, hint, options, ...rest }: {
   label: string; value: string; onChange: (v: string) => void; hint?: string; options?: string[]
@@ -193,3 +193,11 @@ export function External({ href, children }: { href: string; children: ReactNode
   const url = safeUrl(href)
   return url ? <a href={url} target="_blank" rel="noreferrer">{children}<span className="sr"> (opens in a new tab)</span></a> : <>{children}</>
 }
+
+/** The colour each ebook status takes, matching the Books page. */
+export const EBOOK_TONE: Record<EbookStatus, Availability> = { sailed: 'sailed', published: 'inharbor', unavailable: 'landlocked' }
+
+/** A status in a tinted box. Every such box in the app is this one. */
+export const StatusTag = ({ tone, as: Tag = 'span', children }: { tone: Availability; as?: 'span' | 'li'; children: ReactNode }) => (
+  <Tag className={`badge tone-${tone}`}>{children}</Tag>
+)
