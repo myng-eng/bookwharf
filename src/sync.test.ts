@@ -170,5 +170,16 @@ describe('Store', () => {
     await expect(device(repo, storage)).rejects.toThrow('public')
     expect(new Store(storage).getSnapshot().connection).toBeNull()
   })
-  it('starts empty', () => expect(new Store(memory()).getSnapshot().data).toEqual(emptyData()))
+  it('marks a refused token until a new one is linked', async () => {
+    const repo = new FakeRepo(), storage = memory()
+    const s = await device(repo, storage)
+    const list = repo.list
+    repo.list = async () => { throw new GitHubError('no', 'access') }
+    await s.sync()
+    expect(s.getSnapshot().status).toMatchObject({ state: 'error', refused: true })
+    repo.list = list
+    await s.link({ repo: 'a/b', token: 'new' })
+    expect(s.getSnapshot().status).toEqual({ state: 'saved', message: '', pulled: true })
+  })
+  it('starts empty',() => expect(new Store(memory()).getSnapshot().data).toEqual(emptyData()))
 })

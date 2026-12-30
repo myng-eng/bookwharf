@@ -11,6 +11,8 @@ export interface Status {
   message: string
   /** False until this device has read the repo once since the page opened. */
   pulled: boolean
+  /** Set when GitHub refuses the token, until a sync succeeds or a new token is linked. */
+  refused?: boolean
 }
 export interface Snapshot {
   data: Data
@@ -72,7 +74,7 @@ export class Store {
     this.listeners.forEach((fn) => fn())
   }
   private setStatus(state: Status['state'], message = '') {
-    this.set({ status: { state, message, pulled: this.snap.status.pulled } })
+    this.set({ status: { ...this.snap.status, state, message } })
   }
 
   /** Merges with what another tab may have stored, so tabs never overwrite each other. */
@@ -188,8 +190,9 @@ export class Store {
       if (!clean) this.again = true
     } catch (e) {
       if (!current()) return
-      const offline = e instanceof GitHubError && e.kind === 'offline'
-      this.setStatus(offline ? 'offline' : 'error', (e as Error).message)
+      const kind = e instanceof GitHubError ? e.kind : 'other'
+      if (kind === 'access') this.set({ status: { ...this.snap.status, refused: true } })
+      this.setStatus(kind === 'offline' ? 'offline' : 'error', (e as Error).message)
     }
   }
 

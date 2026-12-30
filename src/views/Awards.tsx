@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { Area, External, Language, Lines, Link, TitleFields, Written } from '../fields'
+import { Area, External, Language, Lines, Link, TitleFields, Written, counted } from '../fields'
 import { type Award, type Book, RESULTS, type ViewMode, languageName, newAward, shownTitle } from '../model'
 import { store, useStore } from '../store'
 
 const linked = (books: Book[], id: string) =>
   books.flatMap((book) => book.vias.flatMap((via) => (via.type === 'award' && via.awardId === id ? [{ book, via }] : [])))
     .sort((a, b) => b.via.year.localeCompare(a.via.year))
-const plural = (n: number) => `${n} ${n === 1 ? 'book' : 'books'}`
 
 export function Awards({ mode }: { mode: ViewMode }) {
   const { data } = useStore()
@@ -25,7 +24,7 @@ export function Awards({ mode }: { mode: ViewMode }) {
               {a.title ? <Written shown={shownTitle(a, mode)} language={a.language} what="title" /> : 'Untitled award'}
             </a></h2>
             <p className="quiet">
-              {[a.language && languageName(a.language), plural(new Set(linked(data.books.records, a.id).map((l) => l.book.id)).size)].filter(Boolean).join(', ')}
+              {[a.language && languageName(a.language), counted(new Set(linked(data.books.records, a.id).map((l) => l.book.id)).size, 'book')].filter(Boolean).join(', ')}
               {a.link && <>, <External href={a.link}>reference</External></>}
             </p>
             {a.description && <p>{a.description}</p>}

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Area, AuthorFields, Check, Choice, Language, Link, Select, Text, TitleFields } from '../fields'
 import {
   AVAILABILITY, type Award, type AwardResult, type Book, EBOOK_STATUS, type Ebook, RESULTS, VIA_TYPES, type Via, availability,
@@ -15,8 +16,15 @@ function QuickAward({ onDone, onCancel }: { onDone: (id: string) => void; onCanc
     store.put('awards', award)
     onDone(award.id)
   }
+  // Enter adds the award. Left alone, it would submit the book form around it and drop the award.
+  // While a Japanese or Chinese keyboard is composing, Enter only confirms the characters.
+  const onEnter = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing || !(e.target instanceof HTMLInputElement)) return
+    e.preventDefault()
+    if (title.trim()) add()
+  }
   return (
-    <div className="quick">
+    <div className="quick" onKeyDown={onEnter}>
       <div className="row">
         <Text label="New award title" value={title} onChange={setTitle} autoFocus />
         <Language value={language} onChange={setLanguage} />
@@ -32,6 +40,7 @@ function QuickAward({ onDone, onCancel }: { onDone: (id: string) => void; onCanc
 
 function ViaFields({ via, awards, onChange }: { via: Via; awards: Award[]; onChange: (v: Via) => void }) {
   const [adding, setAdding] = useState(false)
+  const picker = useRef<HTMLDivElement>(null)
   if (via.type === 'social') {
     return (
       <div className="row">
@@ -44,13 +53,20 @@ function ViaFields({ via, awards, onChange }: { via: Via; awards: Award[]; onCha
   const award = awards.find((a) => a.id === via.awardId)
   const names = [...awards].sort((a, b) => a.title.localeCompare(b.title))
     .map((a) => [a.id, a.title + (a.altTitle ? ` (${a.altTitle})` : '')])
+  const close = (focus: 'select' | 'button', awardId?: string) => {
+    flushSync(() => {
+      setAdding(false)
+      if (awardId) onChange({ ...via, awardId })
+    })
+    picker.current?.querySelector<HTMLElement>(focus)?.focus()
+  }
   return (
     <>
       {adding
-        ? <QuickAward onCancel={() => setAdding(false)} onDone={(awardId) => { setAdding(false); onChange({ ...via, awardId }) }} />
+        ? <QuickAward onCancel={() => close('button')} onDone={(awardId) => close('select', awardId)} />
         : (
-          <div className="with-button">
-            <Select label="Award" empty="Choose an award" value={award ? via.awardId : ''} options={Object.fromEntries(names)}
+          <div className="with-button" ref={picker}>
+            <Select label="Award name" empty="Choose an award" value={award ? via.awardId : ''} options={Object.fromEntries(names)}
               onChange={(awardId) => onChange({ ...via, awardId })} />
             <button type="button" className="button" onClick={() => setAdding(true)}>New award</button>
           </div>
@@ -71,6 +87,9 @@ export function BookForm({ id }: { id: string }) {
   const [draft, setDraft] = useState<Book>(() => (isNew && readPref<Book | null>('draft', null)) || newBook())
   const stored = data.books.records.find((b) => b.id === (isNew ? draft.id : id))
   const [deleted, setDeleted] = useState(false)
+  // Where keyboard focus goes when the entry that held it is removed.
+  const viaHeading = useRef<HTMLHeadingElement>(null)
+  const ebooksHeading = useRef<HTMLHeadingElement>(null)
   const book = stored ?? (isNew ? draft : undefined)
   const title = isNew ? 'Add book' : 'Edit book'
   useEffect(() => { if (stored && isNew) writePref('draft', null) }, [stored, isNew])
@@ -105,12 +124,15 @@ export function BookForm({ id }: { id: string }) {
       <p className="hint">{stored ? 'Changes are kept as you type.' : 'The book joins your catalog once it has a title.'}</p>
 
       <section className="part">
-        <h2>Via</h2>
+        <h2 ref={viaHeading} tabIndex={-1}>Via</h2>
         {book.vias.map((v) => (
           <fieldset className="entry" key={v.id}>
             <legend>{VIA_TYPES[v.type]}</legend>
             <ViaFields via={v} awards={data.awards.records} onChange={setVia} />
-            <button type="button" className="button" onClick={() => set({ vias: book.vias.filter((x) => x.id !== v.id) })}>
+            <button type="button" className="button" onClick={() => {
+              set({ vias: book.vias.filter((x) => x.id !== v.id) })
+              viaHeading.current?.focus()
+            }}>
               Remove<span className="sr"> {VIA_TYPES[v.type]} via</span>
             </button>
           </fieldset>
@@ -132,7 +154,7 @@ export function BookForm({ id }: { id: string }) {
       </section>
 
       <section className="part">
-        <h2>Ebooks</h2>
+        <h2 ref={ebooksHeading} tabIndex={-1}>Ebooks</h2>
         <p>Availability: <strong>{group.label}</strong>. {group.meaning}.</p>
         {book.ebooks.map((e, i) => (
           <fieldset className="entry" key={e.id}>
@@ -147,7 +169,10 @@ export function BookForm({ id }: { id: string }) {
               <TitleFields record={e} onChange={(p) => setEbook(e.id, p)} />
               <AuthorFields record={e} onChange={(p) => setEbook(e.id, p)} />
             </details>
-            <button type="button" className="button" onClick={() => set({ ebooks: book.ebooks.filter((x) => x.id !== e.id) })}>
+            <button type="button" className="button" onClick={() => {
+              set({ ebooks: book.ebooks.filter((x) => x.id !== e.id) })
+              ebooksHeading.current?.focus()
+            }}>
               Remove<span className="sr"> ebook {i + 1}</span>
             </button>
           </fieldset>

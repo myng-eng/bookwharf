@@ -92,7 +92,7 @@ export const isLatin = (text: string) => !/(?!\p{Script=Latin})\p{L}/u.test(text
 
 /** Keeps the flag in step with the text until it has been changed by hand. */
 export const nextLatinFlag = (before: string, flag: boolean, after: string) =>
-  flag === isLatin(before) ? isLatin(after) : flag
+  !before || flag === isLatin(before) ? isLatin(after) : flag
 
 export interface Shown {
   text: string

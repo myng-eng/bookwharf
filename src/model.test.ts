@@ -29,6 +29,7 @@ describe('Latin text', () => {
   it('follows the text until changed by hand', () => {
     expect(nextLatinFlag('', true, '雪')).toBe(false)
     expect(nextLatinFlag('雪', true, '雪国')).toBe(true)
+    expect(nextLatinFlag('', false, 'Snow')).toBe(true)
   })
 
   it('chooses what to show', () => {

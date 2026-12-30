@@ -1,5 +1,5 @@
 export class GitHubError extends Error {
-  constructor(message: string, readonly kind: 'offline' | 'conflict' | 'other' = 'other') {
+  constructor(message: string, readonly kind: 'offline' | 'conflict' | 'access' | 'other' = 'other') {
     super(message)
   }
 }
@@ -40,13 +40,12 @@ export function github(repo: string, token: string): Remote {
     }
     if (res.ok || allow.includes(res.status)) return res
     const detail = await res.json().then((b) => String(b.message ?? ''), () => '')
-    if (res.status === 401) throw new GitHubError('GitHub rejected the token. It may have expired. Paste a new one in Settings.')
+    if (res.status === 401) throw new GitHubError('GitHub rejected the token. It may have expired. Paste a new one in Settings.', 'access')
     if (res.status === 409 || (res.status === 422 && /sha/i.test(detail))) throw new GitHubError('The file changed on GitHub.', 'conflict')
-    if (res.status === 404) throw new GitHubError(`Cannot open ${repo}. Check the name, and that the token covers this repo.`)
+    if (res.status === 404) throw new GitHubError(`Cannot open ${repo}. Check the name, and that the token covers this repo.`, 'access')
     if (res.status === 403) {
-      throw new GitHubError(/rate limit/i.test(detail)
-        ? 'GitHub is limiting requests. Saving will resume later.'
-        : `The token cannot write to ${repo}. It needs Contents set to Read and write.`)
+      if (/rate limit/i.test(detail)) throw new GitHubError('GitHub is limiting requests. Saving will resume later.')
+      throw new GitHubError(`The token cannot write to ${repo}. It needs Contents set to Read and write.`, 'access')
     }
     throw new GitHubError(`GitHub returned an error (${res.status}). ${detail}`.trim())
   }

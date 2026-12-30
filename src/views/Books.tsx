@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Choice, External, Select, Written } from '../fields'
+import { Choice, External, Select, Written, counted } from '../fields'
 import {
   AVAILABILITY, type Award, type Availability, type Book, EBOOK_STATUS, type Filters, NO_FILTERS, RESULTS, VIA_TYPES, type Via,
   type ViewMode, availability, languageName, selectBooks, shownAuthor, shownTitle,
@@ -101,8 +101,11 @@ export function Books({ mode, setMode, filters, setFilters }: {
         </div>
         {filtering && (
           <p className="result" role="status">
-            {shown.length} of {books.length} books{' '}
-            <button type="button" className="button" onClick={() => setFilters({ ...NO_FILTERS, sort: filters.sort })}>Clear search and filters</button>
+            {shown.length} of {counted(books.length, 'book')}{' '}
+            <button type="button" className="button" onClick={() => {
+              setFilters({ ...NO_FILTERS, sort: filters.sort })
+              document.getElementById(searchId)?.focus()
+            }}>Clear search and filters</button>
           </p>
         )}
         {!connection && books.length > 0 && (
@@ -114,7 +117,8 @@ export function Books({ mode, setMode, filters, setFilters }: {
         <div className="empty">
           {connection && !status.pulled && status.state === 'saving' ? <p role="status">Fetching your books from GitHub.</p>
             : connection && !status.pulled && status.state !== 'pending' ? (
-              <p>Your books could not be fetched. {status.message} <a href="#/settings">Open Settings</a> to try again.</p>
+              // An error's reason is already in the bar at the top of the page.
+              <p>Your books could not be fetched. {status.state === 'offline' && status.message} <a href="#/settings">Open Settings</a> to try again.</p>
             ) : (
               <>
                 <h2>No books logged yet</h2>

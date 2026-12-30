@@ -88,6 +88,7 @@ input:not([type='radio'], [type='checkbox']), select, textarea {
   background: var(--surface); border: 1px solid var(--edge); border-radius: 4px; scroll-margin-block: 5rem;
 }
 textarea { resize: vertical; }
+::placeholder { color: var(--quiet); opacity: 1; }
 input:hover, select:hover, textarea:hover { border-color: var(--ink); }
 [aria-invalid] { border-width: 2px !important; border-color: var(--note) !important; }
 .problem { font-weight: 700; }
@@ -151,7 +152,7 @@ input[type='radio'], input[type='checkbox'] { width: 1.25rem; height: 1.25rem; m
 .entry > .button { width: auto; }
 .entry { padding-bottom: 1.25rem; border-bottom: 1px dashed var(--edge); }
 .entry > legend { font: 600 1.25rem/1.4 var(--serif); margin-bottom: 0.4rem; }
-.row { display: grid; gap: 0.85rem 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); align-items: start; }
+.row { display: grid; gap: 0.85rem 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); align-items: start; } /* Two short fields fit side by side on a phone. */
 .with-button { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; align-items: end; }
 .latin { display: grid; }
 summary { min-height: 44px; padding: 0.6rem 0; }
@@ -162,6 +163,9 @@ summary:hover { text-decoration: underline; }
 .rows > li { padding: 0.85rem 0; border-top: 1px solid var(--edge); }
 .rows h2 { font-size: 1.3125rem; }
 .rows a { display: inline-block; padding-block: 0.3rem; }
+footer { padding: 0.25rem var(--gutter) max(0.25rem, env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--ink); font-size: 1rem; }
+footer p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.3rem; min-height: 44px; }
+footer a { display: inline-flex; align-items: center; min-height: 44px; }
 
 @media (min-width: 40rem) {
   .top nav { order: 0; width: auto; }

@@ -104,7 +104,7 @@ function LatinText<T extends Titled>({ record, field, label, onChange, language 
         label={label} value={value} lang={textLang(value, language)}
         onChange={(v) => onChange({ [field]: v, [`${field}Latin`]: nextLatinFlag(value, flag, v) } as unknown as Partial<T>)}
       />
-      <Check label={`${label} is in Latin script`} checked={flag} onChange={(v) => onChange({ [`${field}Latin`]: v } as unknown as Partial<T>)} />
+      {value && <Check label={`${label} is in Latin script`} checked={flag} onChange={(v) => onChange({ [`${field}Latin`]: v } as unknown as Partial<T>)} />}
     </div>
   )
 }
@@ -116,6 +116,8 @@ export function AuthorFields<T extends Named>({ record, onChange }: { record: T;
   const p = { record, onChange, language: record.language }
   return <><LatinText {...p} field="author" label="Author" /><LatinText {...p} field="altAuthor" label="Alt author" /></>
 }
+
+export const counted = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
 
 export const Written = ({ shown, language, what }: { shown: Shown; language: string; what: string }) => (
   <>

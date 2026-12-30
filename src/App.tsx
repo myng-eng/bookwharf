@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { External } from './fields'
 import { type Filters, NO_FILTERS, type ViewMode } from './model'
 import { usePref } from './prefs'
 import { useStore, watchPage } from './store'
@@ -12,6 +13,12 @@ const readRoute = () => {
   const [page = '', id = ''] = location.hash.replace(/^#\/?/, '').split('/')
   return ['books', 'awards', 'settings'].includes(page) ? { page, id } : { page: 'books', id: '' }
 }
+const pageName = ({ page, id }: { page: string; id: string }) => {
+  if (page === 'settings') return 'Settings'
+  const one = page === 'books' ? 'book' : 'award'
+  if (!id) return page === 'books' ? 'Books' : 'Awards'
+  return id === 'new' ? `Add ${one}` : `Edit ${one}`
+}
 const STATUS: Record<Status['state'], string> = {
   local: 'Not connected', pending: 'Saving soon', saving: 'Saving', saved: 'Saved', offline: 'Offline', error: 'Error',
 }
@@ -20,7 +27,7 @@ export function App() {
   const [route, setRoute] = useState(readRoute)
   const [mode, setMode] = usePref<ViewMode>('mode', 'original')
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
-  const { status } = useStore()
+  const { status, connection } = useStore()
   const listScroll = useRef(0)
   const main = useRef<HTMLElement>(null)
   const first = useRef(true)
@@ -37,6 +44,7 @@ export function App() {
     return () => removeEventListener('hashchange', onHash)
   }, [])
   useLayoutEffect(() => {
+    document.title = `${pageName(route)} | Bookwharf`
     if (first.current) {
       first.current = false
       return
@@ -71,6 +79,11 @@ export function App() {
         {route.page === 'awards' && route.id && <AwardForm key={route.id} id={route.id} mode={mode} />}
         {route.page === 'settings' && <Settings />}
       </main>
+      <footer>
+        {connection
+          ? <p>Catalog kept in <External href={`https://github.com/${connection.repo}`}>{connection.repo}</External></p>
+          : <p>Catalog kept in this browser only</p>}
+      </footer>
     </>
   )
 }

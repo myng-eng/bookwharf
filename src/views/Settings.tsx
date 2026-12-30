@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { fileName, serialize } from '../data'
-import { Choice, Text } from '../fields'
+import { Choice, Text, counted } from '../fields'
 import { type Theme, applyTheme, usePref } from '../prefs'
 import { store, useStore } from '../store'
 
@@ -21,6 +21,9 @@ export function Settings() {
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [replacing, setReplacing] = useState(false)
+  // Keyboard focus returns here when the control that held it goes away.
+  const heading = useRef<HTMLHeadingElement>(null)
   const [theme, setTheme] = usePref<Theme>('theme', 'system')
 
   const connect = async () => {
@@ -30,6 +33,8 @@ export function Settings() {
     try {
       await store.link({ repo: repo.trim(), token: token.trim() })
       setToken('')
+      setReplacing(false)
+      heading.current?.focus()
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -42,34 +47,40 @@ export function Settings() {
     saving: 'Talking to GitHub.',
     saved: 'Everything is saved to GitHub.',
     offline: 'Offline. Changes are kept in this browser and saved when you reconnect.',
-    error: status.message,
+    // The bar at the top of the page already gives the reason.
+    error: status.refused ? 'Paste a new token below to start saving again.' : 'The last sync failed. Your changes are kept in this browser.',
   }[status.state]
 
   return (
     <div className="page">
       <h1>Settings</h1>
       <section className="part">
-        <h2>GitHub</h2>
+        <h2 ref={heading} tabIndex={-1}>GitHub</h2>
         <p role="status">{message}</p>
-        {connection ? (
+        {connection && (
           <>
             <p>Saving to <strong>{connection.repo}</strong>, {fileName('books')} and {fileName('awards')}.</p>
             <div className="actions">
               <button type="button" className="button" disabled={status.state === 'saving'} onClick={() => void store.sync()}>Sync now</button>
+              {!status.refused && (
+                <button type="button" className="button" aria-expanded={replacing} onClick={() => setReplacing(!replacing)}>Replace token</button>
+              )}
               <button type="button" className="button" onClick={() => {
-                if (confirm('Remove the token from this device? Your books stay in this browser and on GitHub.')) store.unlink()
+                if (!confirm('Remove the token from this device? Your books stay in this browser and on GitHub.')) return
+                store.unlink()
+                heading.current?.focus()
               }}>Remove token</button>
             </div>
-            <p className="hint">If the token has expired, remove it and paste a new one.</p>
           </>
-        ) : (
+        )}
+        {(!connection || replacing || status.refused) && (
           <form onSubmit={(e) => { e.preventDefault(); void connect() }}>
             <Text label="Private data repo" value={repo} onChange={setRepo} autoCapitalize="none" spellCheck={false} />
-            <Text label="Fine-grained token" type="password" value={token} onChange={setToken}
+            <Text label={connection ? 'New fine-grained token' : 'Fine-grained token'} type="password" value={token} onChange={setToken}
               hint="Stored in this browser only. Limit it to the data repo, with Contents set to Read and write." />
             {error && <p className="problem" role="alert">{error}</p>}
             <div className="actions">
-              <button type="submit" className="button primary" disabled={busy || !token.trim()}>{busy ? 'Connecting' : 'Connect GitHub'}</button>
+              <button type="submit" className="button primary" disabled={busy || !token.trim()}>{busy ? 'Connecting' : connection ? 'Use this token' : 'Connect GitHub'}</button>
               <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">
                 Create a token on GitHub<span className="sr"> (opens in a new tab)</span>
               </a>
@@ -84,7 +95,7 @@ export function Settings() {
       </section>
       <section className="part">
         <h2>Backup</h2>
-        <p>{data.books.records.length} books and {data.awards.records.length} awards on this device.</p>
+        <p>{counted(data.books.records.length, 'book')} and {counted(data.awards.records.length, 'award')} on this device.</p>
         <button type="button" className="button" onClick={download}>Download JSON backup</button>
       </section>
     </div>
