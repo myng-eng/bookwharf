@@ -44,7 +44,12 @@ export function Window({ kind, label, onClose, onKeyDown, top, children }: {
       ref={ref} className={full ? 'window full' : 'window'} aria-label={label} tabIndex={-1} onKeyDown={onKeyDown}
       // The confirm box inside has its own cancel and close, which must not close the window.
       onCancel={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); onClose() } }}
-      onClose={(e) => { if (e.target === e.currentTarget && !e.currentTarget.open) onClose() }}
+      // A browser may close it past onCancel on a second Escape. It reopens, in case onClose stays to ask something.
+      onClose={(e) => {
+        if (e.target !== e.currentTarget || e.currentTarget.open) return
+        e.currentTarget.showModal()
+        onClose()
+      }}
       onPointerDown={(e) => { pressedOutside.current = e.target === e.currentTarget }}
       onClick={(e) => { if (pressedOutside.current && e.target === e.currentTarget) onClose() }}
     >

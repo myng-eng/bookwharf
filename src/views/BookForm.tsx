@@ -1,5 +1,5 @@
 import { Review } from './Review'
-import { type KeyboardEvent, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Area, Choice, Cover, Language, Link, NameFields, Select, Text } from '../fields'
 import { FormHead, SAVE_STATE, Section, useConfirm } from '../layout'
@@ -8,10 +8,29 @@ import {
   coverUrl, isShortLink, languageName, linkedCover, newAward, newBook, newEbook, newVia, sameTitle, shownAuthor, textLang, tidyNames,
 } from '../model'
 import { parseDraft } from '../data'
-import { back, closeWindow, swap } from '../nav'
+import { back, closeWindow, currentEntry, swap } from '../nav'
 import { readPref, writePref } from '../prefs'
 import { store, useStore } from '../store'
 import { Window } from '../window'
+
+const untouched = (book: Book) =>
+  JSON.stringify({ ...book, id: '', createdAt: '', updatedAt: '' }) === JSON.stringify({ ...newBook(), id: '', createdAt: '', updatedAt: '' })
+
+// Back leaves Add book like Cancel does. The browser cannot be stopped, so a filled form is returned to and then asked about.
+// Listening from here, not from the form, which may be gone by the time its own listener would run.
+let formDepth: number | null = null
+let askOnReturn = false
+addEventListener('hashchange', () => {
+  // Deeper is a link followed from the form, which keeps the entry for the way back.
+  if (formDepth === null || currentEntry().depth >= formDepth) return
+  const draft = parseDraft('books', readPref('draft', null))
+  if (!draft) return
+  if (untouched(draft)) writePref('draft', null)
+  else {
+    askOnReturn = true
+    history.go(formDepth - currentEntry().depth)
+  }
+})
 
 function QuickAward({ onDone, onCancel }: { onDone: (id: string) => void; onCancel: () => void }) {
   const [title, setTitle] = useState('')
@@ -137,6 +156,23 @@ export function BookForm({ id }: { id: string }) {
   const book = stored ?? (isNew ? draft : undefined)
   const title = isNew ? 'Add book' : 'Edit book'
 
+  const cancel = async () => {
+    if (!book) return
+    if (!untouched(book) && !(await ask('Discard what you entered for this book?', 'Discard'))) return
+    setDeleted(true)
+    writePref('draft', null)
+    closeWindow()
+  }
+  useEffect(() => {
+    if (!isNew) return
+    formDepth = currentEntry().depth
+    if (askOnReturn) {
+      askOnReturn = false
+      void cancel()
+    }
+    return () => { formDepth = null }
+  }, [])
+
   if (deleted) return null
   if (!book) {
     return (
@@ -208,16 +244,10 @@ export function BookForm({ id }: { id: string }) {
     if (isNew) closeWindow()
     else back(`books/${book.id}`)
   }
-  // Closing keeps everything: an edit is tidied like Done, and a new book stays a draft.
+  // Closing an edit is like Done, and closing a new book is like Cancel.
   const close = () => {
+    if (isNew) return void cancel()
     if (stored && book.title.trim()) commit()
-    closeWindow()
-  }
-  const cancel = async () => {
-    const untouched = JSON.stringify({ ...book, id: '', createdAt: '', updatedAt: '' }) === JSON.stringify({ ...newBook(), id: '', createdAt: '', updatedAt: '' })
-    if (!untouched && !(await ask('Discard what you entered for this book?', 'Discard'))) return
-    setDeleted(true)
-    writePref('draft', null)
     closeWindow()
   }
   const remove = async () => {
