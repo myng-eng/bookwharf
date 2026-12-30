@@ -38,7 +38,7 @@ body {
   font-variant-numeric: lining-nums;
 }
 #root { min-height: 100dvh; display: flex; flex-direction: column; }
-main { flex: 1; display: flex; flex-direction: column; }
+main { flex: 1; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); }
 main:focus { outline: none; } /* Focused by script on page change only; never a tab stop. */
 h1, h2, h3, p, ul, fieldset { margin: 0; padding: 0; }
 ul { list-style: none; }
@@ -56,7 +56,6 @@ button, a[href], summary, select, label[for], label:has(input[type='radio'], inp
 .quiet, .hint, .nolatin { color: var(--quiet); }
 .hint, .nolatin { font-size: 1rem; }
 .nolatin { font-family: var(--sans); font-weight: 400; }
-
 
 /* Header */
 .top { display: flex; flex-wrap: wrap; align-items: center; column-gap: clamp(1rem, 4vw, 2rem); padding: 0.25rem var(--gutter); background: var(--surface); border-bottom: 1px solid var(--ink); }
@@ -222,10 +221,6 @@ summary:active { color: var(--note); }
 dialog { width: min(28rem, calc(100vw - 2rem)); padding: 1.5rem; color: var(--ink); background: var(--surface); border: 1px solid var(--ink); border-radius: 4px; }
 dialog p { margin-bottom: 1.25rem; }
 dialog::backdrop { background: rgb(8 20 28 / 0.6); }
-
-footer { padding: 0 var(--gutter) env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--ink); font-size: 1rem; }
-footer p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.3rem; min-height: 44px; }
-footer a { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* The strip becomes a column once a card still fits beside it. */
 @media (min-width: 46rem) {

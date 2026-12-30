@@ -1,6 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { External } from './fields'
-import { SAVE_STATE } from './layout'
 import { type AwardFilters, type Filters, NO_AWARD_FILTERS, NO_FILTERS, type ViewMode } from './model'
 import { type Route, useRoute } from './nav'
 import { usePref } from './prefs'
@@ -21,7 +19,7 @@ export function App() {
   const [mode, setMode] = usePref<ViewMode>('mode', 'original')
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [awardFilters, setAwardFilters] = useState<AwardFilters>(NO_AWARD_FILTERS)
-  const { status, connection } = useStore()
+  const { status } = useStore()
   const listScroll = useRef<Record<string, number>>({})
   const main = useRef<HTMLElement>(null)
   const first = useRef(true)
@@ -66,9 +64,6 @@ export function App() {
         {route.page === 'awards' && route.id && <AwardForm key={route.id} id={route.id} mode={mode} />}
         {route.page === 'settings' && <Settings />}
       </main>
-      <footer>
-        <p>{SAVE_STATE[status.state]}{connection && <>, in <External href={`https://github.com/${connection.repo}`}>{connection.repo}</External></>}</p>
-      </footer>
     </>
   )
 }
