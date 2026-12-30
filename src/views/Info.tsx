@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react'
 import { External, Flag, Written } from '../fields'
 import {
-  type Award, type AwardFilters, type Book, EBOOK_STATUS, type Filters, RESULTS, type ViewMode, availability, awardGroups, bookGroups,
+  AVAILABILITY, type Award, type AwardFilters, type Book, EBOOK_STATUS, type Filters, RESULTS, type ViewMode, availability, awardGroups, bookGroups,
   booksOf, otherNames, selectAwards, selectBooks, shownAuthor, shownTitle, textLang,
 } from '../model'
 import { closeWindow, currentEntry, swap } from '../nav'
@@ -11,6 +11,7 @@ import { Window, WindowControls } from '../window'
 import { Depth, linked } from './Awards'
 import { EbookLink, ViaLine } from './Books'
 
+const groupOf = (book: Book) => AVAILABILITY.find((a) => a.key === availability(book))!
 const added = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
 const Names = ({ names, language }: { names: string[]; language: string }) => (
@@ -31,7 +32,7 @@ function Heading({ record, language, mode }: { record: Book | Award; language: s
 function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: ViewMode }) {
   const author = shownAuthor(book, mode)
   const otherAuthors = otherNames(book.author, book.altAuthors, author.text)
-  const group = bookGroups([book]).find((g) => g.key === availability(book))!
+  const group = groupOf(book)
   return (
     <>
       <div className={`info-head tinted tone-${group.key}`}>
@@ -106,7 +107,7 @@ function AwardInfo({ award, books, mode }: { award: Award; books: Book[]; mode: 
       {rows.length > 0 && (
         <ul className="logged" aria-label="Books">
           {rows.map(({ book, via }) => {
-            const group = bookGroups([book]).find((g) => g.key === availability(book))!
+            const group = groupOf(book)
             return (
               <li key={via.id}>
                 <strong className="year">{via.year}</strong>

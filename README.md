@@ -32,6 +32,8 @@ The data repo holds `books.json` and `awards.json`:
 
 ## Develop
 
+The look of the app is described in [design.md](design.md).
+
 ```bash
 npm install
 npm run dev
