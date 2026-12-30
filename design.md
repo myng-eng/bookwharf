@@ -520,7 +520,7 @@ One tinted row over each list on Books and Awards, instead of the large eyebrow 
 
 ### Award Card (Bookwharf)
 
-White throughout, so the availability colours stand out: a title row with the award's name and its book count at the right, then one row of labels ("1 in harbor", "1 sailed") and the language flag at the right. No description, website link or bar; those are on the info screen.
+White throughout, so the availability colours stand out: a title row with the language flag, the award's name and its book count at the right, then one row of labels ("1 in harbor", "1 sailed"). An award with no books is the title row alone. No description, website link or bar; those are on the info screen.
 
 ### Ribbon Cards
 

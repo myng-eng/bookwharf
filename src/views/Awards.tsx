@@ -36,17 +36,14 @@ function AwardCard({ award, books, mode }: { award: Award; books: Book[]; mode: 
         <a href={`#/awards/${award.id}`}>
           {award.title ? <Written shown={shownTitle(award, mode)} language={award.language} what="title" /> : 'Untitled award'}
         </a>
+        {/* Shown before the name by styles.css; after it here, so the heading is read name first. */}
+        {award.language && <Flag code={award.language} />}
         <span className="total">{books.length}<span className="sr"> {books.length === 1 ? 'book' : 'books'}</span></span>
       </h3>
-      {(books.length > 0 || award.language) && (
-        <div className="foot">
-          {books.length > 0 && (
-            <ul aria-label="Books by status">
-              {byAvailability(books).map((p) => <li key={p.key} className={`badge tone-${p.key}`}>{p.n} {p.label.toLowerCase()}</li>)}
-            </ul>
-          )}
-          {award.language && <Flag code={award.language} />}
-        </div>
+      {books.length > 0 && (
+        <ul className="statuses" aria-label="Books by status">
+          {byAvailability(books).map((p) => <li key={p.key} className={`badge tone-${p.key}`}>{p.n} {p.label.toLowerCase()}</li>)}
+        </ul>
       )}
     </li>
   )
