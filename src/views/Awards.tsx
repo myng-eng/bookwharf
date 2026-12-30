@@ -86,16 +86,18 @@ export function Awards({ mode, setMode, filters, setFilters }: {
         <Select label="Sort by" value={filters.sort} onChange={(sort) => set({ sort: sort as AwardFilters['sort'] })}
           options={{ title: 'Title', books: 'Most books', added: 'Newest added' }} />
       </Toolbar>
-      {shown.length === 0 && <div className="empty"><h2>No award matches</h2><p>Check the spelling, or remove a filter above.</p></div>}
-      {groups.filter((g) => g.list.length).map((g) => {
-        const isOpen = !collapsed.includes(g.key)
-        return (
-          <Section key={g.key} name={g.name} note={g.note} count={g.list.length} open={isOpen}
-            onToggle={() => setCollapsed(isOpen ? [...collapsed, g.key] : collapsed.filter((k) => k !== g.key))}>
-            <ul className="cards">{g.list.map((a) => <AwardCard key={a.id} award={a} books={booksOf(books, a.id)} mode={mode} />)}</ul>
-          </Section>
-        )
-      })}
+      <div className="list">
+        {shown.length === 0 && <div className="empty"><h2>No award matches</h2><p>Check the spelling, or remove a filter.</p></div>}
+        {groups.filter((g) => g.list.length).map((g) => {
+          const isOpen = !collapsed.includes(g.key)
+          return (
+            <Section key={g.key} name={g.name} note={g.note} count={g.list.length} open={isOpen}
+              onToggle={() => setCollapsed(isOpen ? [...collapsed, g.key] : collapsed.filter((k) => k !== g.key))}>
+              <ul className="cards">{g.list.map((a) => <AwardCard key={a.id} award={a} books={booksOf(books, a.id)} mode={mode} />)}</ul>
+            </Section>
+          )
+        })}
+      </div>
     </>
   )
 }

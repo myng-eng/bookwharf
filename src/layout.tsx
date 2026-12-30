@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { type ReactNode, type Ref, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Choice } from './fields'
 import type { ViewMode } from './model'
 import { store, useStore } from './store'
@@ -32,8 +32,17 @@ export function Section({ name, note, tone, count, open, onToggle, headingRef, c
   )
 }
 
+/** Wide enough for a side column. styles.css uses the same width. */
+const WIDE = '(min-width: 64rem)'
+const watchWide = (changed: () => void) => {
+  const query = matchMedia(WIDE)
+  query.addEventListener('change', changed)
+  return () => query.removeEventListener('change', changed)
+}
+const useWide = () => useSyncExternalStore(watchWide, () => matchMedia(WIDE).matches)
+
 export interface Chip { key: string; label: string; clear: () => void }
-/** Search, filters, name script and the add button. Books and Awards use the same one. */
+/** Search, filters, name script and the add button. Books and Awards use the same one. A side column when wide. */
 export function Toolbar({ hint, query, setQuery, mode, setMode, add, chips, result, onClear, children }: {
   hint: string; query: string; setQuery: (q: string) => void; mode: ViewMode; setMode: (m: ViewMode) => void
   add: { href: string; label: string }; chips: Chip[]; result?: string; onClear: () => void; children: ReactNode
@@ -41,20 +50,26 @@ export function Toolbar({ hint, query, setQuery, mode, setMode, add, chips, resu
   const [open, setOpen] = useState(false)
   const id = useId()
   const search = useRef<HTMLInputElement>(null)
+  const wide = useWide()
+  // Tab order follows the screen: the add button leads the side column and ends the top row.
+  const addLink = <a className="button primary add" href={add.href}>{add.label}</a>
   return (
     <div className="toolbar">
       <div className="tools">
+        {wide && addLink}
         <div className="search">
           <label htmlFor={id}>Search</label>
           <input ref={search} id={id} type="search" placeholder={hint} value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
-        <button type="button" className="button filter-toggle" aria-expanded={open} aria-controls={`${id}-f`} onClick={() => setOpen(!open)}>
-          Filter and sort{chips.length > 0 && ` (${chips.length})`}
-        </button>
+        {!wide && (
+          <button type="button" className="button filter-toggle" aria-expanded={open} aria-controls={`${id}-f`} onClick={() => setOpen(!open)}>
+            Filter and sort{chips.length > 0 && ` (${chips.length})`}
+          </button>
+        )}
         <div className="names"><Choice legend="Names" value={mode} onChange={setMode} options={VIEW_MODES} /></div>
-        <a className="button primary add" href={add.href}>{add.label}</a>
+        {!wide && addLink}
       </div>
-      <div className="filters" id={`${id}-f`} hidden={!open}>{children}</div>
+      <div className="filters" id={`${id}-f`} hidden={!wide && !open}>{children}</div>
       {result && (
         <div className="result">
           <p role="status">{result}</p>

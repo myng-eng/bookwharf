@@ -90,23 +90,25 @@ export function Books({ mode, setMode, filters, setFilters }: {
         <Select label="Sort by" value={filters.sort} onChange={(sort) => set({ sort: sort as Filters['sort'] })}
           options={{ added: 'Newest added', title: 'Title', author: 'Author' }} />
       </Toolbar>
-      {!connection && <p className="notice">These books are only in this browser. <a href="#/settings">Connect GitHub</a> to save them.</p>}
-      {shown.length === 0 && (
-        <div className="empty"><h2>No book matches</h2><p>Check the spelling, or remove a filter above.</p></div>
-      )}
-      {AVAILABILITY.map(({ key, label, meaning }) => {
-        const group = shown.filter((b) => availability(b) === key)
-        if (filtering && !group.length) return null
-        const isOpen = !collapsed.includes(key)
-        return (
-          <Section key={key} name={label} note={meaning} tone={key} count={group.length} open={isOpen}
-            onToggle={() => setCollapsed(isOpen ? [...collapsed, key] : collapsed.filter((k) => k !== key))}>
-            {group.length > 0
-              ? <ul className="cards">{group.map((b) => <Card key={b.id} book={b} awards={awards} mode={mode} />)}</ul>
-              : <p className="quiet">No books here.</p>}
-          </Section>
-        )
-      })}
+      <div className="list">
+        {!connection && <p className="notice">These books are only in this browser. <a href="#/settings">Connect GitHub</a> to save them.</p>}
+        {shown.length === 0 && (
+          <div className="empty"><h2>No book matches</h2><p>Check the spelling, or remove a filter.</p></div>
+        )}
+        {AVAILABILITY.map(({ key, label, meaning }) => {
+          const group = shown.filter((b) => availability(b) === key)
+          if (filtering && !group.length) return null
+          const isOpen = !collapsed.includes(key)
+          return (
+            <Section key={key} name={label} note={meaning} tone={key} count={group.length} open={isOpen}
+              onToggle={() => setCollapsed(isOpen ? [...collapsed, key] : collapsed.filter((k) => k !== key))}>
+              {group.length > 0
+                ? <ul className="cards">{group.map((b) => <Card key={b.id} book={b} awards={awards} mode={mode} />)}</ul>
+                : <p className="quiet">No books here.</p>}
+            </Section>
+          )
+        })}
+      </div>
     </>
   )
 }

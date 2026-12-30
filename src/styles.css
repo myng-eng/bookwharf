@@ -23,6 +23,7 @@
   --display: 'Arial Black', Helvetica, Arial, var(--cjk), sans-serif;
   --gutter: 1rem;
   --frame-width: 8px;
+  --side: 17rem;
 }
 [data-theme='light'] { color-scheme: light; }
 [data-theme='dark'] { color-scheme: dark; }
@@ -31,7 +32,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--outside); color: var(--ink); font: 400 0.875rem/1.4 var(--serif); overflow-wrap: anywhere; }
+body { margin: 0; background: var(--outside); color: var(--ink); font: 400 1rem/1.4 var(--serif); overflow-wrap: anywhere; }
 #root { width: 100%; max-width: calc(760px + 2 * var(--frame-width)); margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; background: var(--canvas); border: var(--frame-width) solid var(--frame); }
 main { flex: 1; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); }
 main:focus { outline: none; } /* Focused by script on page change only; never a tab stop. */
@@ -39,7 +40,7 @@ h1, h2, h3, p, ul, fieldset { margin: 0; padding: 0; }
 ul { list-style: none; }
 fieldset { border: 0; min-width: 0; }
 h1, h2 { font-family: var(--display); font-weight: 900; line-height: 1.05; text-transform: uppercase; }
-h3 { font: 700 0.875rem/1.2 var(--sans); text-transform: uppercase; }
+h3 { font: 700 1rem/1.2 var(--sans); text-transform: uppercase; }
 h1 { font-size: 1.5rem; }
 a { color: var(--link); text-underline-offset: 0.15em; }
 a:hover { text-decoration-thickness: 2px; }
@@ -49,7 +50,7 @@ button, a[href], summary, select, label[for], label:has(input[type='radio'], inp
 [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .quiet, .hint, .nolatin { color: var(--quiet); }
-.hint, .nolatin { font-size: 0.75rem; }
+.hint, .nolatin { font-size: 0.875rem; }
 .nolatin { font-weight: 400; text-transform: none; }
 
 /* Black banner; the current page is the yellow sticker. */
@@ -58,11 +59,11 @@ button, a[href], summary, select, label[for], label:has(input[type='radio'], inp
 .top a:hover { text-decoration: underline; }
 .top :focus-visible { outline-color: var(--yellow); }
 .brand { font: 900 1.25rem/1 var(--display); text-transform: uppercase; }
-.top nav { display: flex; flex: 1; gap: 0.25rem; font: 700 0.75rem/1 var(--sans); text-transform: uppercase; }
+.top nav { display: flex; flex: 1; gap: 0.25rem; font: 700 0.875rem/1 var(--sans); text-transform: uppercase; }
 .top nav a { padding: 0 0.5rem; }
 .top nav a:last-child { margin-left: auto; } /* Settings is housekeeping, so it stands apart from the two lists. */
 .top nav a[aria-current] { background: var(--yellow); color: #000; }
-.alert { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; min-height: 44px; padding: 0.375rem var(--gutter); background: var(--yellow); color: #000; font: 700 0.75rem/1.35 var(--sans); border-bottom: 1px solid #000; }
+.alert { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; min-height: 44px; padding: 0.375rem var(--gutter); background: var(--yellow); color: #000; font: 700 0.875rem/1.35 var(--sans); border-bottom: 1px solid #000; }
 .alert a { display: inline-flex; align-items: center; min-height: 44px; color: #000; }
 .alert :focus-visible { outline-color: #000; }
 .alert.calm { background: var(--canvas); color: var(--ink); border-color: var(--line); }
@@ -70,7 +71,7 @@ button, a[href], summary, select, label[for], label:has(input[type='radio'], inp
 /* Controls */
 .button {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.375rem 1rem; white-space: nowrap;
-  font: 700 0.75rem/1 var(--sans); text-transform: uppercase; color: var(--ink); background: var(--canvas);
+  font: 700 0.875rem/1 var(--sans); text-transform: uppercase; color: var(--ink); background: var(--canvas);
   border: 1px solid var(--line); border-radius: 0; text-decoration: none;
 }
 .button:hover { text-decoration: underline; }
@@ -82,7 +83,7 @@ button, a[href], summary, select, label[for], label:has(input[type='radio'], inp
 .plain { min-height: 44px; padding: 0 0.25rem; font: inherit; color: var(--link); background: none; border: 0; text-decoration: underline; text-underline-offset: 0.15em; }
 
 .field { display: grid; gap: 0.25rem; min-width: 0; align-content: start; }
-.field > label, legend { font: 700 0.75rem/1.2 var(--sans); padding: 0; }
+.field > label, legend { font: 700 0.875rem/1.2 var(--sans); padding: 0; }
 input:not([type='radio'], [type='checkbox']), select, textarea {
   width: 100%; min-height: 44px; padding: 0.25rem 0.375rem; font: inherit; color: var(--ink);
   background: var(--canvas); border: 1px solid var(--line); border-radius: 0; scroll-margin-block: 6rem;
@@ -100,7 +101,7 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 /* One choice of a few: joined buttons over real radio inputs. */
 .choice > legend { margin-bottom: 0.25rem; white-space: nowrap; }
 .choice > div { display: inline-flex; max-width: 100%; }
-.choice label { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.75rem; font: 700 0.75rem/1 var(--sans); text-transform: uppercase; white-space: nowrap; background: var(--canvas); border: 1px solid var(--line); }
+.choice label { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.75rem; font: 700 0.875rem/1 var(--sans); text-transform: uppercase; white-space: nowrap; background: var(--canvas); border: 1px solid var(--line); }
 .choice label + label { margin-left: -1px; }
 .choice label:hover { text-decoration: underline; }
 .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
@@ -111,7 +112,7 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .toolbar { display: grid; gap: 0.75rem; padding: 0.75rem var(--gutter); }
 .tools { display: grid; grid-template-columns: auto 1fr auto; gap: 0.5rem; }
 .search { grid-column: 1 / 3; position: relative; }
-.search label { position: absolute; inset: 0 auto 0 0; z-index: 1; display: flex; align-items: center; padding-left: 0.5rem; font: 700 0.75rem/1 var(--sans); }
+.search label { position: absolute; inset: 0 auto 0 0; z-index: 1; display: flex; align-items: center; padding-left: 0.5rem; font: 700 0.875rem/1 var(--sans); }
 .search input { padding-left: 4rem !important; }
 .names .choice { display: flex; align-items: center; gap: 0.5rem; }
 .names legend { float: left; margin: 0; }
@@ -122,7 +123,7 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 @media (max-width: 24rem) { .tools .button { padding-inline: 0.625rem; } }
 .filters { display: grid; gap: 0.75rem 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr)); padding-bottom: 0.25rem; }
 .result { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
-.chip { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.75rem; font: 700 0.75rem/1 var(--sans); color: var(--ink); background: var(--canvas); border: 1px solid var(--line); }
+.chip { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.75rem; font: 700 0.875rem/1 var(--sans); color: var(--ink); background: var(--canvas); border: 1px solid var(--line); }
 .chip:hover { text-decoration: underline; }
 .notice { padding: 0 var(--gutter) 0.75rem; }
 
@@ -136,7 +137,7 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .sec { border-top: 1px solid var(--line); }
 .strip { padding: 0.375rem var(--gutter); border-bottom: 1px solid var(--line); }
 .strip-in { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; }
-.strip h2 { display: flex; align-items: baseline; gap: 0.75rem; font: 700 1rem/1.2 var(--sans); padding-block: 0.375rem; }
+.strip h2 { display: flex; align-items: baseline; gap: 0.75rem; font: 700 1.125rem/1.2 var(--sans); padding-block: 0.375rem; }
 .strip h2:focus { outline: none; } /* Focused by script when an entry is removed; never a tab stop. */
 .tone > .strip, .strip:has(h2 button) { background: var(--tint); color: #000; }
 .strip:has(h2 button) { padding-block: 0.75rem; }
@@ -144,8 +145,8 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .tone > .strip :focus-visible, .strip:has(button) :focus-visible { outline-color: #000; }
 .strip h2 button { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 44px; padding: 0; font: inherit; text-transform: inherit; color: inherit; background: none; border: 0; text-align: left; }
 .strip .name, .fold { white-space: nowrap; }
-.count { font: 700 1rem/1 var(--sans); }
-.fold { margin-left: auto; font: 700 0.75rem/1 var(--sans); text-decoration: underline; text-underline-offset: 0.15em; }
+.count { font: 700 1.125rem/1 var(--sans); }
+.fold { margin-left: auto; font: 700 0.875rem/1 var(--sans); text-decoration: underline; text-underline-offset: 0.15em; }
 @media (max-width: 30rem) { .strip:has(h2 button) h2 { font-size: 1.5rem; } }
 .body { padding: 1rem var(--gutter) 2rem; min-width: 0; }
 
@@ -166,19 +167,20 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .found, .depth { margin-top: auto; padding-top: 0.5rem; }
 .editions { padding-top: 0.5rem; }
 .editions li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.2rem 0; }
-.st { font: 700 0.75rem/1.4 var(--sans); white-space: nowrap; }
+.st { font: 700 0.875rem/1.4 var(--sans); white-space: nowrap; }
 .st-unavailable { font-weight: 400; }
 .depth-bar { display: flex; height: 0.75rem; border: 1px solid #000; margin-bottom: 0.375rem; }
 .depth-bar i { flex: 1 0 0; background: var(--tint); }
 .depth-bar i + i { border-left: 1px solid #000; }
 
 .empty { flex: 1; display: grid; align-content: start; justify-items: start; gap: 0.75rem; padding: 2.5rem var(--gutter) 3rem; border-top: 1px solid var(--line); }
-.toolbar + .empty, .notice + .empty { flex: none; }
+.list { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.list > .empty { flex: none; }
 .empty p { max-width: 36rem; }
 .empty h2 { font-size: 1.5rem; }
 .top + main > .sr + .empty { border-top: 0; }
 /* The one red panel, shown only before there is anything to list. */
-.empty.cta { flex: none; margin: var(--gutter); padding: 1rem; background: var(--red); color: #fff; border: 1px solid #000; font-size: 1rem; }
+.empty.cta { flex: none; margin: var(--gutter); padding: 1rem; background: var(--red); color: #fff; border: 1px solid #000; font-size: 1.125rem; }
 .cta a:not(.button) { color: #fff; }
 .cta .button { background: #fff; color: #000; border-color: #000; }
 .cta :focus-visible { outline-color: #fff; }
@@ -193,13 +195,13 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .pair, .row { display: grid; gap: 0.75rem 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); align-items: start; }
 .row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); } /* Two short fields fit side by side on a phone. */
 .with-button { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; align-items: end; }
-summary { min-height: 44px; padding: 0.75rem 0; font: 700 0.75rem/1.4 var(--sans); }
+summary { min-height: 44px; padding: 0.75rem 0; font: 700 0.875rem/1.4 var(--sans); }
 summary:hover { text-decoration: underline; }
 .names-of { display: grid; gap: 0.5rem; min-width: 0; align-content: start; }
 .add-alt { justify-self: start; }
 .inside { display: grid; gap: 1rem; padding: 0.25rem 0 0.5rem; }
 .entry { position: relative; display: grid; gap: 0.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
-.entry > legend { float: left; width: 100%; padding-right: 5.5rem; font-size: 0.875rem; text-transform: uppercase; }
+.entry > legend { float: left; width: 100%; padding-right: 5.5rem; font-size: 1rem; text-transform: uppercase; }
 .entry > .remove { position: absolute; top: -0.75rem; right: 0; }
 .quick { display: grid; gap: 0.875rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 0.75rem; }
@@ -207,7 +209,7 @@ summary:hover { text-decoration: underline; }
 .lines li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; border-bottom: 1px solid var(--line); }
 .lines a { display: inline-flex; align-items: center; min-height: 44px; }
 .formhead { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; padding: 0.5rem var(--gutter); background: var(--canvas); border-bottom: 1px solid var(--line); }
-.formhead p { flex: 1 0 100%; order: 1; font-size: 0.75rem; }
+.formhead p { flex: 1 0 100%; order: 1; font-size: 0.875rem; }
 .formhead p:empty { position: absolute; }
 .formhead .actions { margin-left: auto; }
 .formhead + .sec { border-top: 0; }
@@ -227,8 +229,29 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
   .tools .add { grid-column: 4; }
 }
 
-/* The narrowest phones: menu and name choice each take a row. */
+/* Wide screens: the frame grows, and a side column holds the list tools or a form section's name. */
+@media (min-width: 64rem) {
+  #root { max-width: calc(90rem + 2 * var(--frame-width)); }
+
+  main:has(> .toolbar) { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); grid-template-rows: 1fr; }
+  .toolbar { position: sticky; top: 0; align-self: start; align-content: start; max-height: 100dvh; overflow-y: auto; }
+  .tools { grid-template-columns: minmax(0, 1fr); }
+  .search, .names, .tools .add { grid-column: auto; grid-row: auto; }
+  .names { justify-self: start; }
+  .filters { grid-template-columns: minmax(0, 1fr); }
+  .list { border-left: 1px solid var(--line); }
+  .list > .notice { padding-block: 0.75rem; }
+  .list > .sec:first-child, .list > .empty:first-child { border-top: 0; }
+
+  .form .sec { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); }
+  .form .strip { padding-block: 0.625rem; border-bottom: 0; border-right: 1px solid var(--line); }
+  .form .strip-in { display: grid; align-content: start; }
+  .form .body { width: 100%; max-width: 52rem; }
+}
+
+/* Phones: the name choice takes its own row, and on the narrowest so does the menu. */
+@media (max-width: 27.5rem) { .names { grid-column: 1 / -1; justify-self: start; } }
 @media (max-width: 21.5rem) {
   .top nav { flex-basis: 100%; }
-  .names { grid-column: 1 / -1; justify-self: start; }
+  .choice label { padding-inline: 0.5rem; }
 }

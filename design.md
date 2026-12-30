@@ -39,49 +39,49 @@ typography:
     letterSpacing: 0
   heading-2:
     fontFamily: Helvetica
-    fontSize: 16px
+    fontSize: 18px
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: 0
   heading-3:
     fontFamily: Helvetica
-    fontSize: 14px
+    fontSize: 16px
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: 0
   body:
     fontFamily: Times New Roman
-    fontSize: 14px
+    fontSize: 16px
     fontWeight: 400
     lineHeight: 1.4
     letterSpacing: 0
   body-sm:
     fontFamily: Times New Roman
-    fontSize: 12px
+    fontSize: 14px
     fontWeight: 400
     lineHeight: 1.4
     letterSpacing: 0
   caption:
     fontFamily: Times New Roman
-    fontSize: 11px
+    fontSize: 13px
     fontWeight: 400
     lineHeight: 1.35
     letterSpacing: 0
   button:
     fontFamily: Helvetica
-    fontSize: 12px
+    fontSize: 14px
     fontWeight: 700
     lineHeight: 1.0
     letterSpacing: 0
   link:
     fontFamily: Times New Roman
-    fontSize: 14px
+    fontSize: 16px
     fontWeight: 400
     lineHeight: 1.4
     letterSpacing: 0
   ui-label:
     fontFamily: Helvetica
-    fontSize: 12px
+    fontSize: 14px
     fontWeight: 700
     lineHeight: 1.0
     letterSpacing: 0
@@ -353,7 +353,7 @@ The brand voice carries through in two anchors: a vivid Dell-red CTA panel on th
 **Key Characteristics:**
 - Literal page frame: every page sits inside a `{colors.frame-ink}` (black) outer border ~8 px thick — the design treats the browser window as a printed picture frame
 - Flat color-block "ribbon cards" tint each product family with a dedicated catalog color (`{colors.tint-sage}` Latitude, `{colors.tint-salmon}` OptiPlex GX, `{colors.tint-periwinkle}` PowerEdge, `{colors.tint-sky}` Dellware, etc.) — no gradients, no shadows, no opacity
-- Chunky display typography in `{typography.display}` (Arial Black 36 / weight 900) for section title blocks; `{typography.heading-2}` (Helvetica Bold 16) for product row titles; `{typography.body}` Times Roman 14 for everything else
+- Chunky display typography in `{typography.display}` (Arial Black 36 / weight 900) for section title blocks; `{typography.heading-2}` (Helvetica Bold 18) for product row titles; `{typography.body}` Times Roman 16 for everything else
 - Hand-cut GIF "stickers" overlay the layout: yellow "BUY a DELL" tab in the top right, angled "NEW!" bursts on new product rows, round red PC Magazine Readers' Choice seals
 - `{colors.primary}` (Dell red) reserved for two things only: the homepage CTA panel and the top-right phone number — never decorative
 - Footer icon-nav with classic-blue (`{colors.link}` #0000ee) anchor underlines — the unmistakable Netscape 3.x link colour
@@ -402,13 +402,13 @@ Three system-stack families, no webfonts (webfonts didn't exist yet):
 |---|---|---|---|---|
 | `{typography.display}` | 36px | 900 | 1.0 | Section eyebrow titles ("DIMENSION DESKTOPS", "OPTIPLEX DESKTOP SYSTEMS") |
 | `{typography.heading-1}` | 24px | 900 | 1.05 | Sub-page hero headlines |
-| `{typography.heading-2}` | 16px | 700 | 1.2 | Top banner copy, product-line H1 ("Reliable PC's for High-Performance Computing.") |
-| `{typography.heading-3}` | 14px | 700 | 1.2 | Ribbon-card title bar ("OPTIPLEX GX PRO", "DIMENSION XPS") |
-| `{typography.body}` | 14px | 400 | 1.4 | Default paragraph copy, ribbon-card body, CTA-panel copy |
-| `{typography.body-sm}` | 12px | 400 | 1.4 | "This site is best viewed with browser versions 3.0 and higher." |
-| `{typography.caption}` | 11px | 400 | 1.35 | Footer copyright text |
-| `{typography.button}` | 12px | 700 | 1.0 | Button labels, "NEW!" sticker, BUY-a-DELL sticker |
-| `{typography.ui-label}` | 12px | 700 | 1.0 | Icon-label nav uppercase labels ("FIND", "HOME", "ONLINE STORE", "SERVICE & SUPPORT") |
+| `{typography.heading-2}` | 18px | 700 | 1.2 | Top banner copy, product-line H1 ("Reliable PC's for High-Performance Computing.") |
+| `{typography.heading-3}` | 16px | 700 | 1.2 | Ribbon-card title bar ("OPTIPLEX GX PRO", "DIMENSION XPS") |
+| `{typography.body}` | 16px | 400 | 1.4 | Default paragraph copy, ribbon-card body, CTA-panel copy |
+| `{typography.body-sm}` | 14px | 400 | 1.4 | "This site is best viewed with browser versions 3.0 and higher." |
+| `{typography.caption}` | 13px | 400 | 1.35 | Footer copyright text |
+| `{typography.button}` | 14px | 700 | 1.0 | Button labels, "NEW!" sticker, BUY-a-DELL sticker |
+| `{typography.ui-label}` | 14px | 700 | 1.0 | Icon-label nav uppercase labels ("FIND", "HOME", "ONLINE STORE", "SERVICE & SUPPORT") |
 
 ### Principles
 - Sans for UI, serif for body — the inverse of the modern convention, and a dead giveaway of mid-90s typography.
@@ -429,7 +429,10 @@ All three families are operating-system defaults on every consumer OS shipped in
 - **Section vertical rhythm**: `{spacing.section}` 40 px between product-ribbon stacks; `{spacing.section-sm}` 32 px between the eyebrow color block and its first ribbon-card.
 
 ### Grid & Container
-- Fixed-width table layout pinned around 760 px wide — the de facto 1996 standard targeting 800×600 monitors with a small scrollbar gutter.
+- The 1996 original is a fixed table about 760 px wide, made for 800×600 monitors. Bookwharf keeps that width only below 1024 px.
+- From 1024 px up, the black frame grows with the window to 1440 px of content, and the two-column structure below becomes a 272 px side column beside a fluid main column.
+- Books and Awards: the side column holds Add, search, name script, filters and sort, stays in view while the list scrolls, and shows the filters without a toggle. Ribbon cards fill the main column, as many across as fit.
+- Forms and Settings: each section's name and note sit in the side column, its fields in the main column, no wider than 832 px.
 - Two-column outer structure: left rail (~28 %) carries the homepage icon-link grid + CTA red panel; right column (~72 %) carries the product ribbon stack.
 - No grid system in the modern sense — every section is its own `<table>` declaration with hard-coded column widths.
 
@@ -442,7 +445,8 @@ Tight by modern standards. Catalog density wins over editorial breath — every 
 | Name | Width | Key Changes |
 |---|---|---|
 | Period default | 800 × 600 | Fixed 760 px layout, designed for the era's standard monitor |
-| Modern desktop | 1280+ px | Layout sits centered with generous side gutters — emulates "magazine spread in the middle of the screen" |
+| Desktop | 1024+ px | Frame grows to 1440 px of content; side column beside the main column |
+| Very wide | 1456+ px | Frame stops growing and sits centered |
 | Tablet | 768 px | Black frame compresses to 4 px; ribbon-cards stack at full width inside |
 | Mobile | < 480 px | Black frame to 2 px; two-column structure collapses to single column; left rail icon grid stacks above the right-column product stack |
 
