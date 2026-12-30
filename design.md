@@ -37,7 +37,7 @@ All are system fonts, with CJK fallbacks. No web fonts.
 
 **List divider.** One tinted row over each list: a fold arrow (▾ open, ▸ shut), the name, and the count at the right end. No description. The whole row folds the list and stays at the top while that list scrolls. An empty section is the row alone, with no arrow.
 
-**Book card.** White block holding the title and author, with the original language's flag to their left. Then a black rule and a body tinted by availability: one line per ebook (language, then status), and where the book was found, under a rule, one source per line.
+**Book card.** White block holding the title and, faded and smaller, the author, with the original language's flag to their left. Then a black rule and a body tinted by availability: one line per ebook (language, then status), and where the book was found, under a rule, one source per line.
 
 **Missing Latin name.** In the Latin view a record shows its original name, with an amber "!" on the card’s corner or at the top right of the info screen. A click says what is missing and links to the form.\n\n**Award result.** On the card and the info screen an award reads label, name, year, then any sub prize. The label is a soft fill with no border, holding a black medal and the word: solid for Winner, half for Shortlisted, empty for Longlisted.
 

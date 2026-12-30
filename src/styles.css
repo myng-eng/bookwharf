@@ -173,6 +173,7 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .head .flag { order: -1; flex: none; margin-top: 0.05rem; }
 .card:hover { box-shadow: 3px 3px 0 var(--line); }
 .card a, .card .quiet { color: inherit; }
+.card:not(.award) h3 { font-size: 1.1875rem; }
 .card h3 a { text-decoration: none; }
 .card:hover h3 a { text-decoration: underline; }
 .card h3 a::after { content: ''; position: absolute; inset: 0; } /* The whole card opens the record. */
@@ -326,7 +327,9 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .info-head:has(> .gap) { padding-right: calc(var(--gutter) + 2rem); }
 .also .label { margin-right: 0.375rem; font: 700 0.75rem/1 var(--sans); text-transform: uppercase; }
 .info-head h1 { font-size: 2rem; }
-.byline { font-size: 1.25rem; }
+.byline { font-size: 1.0625rem; }
+/* The author is faded, so the title reads first. Mixed from the text colour, so it works on white and on every tint. */
+.card > .head p, .byline { color: color-mix(in srgb, currentColor 68%, transparent); }
 .prose { white-space: pre-wrap; }
 /* A book's title block takes its availability colour. */
 .info-head.tinted { background: var(--tint); color: #000; }
