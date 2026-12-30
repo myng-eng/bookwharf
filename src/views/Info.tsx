@@ -199,9 +199,9 @@ export function Info({ page, id, mode, filters, awardFilters }: {
           )}
           {paged && (
             <div className="pager">
-              <button type="button" className="button" aria-disabled={at === 0} onClick={() => step(-1)}><span aria-hidden="true">‹ </span>Prev</button>
+              <button type="button" className="button" aria-disabled={at === 0} onClick={() => step(-1)}><span aria-hidden="true">‹</span><span className="sr">Previous</span></button>
               <p role="status">{at + 1} of {order.length}</p>
-              <button type="button" className="button" aria-disabled={at === order.length - 1} onClick={() => step(1)}>Next<span aria-hidden="true"> ›</span></button>
+              <button type="button" className="button" aria-disabled={at === order.length - 1} onClick={() => step(1)}><span aria-hidden="true">›</span><span className="sr">Next</span></button>
             </div>
           )}
           <div className="end">

@@ -213,14 +213,15 @@ export function BookForm({ id }: { id: string }) {
         <FormHead title={title} submit={isNew ? 'Save' : 'Done'} done={!!book.title.trim()} other={isNew
           ? <button type="button" className="button" onClick={() => void cancel()}>Cancel</button>
           : <button type="button" className="button" onClick={() => void remove()}>Delete book</button>}>
-          {!book.title.trim() ? 'Enter a title to save this book.' : !isNew && SAVE_STATE[status.state]}
+          {!isNew && !!book.title.trim() && SAVE_STATE[status.state]}
         </FormHead>
 
         <FoundVia vias={book.vias} awards={data.awards.records}
           onChange={(vias) => set({ vias })} focusFirst={isNew} />
 
         <Section name="Book">
-          <NameFields record={book} fields={[...names]} onChange={set} titleNote={isNew && (
+          <NameFields record={book} fields={[...names]} onChange={set}
+            titleHint={book.title.trim() ? undefined : 'Enter a title to save this book.'} titleNote={isNew && (
             <div className="twins" role="status">
               {twins.length > 0 && (
                 <>

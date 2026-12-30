@@ -170,10 +170,11 @@ export function AwardForm({ id }: { id: string }) {
         <FormHead title={isNew ? 'Add award' : 'Edit award'} submit={isNew ? 'Save' : 'Done'} done={!!award.title.trim()} other={isNew
           ? <button type="button" className="button" onClick={() => void cancel()}>Cancel</button>
           : <button type="button" className="button" onClick={() => void remove()}>Delete award</button>}>
-          {!award.title.trim() ? 'Enter a title to save this award.' : !isNew && SAVE_STATE[status.state]}
+          {!isNew && !!award.title.trim() && SAVE_STATE[status.state]}
         </FormHead>
         <Section name="Award" note="Add alt titles for translations or romanizations. The Latin view shows the first Latin one.">
-          <NameFields record={award} fields={['title']} onChange={set} first={isNew && !award.title} />
+          <NameFields record={award} fields={['title']} onChange={set} first={isNew && !award.title}
+            titleHint={award.title.trim() ? undefined : 'Enter a title to save this award.'} />
           <div className="pair">
             <Language value={award.language} onChange={(language) => set({ language })} />
             <Link label="Website" value={award.link} onChange={(link) => set({ link })} />

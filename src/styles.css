@@ -331,6 +331,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .infobar .button { gap: 0.375rem; }
 .infobar .end { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
 .pager { display: flex; align-items: center; gap: 0.5rem; }
+.pager .button { width: 44px; padding: 0; font-size: 1.25rem; }
 .pager p { font: 700 0.875rem/1 var(--sans); white-space: nowrap; }
 .button[aria-disabled='true'] { color: var(--quiet); border-style: dashed; text-decoration: none; cursor: not-allowed; }
 .infobar .from { white-space: normal; text-align: left; }
