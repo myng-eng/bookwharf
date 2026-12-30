@@ -1,0 +1,152 @@
+import type { Award, Book, Ebook, Named, Stamped, Titled, Via } from './model'
+
+/** One JSON file: its records, plus the ids that were deleted and when. */
+export interface Collection<T extends Stamped> {
+  records: T[]
+  deleted: Record<string, string>
+}
+export interface Data {
+  books: Collection<Book>
+  awards: Collection<Award>
+}
+export type Kind = keyof Data
+export const KINDS: Kind[] = ['awards', 'books']
+export const fileName = (kind: Kind) => `${kind}.json`
+export const emptyData = (): Data => ({
+  books: { records: [], deleted: {} },
+  awards: { records: [], deleted: {} },
+})
+
+const VERSION = 1
+
+type Raw = Record<string, unknown>
+const obj = (v: unknown, where: string): Raw => {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new Error(`${where} is not an object`)
+  return v as Raw
+}
+const list = (v: unknown, where: string): unknown[] => {
+  if (v === undefined) return []
+  if (!Array.isArray(v)) throw new Error(`${where} is not a list`)
+  return v
+}
+const str = (r: Raw, key: string): string => {
+  const v = r[key]
+  if (v === undefined || v === null) return ''
+  if (typeof v !== 'string') throw new Error(`"${key}" is not text`)
+  return v
+}
+const need = (r: Raw, key: string): string => {
+  const v = str(r, key)
+  if (!v) throw new Error(`"${key}" is missing`)
+  return v
+}
+const date = (r: Raw, key: string): string => {
+  const v = need(r, key)
+  if (Number.isNaN(Date.parse(v))) throw new Error(`"${key}" is not a date`)
+  return new Date(v).toISOString()
+}
+const flag = (r: Raw, key: string): boolean => {
+  const v = r[key]
+  if (typeof v !== 'boolean') throw new Error(`"${key}" is not true or false`)
+  return v
+}
+const oneOf = <T extends string>(r: Raw, key: string, allowed: readonly T[]): T => {
+  const v = str(r, key) as T
+  if (!allowed.includes(v)) throw new Error(`"${key}" has the unknown value "${v}"`)
+  return v
+}
+
+const titled = (r: Raw): Titled => ({
+  title: str(r, 'title'), titleLatin: flag(r, 'titleLatin'),
+  altTitle: str(r, 'altTitle'), altTitleLatin: flag(r, 'altTitleLatin'),
+})
+const named = (r: Raw): Named => ({
+  ...titled(r),
+  author: str(r, 'author'), authorLatin: flag(r, 'authorLatin'),
+  altAuthor: str(r, 'altAuthor'), altAuthorLatin: flag(r, 'altAuthorLatin'),
+  language: str(r, 'language'),
+})
+const stamps = (r: Raw) => ({ createdAt: date(r, 'createdAt'), updatedAt: date(r, 'updatedAt') })
+
+function via(v: unknown): Via {
+  const r = obj(v, 'via')
+  const id = need(r, 'id')
+  const type = oneOf(r, 'type', ['award', 'social', 'personal'])
+  if (type === 'award') {
+    return {
+      id, type, awardId: str(r, 'awardId'), year: str(r, 'year'), subPrize: str(r, 'subPrize'),
+      result: oneOf(r, 'result', ['winner', 'shortlisted', 'longlisted']),
+    }
+  }
+  if (type === 'social') return { id, type, source: str(r, 'source'), link: str(r, 'link') }
+  return { id, type, note: str(r, 'note') }
+}
+function ebook(v: unknown): Ebook {
+  const r = obj(v, 'ebook')
+  return {
+    id: need(r, 'id'), ...named(r),
+    status: oneOf(r, 'status', ['unavailable', 'published', 'sailed']), link: str(r, 'link'),
+  }
+}
+const parsers: { [K in Kind]: (r: Raw) => Data[K]['records'][number] } = {
+  books: (r) => ({
+    id: need(r, 'id'), ...named(r), noEbook: flag(r, 'noEbook'),
+    vias: list(r.vias, 'vias').map(via), ebooks: list(r.ebooks, 'ebooks').map(ebook),
+    notes: str(r, 'notes'), ...stamps(r),
+  }),
+  awards: (r) => ({
+    id: need(r, 'id'), ...titled(r), language: str(r, 'language'),
+    subPrizes: list(r.subPrizes, 'subPrizes').map(String),
+    description: str(r, 'description'), link: str(r, 'link'), ...stamps(r),
+  }),
+}
+
+/** Throws on anything unexpected. The caller must then leave the file alone. */
+export function parse<K extends Kind>(kind: K, text: string): Data[K] {
+  let root: Raw
+  try {
+    root = obj(JSON.parse(text), 'file')
+  } catch (e) {
+    throw new Error(`${fileName(kind)} is not valid JSON (${(e as Error).message})`)
+  }
+  if (root.version !== VERSION) throw new Error(`${fileName(kind)} has an unsupported version`)
+  if (!Array.isArray(root[kind])) throw new Error(`${fileName(kind)} has no "${kind}" list`)
+  const records = (root[kind] as unknown[]).map((v, i) => {
+    try {
+      return parsers[kind](obj(v, 'record'))
+    } catch (e) {
+      throw new Error(`${fileName(kind)}, record ${i + 1}: ${(e as Error).message}`)
+    }
+  })
+  const rawDeleted = root.deleted === undefined ? {} : obj(root.deleted, 'deleted')
+  const deleted = Object.fromEntries(Object.keys(rawDeleted).map((id) => [id, date(rawDeleted, id)]))
+  return { records, deleted } as unknown as Data[K]
+}
+
+/** Stable order and layout, so equal data always gives equal text and small git diffs. */
+export function serialize<K extends Kind>(kind: K, c: Data[K]): string {
+  const records = [...(c.records as Stamped[])]
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+    .map((r) => parsers[kind](r as unknown as Raw))
+  const deleted = Object.fromEntries(Object.entries(c.deleted).sort(([a], [b]) => a.localeCompare(b)))
+  return JSON.stringify({ version: VERSION, [kind]: records, deleted }, null, 2) + '\n'
+}
+
+/** Newest change to each record wins. The result does not depend on argument order. */
+export function merge<T extends Stamped>(a: Collection<T>, b: Collection<T>): Collection<T> {
+  const deleted = { ...a.deleted }
+  for (const [id, at] of Object.entries(b.deleted)) if (!deleted[id] || at > deleted[id]) deleted[id] = at
+  const byId = new Map<string, T>()
+  for (const r of [...a.records, ...b.records]) {
+    const seen = byId.get(r.id)
+    const newer = !seen || r.updatedAt > seen.updatedAt ||
+      (r.updatedAt === seen.updatedAt && JSON.stringify(r) > JSON.stringify(seen))
+    if (newer) byId.set(r.id, r)
+  }
+  const records = [...byId.values()].filter((r) => !deleted[r.id] || r.updatedAt > deleted[r.id])
+  return { records, deleted }
+}
+export const mergeData = (a: Data, b: Data): Data => ({
+  books: merge(a.books, b.books),
+  awards: merge(a.awards, b.awards),
+})
