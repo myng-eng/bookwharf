@@ -113,7 +113,7 @@ export function NameFields<T extends Titled & { language: string }>({ record, fi
         const others = r[list] as string[]
         return (
           <div className="names-of" key={f}>
-            <Text label={label} value={main} lang={lang(main)} autoFocus={first && f === 'title'} onChange={(v) => change({ [f]: v })} />
+            <Text label={label} value={main} lang={lang(main)} data-first={(first && f === 'title') || undefined} onChange={(v) => change({ [f]: v })} />
             {others.map((value, i) => {
               const name = others.length > 1 ? `${alt} ${i + 1}` : alt
               return (

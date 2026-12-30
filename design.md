@@ -554,6 +554,13 @@ All seven share identical chrome: 1 px solid `{colors.frame-ink}` border, `{spac
 **`cert-seal`** — round red award seal: center reads "PC MAGAZINE", ringed by "SERVICE · RELIABILITY · READERS' CHOICE", with an inner white field and red bordered ring. Sits on the right rail of product pages.
 - Background `{colors.primary}`, text `{colors.canvas}`, type `{typography.button}`, rounded `{rounded.full}`, 64 px size.
 
+### Record Window
+- Adding or editing a book or award opens a window over its list, which stays dimmed behind. 896px wide at most, up to 90% of the screen height, with the black page frame as its border and square corners.
+- The header stays in view: title, then the form's buttons (Delete and Done when editing, Cancel and Save when adding), then two 44px icons in the far corner, full screen (a square, two squares to restore) and close (×), as on Windows.
+- Closing (×, Escape, a click outside or the browser's Back) returns to the previous screen. Edits save as typed, so nothing is lost, and an unfinished new entry stays as a draft.
+- At 640px and below the window always fills the screen and has no full screen icon.
+- The book form's order is Found via, Book, Ebooks, Notes. In a window that is not full screen, the side column of section names narrows to 208px.
+
 ### Navigation
 
 **`icon-label-nav`** — bottom-of-page navigation row: four hand-drawn icons (eyeglasses-FIND / house-HOME / yellow-sticker-ONLINE STORE / wrench-SERVICE & SUPPORT) connected by a thin green horizontal rule, each with an uppercase Helvetica label beneath.

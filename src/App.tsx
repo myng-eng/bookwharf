@@ -34,7 +34,8 @@ export function App() {
     }
     // A new record puts focus in its title field already.
     if (!main.current?.contains(document.activeElement)) main.current?.focus({ preventScroll: true })
-    scrollTo(0, route.id ? 0 : listScroll.current[route.page] ?? 0)
+    // A record opens in a window, so its list behind stays where it was.
+    scrollTo(0, listScroll.current[route.page] ?? 0)
   }, [route])
 
   const nav = (page: string, label: string) => (
@@ -58,12 +59,12 @@ export function App() {
         <p className="alert calm" role="status">You are offline. Changes are kept in this browser and saved when you reconnect.</p>
       )}
       <main ref={main} tabIndex={-1}>
-        {route.page === 'books' && !route.id && <Books mode={mode} setMode={setMode} filters={filters} setFilters={setFilters} />}
-        {route.page === 'books' && route.id && <BookForm key={route.id} id={route.id} />}
-        {route.page === 'awards' && !route.id && <Awards mode={mode} setMode={setMode} filters={awardFilters} setFilters={setAwardFilters} />}
-        {route.page === 'awards' && route.id && <AwardForm key={route.id} id={route.id} mode={mode} />}
+        {route.page === 'books' && <Books mode={mode} setMode={setMode} filters={filters} setFilters={setFilters} />}
+        {route.page === 'awards' && <Awards mode={mode} setMode={setMode} filters={awardFilters} setFilters={setAwardFilters} />}
         {route.page === 'settings' && <Settings />}
       </main>
+      {route.page === 'books' && route.id && <BookForm key={route.id} id={route.id} />}
+      {route.page === 'awards' && route.id && <AwardForm key={route.id} id={route.id} mode={mode} />}
     </>
   )
 }

@@ -3,6 +3,7 @@ import { Choice } from './fields'
 import type { ViewMode } from './model'
 import { store, useStore } from './store'
 import type { Status } from './sync'
+import { WindowControls } from './window'
 
 export const VIEW_MODES: Record<ViewMode, string> = { original: 'Original', latin: 'Latin' }
 export const SAVE_STATE: Record<Status['state'], string> = {
@@ -85,15 +86,18 @@ export function Toolbar({ hint, query, setQuery, mode, setMode, add, chips, resu
   )
 }
 
-/** The form's title and buttons. Stays in view at the top, with Save last so it sits at the far right. */
-export const FormHead = ({ title, done, other, children }: { title: string; done: boolean; other?: ReactNode; children?: ReactNode }) => (
+/** The form's title and buttons. Stays in view at the top, with the window's icons in the far corner. */
+export const FormHead = ({ title, submit, done, other, children }: {
+  title: string; submit: string; done: boolean; other?: ReactNode; children?: ReactNode
+}) => (
   <div className="formhead">
     <h1>{title}</h1>
     <p role="status">{children}</p>
     <div className="actions">
       {other}
-      <button type="submit" className="button primary" disabled={!done}>Save</button>
+      <button type="submit" className="button primary" disabled={!done}>{submit}</button>
     </div>
+    <WindowControls />
   </div>
 )
 
@@ -107,7 +111,7 @@ export function useConfirm() {
   const ask = useCallback((text: string, action: string) =>
     new Promise<boolean>((answer) => setQuestion({ text, action, answer })), [])
   const dialog = question && (
-    <dialog ref={ref} aria-label={question.action} onCancel={(e) => { e.preventDefault(); close(false) }}>
+    <dialog ref={ref} className="confirm" aria-label={question.action} onCancel={(e) => { e.preventDefault(); close(false) }}>
       <p>{question.text}</p>
       <div className="actions">
         <button type="button" className="button strong" onClick={() => close(true)}>{question.action}</button>

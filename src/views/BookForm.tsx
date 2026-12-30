@@ -7,9 +7,10 @@ import {
   languageName, newAward, newBook, newEbook, newVia, textLang, tidyNames,
 } from '../model'
 import { parseDraft } from '../data'
-import { go } from '../nav'
+import { back } from '../nav'
 import { readPref, writePref } from '../prefs'
 import { store, useStore } from '../store'
+import { Window, WindowControls } from '../window'
 
 function QuickAward({ onDone, onCancel }: { onDone: (id: string) => void; onCancel: () => void }) {
   const [title, setTitle] = useState('')
@@ -100,11 +101,14 @@ export function BookForm({ id }: { id: string }) {
   if (deleted) return null
   if (!book) {
     return (
-      <div className="empty">
-        <h1>Book not found</h1>
-        <p>{status.state === 'saving' ? 'Still fetching from GitHub.' : 'It may have been deleted on another device.'}</p>
-        <p><a href="#/books">Back to books</a></p>
-      </div>
+      <Window label="Book not found" onClose={() => back('#/books')}>
+        <div className="empty">
+          <WindowControls />
+          <h1>Book not found</h1>
+          <p>{status.state === 'saving' ? 'Still fetching from GitHub.' : 'It may have been deleted on another device.'}</p>
+          <p><a href="#/books">Back to books</a></p>
+        </div>
+      </Window>
     )
   }
   const set = (part: Partial<Book>) => {
@@ -119,7 +123,7 @@ export function BookForm({ id }: { id: string }) {
   const setEbook = (eid: string, part: Partial<Ebook>) =>
     set({ ebooks: book.ebooks.map((x) => (x.id === eid ? { ...x, ...part } : x)) })
   const group = AVAILABILITY.find((a) => a.key === availability(book))!
-  const leave = () => go('#/books')
+  const leave = () => back('#/books')
 
   const names = ['title', 'author'] as const
   const save = () => {
@@ -132,6 +136,8 @@ export function BookForm({ id }: { id: string }) {
     }
     leave()
   }
+  // Closing keeps everything: an edit is tidied like Done, and a new book stays a draft.
+  const close = () => (stored && book.title.trim() ? save() : leave())
   const cancel = async () => {
     const untouched = JSON.stringify({ ...book, id: '', createdAt: '', updatedAt: '' }) === JSON.stringify({ ...newBook(), id: '', createdAt: '', updatedAt: '' })
     if (!untouched && !(await ask('Discard what you entered for this book?', 'Discard'))) return
@@ -147,72 +153,75 @@ export function BookForm({ id }: { id: string }) {
   }
 
   return (
-    <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); save() }}>
-      <FormHead title={title} done={!!book.title.trim()} other={isNew
-        ? <button type="button" className="button" onClick={() => void cancel()}>Cancel</button>
-        : <button type="button" className="button" onClick={() => void remove()}>Delete book</button>}>
-        {!book.title.trim() ? 'Enter a title to save this book.' : !isNew && SAVE_STATE[status.state]}
-      </FormHead>
+    <Window label={title} onClose={close}>
+      <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); save() }}>
+        <FormHead title={title} submit={isNew ? 'Save' : 'Done'} done={!!book.title.trim()} other={isNew
+          ? <button type="button" className="button" onClick={() => void cancel()}>Cancel</button>
+          : <button type="button" className="button" onClick={() => void remove()}>Delete book</button>}>
+          {!book.title.trim() ? 'Enter a title to save this book.' : !isNew && SAVE_STATE[status.state]}
+        </FormHead>
 
-      <Section name="Book" note="Add alt names for translations or romanizations. The Latin view shows the first Latin one.">
-        <NameFields record={book} fields={[...names]} onChange={set} first={isNew && !book.title} />
-        {stored && !book.title.trim() && <p className="problem" role="alert">This book has no title. It is listed as Untitled.</p>}
-        <div className="pair"><Language value={book.language} onChange={(language) => set({ language })} /></div>
-      </Section>
-
-      <Section name="Ebooks" tone={group.key} headingRef={ebooksHeading}
-        note={<><strong className={`av-${group.key}`}>{group.label}</strong>. {group.meaning}.</>}>
-        {book.ebooks.map((e, i) => (
-          <fieldset className="entry" key={e.id}>
-            <legend>{e.language ? `${languageName(e.language)} ebook` : `Ebook ${i + 1}`}</legend>
-            <button type="button" className="plain remove" onClick={() => {
-              set({ ebooks: book.ebooks.filter((x) => x.id !== e.id) })
-              ebooksHeading.current?.focus()
-            }}>
-              Remove<span className="sr"> ebook {i + 1}</span>
-            </button>
-            <Choice legend="Status" value={e.status} options={EBOOK_STATUS} onChange={(s) => setEbook(e.id, { status: s })} />
-            <div className="pair">
-              <Language value={e.language} onChange={(language) => setEbook(e.id, { language })} />
-              <Link value={e.link} onChange={(link) => setEbook(e.id, { link })} />
-            </div>
-            <details>
-              <summary>Title and author of this ebook{e.title && <>: <span lang={textLang(e.title, e.language)}>{e.title}</span></>}</summary>
-              <div className="inside"><NameFields record={e} fields={[...names]} onChange={(p) => setEbook(e.id, p)} /></div>
-            </details>
-          </fieldset>
-        ))}
-        {book.ebooks.length === 0 && (
-          <Check label="I checked, and there is no ebook edition" checked={book.noEbook} onChange={(noEbook) => set({ noEbook })} />
-        )}
-        <div className="actions">
-          <button type="button" className="button" onClick={() => set({ noEbook: false, ebooks: [...book.ebooks, newEbook(book)] })}>Add ebook</button>
-        </div>
-      </Section>
-
-      <Section name="Found via" note="Where you came across it." headingRef={viaHeading}>
-        {book.vias.map((v) => (
-          <fieldset className="entry" key={v.id}>
-            <legend>{VIA_TYPES[v.type]}</legend>
-            <button type="button" className="plain remove" onClick={() => {
-              set({ vias: book.vias.filter((x) => x.id !== v.id) })
-              viaHeading.current?.focus()
-            }}>
-              Remove<span className="sr"> {VIA_TYPES[v.type]}</span>
-            </button>
-            <ViaFields via={v} awards={data.awards.records} onChange={setVia} />
-          </fieldset>
-        ))}
-        <div className="actions">
-          {(Object.keys(VIA_TYPES) as Via['type'][]).map((t) => (
-            <button key={t} type="button" className="button" onClick={() => set({ vias: [...book.vias, newVia(t)] })}>Add {VIA_TYPES[t].toLowerCase()}</button>
+        <Section name="Found via" note="Where you came across it." headingRef={viaHeading}>
+          {book.vias.map((v) => (
+            <fieldset className="entry" key={v.id}>
+              <legend>{VIA_TYPES[v.type]}</legend>
+              <button type="button" className="plain remove" onClick={() => {
+                set({ vias: book.vias.filter((x) => x.id !== v.id) })
+                viaHeading.current?.focus()
+              }}>
+                Remove<span className="sr"> {VIA_TYPES[v.type]}</span>
+              </button>
+              <ViaFields via={v} awards={data.awards.records} onChange={setVia} />
+            </fieldset>
           ))}
-        </div>
-      </Section>
+          <div className="actions">
+            {(Object.keys(VIA_TYPES) as Via['type'][]).map((t) => (
+              <button key={t} type="button" className="button" data-first={(isNew && t === Object.keys(VIA_TYPES)[0]) || undefined}
+                onClick={() => set({ vias: [...book.vias, newVia(t)] })}>Add {VIA_TYPES[t].toLowerCase()}</button>
+            ))}
+          </div>
+        </Section>
 
-      <Section name="Notes"><Area label="Notes about this book" value={book.notes} onChange={(notes) => set({ notes })} /></Section>
+        <Section name="Book" note="Add alt names for translations or romanizations. The Latin view shows the first Latin one.">
+          <NameFields record={book} fields={[...names]} onChange={set} />
+          {stored && !book.title.trim() && <p className="problem" role="alert">This book has no title. It is listed as Untitled.</p>}
+          <div className="pair"><Language value={book.language} onChange={(language) => set({ language })} /></div>
+        </Section>
 
-      {dialog}
-    </form>
+        <Section name="Ebooks" tone={group.key} headingRef={ebooksHeading}
+          note={<><strong className={`av-${group.key}`}>{group.label}</strong>. {group.meaning}.</>}>
+          {book.ebooks.map((e, i) => (
+            <fieldset className="entry" key={e.id}>
+              <legend>{e.language ? `${languageName(e.language)} ebook` : `Ebook ${i + 1}`}</legend>
+              <button type="button" className="plain remove" onClick={() => {
+                set({ ebooks: book.ebooks.filter((x) => x.id !== e.id) })
+                ebooksHeading.current?.focus()
+              }}>
+                Remove<span className="sr"> ebook {i + 1}</span>
+              </button>
+              <Choice legend="Status" value={e.status} options={EBOOK_STATUS} onChange={(s) => setEbook(e.id, { status: s })} />
+              <div className="pair">
+                <Language value={e.language} onChange={(language) => setEbook(e.id, { language })} />
+                <Link value={e.link} onChange={(link) => setEbook(e.id, { link })} />
+              </div>
+              <details>
+                <summary>Title and author of this ebook{e.title && <>: <span lang={textLang(e.title, e.language)}>{e.title}</span></>}</summary>
+                <div className="inside"><NameFields record={e} fields={[...names]} onChange={(p) => setEbook(e.id, p)} /></div>
+              </details>
+            </fieldset>
+          ))}
+          {book.ebooks.length === 0 && (
+            <Check label="I checked, and there is no ebook edition" checked={book.noEbook} onChange={(noEbook) => set({ noEbook })} />
+          )}
+          <div className="actions">
+            <button type="button" className="button" onClick={() => set({ noEbook: false, ebooks: [...book.ebooks, newEbook(book)] })}>Add ebook</button>
+          </div>
+        </Section>
+
+        <Section name="Notes"><Area label="Notes about this book" value={book.notes} onChange={(notes) => set({ notes })} /></Section>
+
+        {dialog}
+      </form>
+    </Window>
   )
 }

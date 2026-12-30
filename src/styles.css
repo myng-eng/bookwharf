@@ -209,19 +209,38 @@ summary:hover { text-decoration: underline; }
 .lines li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; border-bottom: 1px solid var(--line); }
 .lines a { display: inline-flex; align-items: center; min-height: 44px; }
 .formhead { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; padding: 0.5rem var(--gutter); background: var(--canvas); border-bottom: 1px solid var(--line); }
-.formhead p { flex: 1 0 100%; order: 1; font-size: 0.875rem; }
+.formhead p { flex: 1 0 100%; order: 2; font-size: 0.875rem; }
 .formhead p:empty { position: absolute; }
-.formhead .actions { margin-left: auto; }
+/* Narrow: the title and window icons share the first row, and the buttons take the next. */
+.formhead .actions { order: 1; flex: 1 0 100%; justify-content: flex-end; }
+.formhead .controls { margin-left: auto; }
 .formhead + .sec { border-top: 0; }
-@media (max-width: 30rem) { .formhead h1 { font-size: 1.125rem; } .formhead .button { padding-inline: 0.625rem; } .formhead .actions { gap: 0.5rem; } }
+@media (max-width: 30rem) { .formhead h1 { font-size: 1.125rem; } }
 @media (min-width: 46rem) {
   .formhead { flex-wrap: nowrap; }
   .formhead p { flex: 1; order: 0; }
   .formhead p:empty { position: static; }
+  .formhead .actions { order: 0; flex: none; margin-left: auto; }
+  .formhead .controls { margin-left: 0; }
 }
-dialog { width: min(28rem, calc(100vw - 2rem)); padding: 1.5rem; color: var(--ink); background: var(--canvas); border: 1px solid var(--line); border-radius: 0; box-shadow: 4px 4px 0 #000; }
-dialog p { margin-bottom: 1.25rem; }
+.confirm { width: min(28rem, calc(100vw - 2rem)); padding: 1.5rem; color: var(--ink); background: var(--canvas); border: 1px solid var(--line); border-radius: 0; box-shadow: 4px 4px 0 #000; }
+.confirm p { margin-bottom: 1.25rem; }
 dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+
+/* A record's window: centered over its list, or the whole screen. Phones always get the whole screen. */
+.window { width: min(56rem, calc(100vw - 2rem)); max-width: none; max-height: 90dvh; padding: 0; overflow-y: auto; overscroll-behavior: contain; color: var(--ink); background: var(--canvas); border: var(--frame-width) solid #000; border-radius: 0; }
+.window[open] { display: flex; flex-direction: column; }
+.window > * { flex: 1 0 auto; }
+.window:focus { outline: none; }
+.window.full { width: 100%; height: 100dvh; max-height: none; border: 0; }
+:root:has(.window[open]) { overflow: hidden; }
+.controls { display: flex; justify-content: flex-end; }
+.icon { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; color: inherit; background: none; border: 0; cursor: pointer; }
+.icon:hover { background: var(--ink); color: var(--canvas); }
+@media (max-width: 40rem) {
+  .window { width: 100%; height: 100dvh; max-height: none; border: 0; }
+  .icon.maximize { display: none; }
+}
 
 @media (min-width: 46rem) {
   .tools { grid-template-columns: minmax(0, 1fr) auto auto auto; }
@@ -247,6 +266,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
   .form .strip { padding-block: 0.625rem; border-bottom: 0; border-right: 1px solid var(--line); }
   .form .strip-in { display: grid; align-content: start; }
   .form .body { width: 100%; max-width: 52rem; }
+  .window:not(.full) { --side: 13rem; }
 }
 
 /* Phones: the name choice takes its own row, and on the narrowest so does the menu. */

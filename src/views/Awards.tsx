@@ -6,9 +6,10 @@ import {
   newAward, selectAwards, shownTitle, tidyNames,
 } from '../model'
 import { parseDraft } from '../data'
-import { go } from '../nav'
+import { back } from '../nav'
 import { readPref, usePref, writePref } from '../prefs'
 import { store, useStore } from '../store'
+import { Window, WindowControls } from '../window'
 
 const linked = (books: Book[], id: string) =>
   books.flatMap((book) => book.vias.flatMap((via) => (via.type === 'award' && via.awardId === id ? [{ book, via }] : [])))
@@ -113,7 +114,11 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
   const award = stored ?? (isNew ? draft : undefined)
   if (deleted) return null
   if (!award) {
-    return <div className="empty"><h1>Award not found</h1><p><a href="#/awards">Back to awards</a></p></div>
+    return (
+      <Window label="Award not found" onClose={() => back('#/awards')}>
+        <div className="empty"><WindowControls /><h1>Award not found</h1><p><a href="#/awards">Back to awards</a></p></div>
+      </Window>
+    )
   }
   const set = (part: Partial<Award>) => {
     const next = { ...award, ...part }
@@ -124,7 +129,7 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
     }
   }
   const books = linked(data.books.records, award.id)
-  const leave = () => go('#/awards')
+  const leave = () => back('#/awards')
   const save = () => {
     if (!award.title.trim()) return
     if (!stored) {
@@ -135,6 +140,8 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
     }
     leave()
   }
+  // Closing keeps everything: an edit is tidied like Done, and a new award stays a draft.
+  const close = () => (stored && award.title.trim() ? save() : leave())
   const cancel = async () => {
     const untouched = JSON.stringify({ ...award, id: '', createdAt: '', updatedAt: '' }) === JSON.stringify({ ...newAward(), id: '', createdAt: '', updatedAt: '' })
     if (!untouched && !(await ask('Discard what you entered for this award?', 'Discard'))) return
@@ -143,45 +150,51 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
     leave()
   }
   const remove = async () => {
-    if (!(await ask(`Delete "${award.title}"? This also removes it on your other devices.`, 'Delete award'))) return
+    const users = [...new Set(books.map(({ book }) => book))]
+    const entries = users.length
+      ? ` ${counted(users.length, 'book')} will lose the "Found via" entry for it, with its year, sub prize and result. The ${users.length === 1 ? 'book itself stays' : 'books themselves stay'}.`
+      : ''
+    if (!(await ask(`Delete "${award.title || 'Untitled award'}"?${entries} This also removes it on your other devices.`, 'Delete award'))) return
     setDeleted(true)
+    for (const book of users) store.put('books', { ...book, vias: book.vias.filter((v) => v.type !== 'award' || v.awardId !== award.id) })
     store.remove('awards', award.id)
     leave()
   }
   return (
-    <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); save() }}>
-      <FormHead title={isNew ? 'Add award' : 'Edit award'} done={!!award.title.trim()} other={isNew
-        ? <button type="button" className="button" onClick={() => void cancel()}>Cancel</button>
-        : books.length === 0 && <button type="button" className="button" onClick={() => void remove()}>Delete award</button>}>
-        {!award.title.trim() ? 'Enter a title to save this award.' : !isNew && SAVE_STATE[status.state]}
-        {!isNew && books.length > 0 && '. To delete this award, first remove it from its books.'}
-      </FormHead>
-      <Section name="Award" note="Add alt titles for translations or romanizations. The Latin view shows the first Latin one.">
-        <NameFields record={award} fields={['title']} onChange={set} first={isNew && !award.title} />
-        <div className="pair">
-          <Language value={award.language} onChange={(language) => set({ language })} />
-          <Link label="Website" value={award.link} onChange={(link) => set({ link })} />
-        </div>
-        <Area label="Short description" rows={2} value={award.description} onChange={(description) => set({ description })} />
-      </Section>
-      <Section name="Sub prizes" note="Offered as choices when you log a book.">
-        <Lines label="One per line" value={award.subPrizes} onChange={(subPrizes) => set({ subPrizes })} />
-      </Section>
-      {stored && (
-        <Section name="Books" note="Logged from this award." count={books.length}>
-          {books.length === 0 ? <p className="quiet">None yet. Choose this award under Found via when you log a book.</p> : (
-            <ul className="lines">
-              {books.map(({ book, via }) => (
-                <li key={via.id}>
-                  <a href={`#/books/${book.id}`}><Written shown={shownTitle(book, mode)} language={book.language} what="title" /></a>
-                  <span className="quiet">{[via.year, via.subPrize, RESULTS[via.result].toLowerCase()].filter(Boolean).join(', ')}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+    <Window label={isNew ? 'Add award' : 'Edit award'} onClose={close}>
+      <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); save() }}>
+        <FormHead title={isNew ? 'Add award' : 'Edit award'} submit={isNew ? 'Save' : 'Done'} done={!!award.title.trim()} other={isNew
+          ? <button type="button" className="button" onClick={() => void cancel()}>Cancel</button>
+          : <button type="button" className="button" onClick={() => void remove()}>Delete award</button>}>
+          {!award.title.trim() ? 'Enter a title to save this award.' : !isNew && SAVE_STATE[status.state]}
+        </FormHead>
+        <Section name="Award" note="Add alt titles for translations or romanizations. The Latin view shows the first Latin one.">
+          <NameFields record={award} fields={['title']} onChange={set} first={isNew && !award.title} />
+          <div className="pair">
+            <Language value={award.language} onChange={(language) => set({ language })} />
+            <Link label="Website" value={award.link} onChange={(link) => set({ link })} />
+          </div>
+          <Area label="Short description" rows={2} value={award.description} onChange={(description) => set({ description })} />
         </Section>
-      )}
-      {dialog}
-    </form>
+        <Section name="Sub prizes" note="Offered as choices when you log a book.">
+          <Lines label="One per line" value={award.subPrizes} onChange={(subPrizes) => set({ subPrizes })} />
+        </Section>
+        {stored && (
+          <Section name="Books" note="Logged from this award." count={books.length}>
+            {books.length === 0 ? <p className="quiet">None yet. Choose this award under Found via when you log a book.</p> : (
+              <ul className="lines">
+                {books.map(({ book, via }) => (
+                  <li key={via.id}>
+                    <a href={`#/books/${book.id}`}><Written shown={shownTitle(book, mode)} language={book.language} what="title" /></a>
+                    <span className="quiet">{[via.year, via.subPrize, RESULTS[via.result].toLowerCase()].filter(Boolean).join(', ')}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        )}
+        {dialog}
+      </form>
+    </Window>
   )
 }
