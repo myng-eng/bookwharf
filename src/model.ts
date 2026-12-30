@@ -159,13 +159,16 @@ function amazonCover(link: string) {
   return code && `https://images-na.ssl-images-amazon.com/images/P/${code.toUpperCase()}.01._SCLZZZZZZZ_.jpg`
 }
 
+/** The image a cover link gives. Any link that is not to Amazon is taken to be the image itself. */
+export function linkedCover(link: string) {
+  const url = safeUrl(link)
+  if (!url || isShortLink(url)) return undefined
+  return amazonCover(url) ?? (isAmazon(url) ? undefined : url)
+}
+
 /** The book's own cover link first, then the first ebook link that names a product. */
 export function coverUrl(book: Book) {
-  const own = safeUrl(book.cover ?? '')
-  // Any other link is taken to be the image itself. An Amazon page without a code is not one.
-  const image = own && !isShortLink(own) ? amazonCover(own) ?? (isAmazon(own) ? undefined : own) : undefined
-  if (image) return image
-  return book.ebooks.map((e) => amazonCover(e.link)).find(Boolean)
+  return linkedCover(book.cover ?? '') ?? book.ebooks.map((e) => amazonCover(e.link)).find(Boolean)
 }
 
 export const newId = () => crypto.randomUUID()

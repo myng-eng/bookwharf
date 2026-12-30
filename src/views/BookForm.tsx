@@ -4,7 +4,7 @@ import { Area, Choice, Cover, Language, Link, NameFields, Select, Text } from '.
 import { FormHead, SAVE_STATE, Section, useConfirm } from '../layout'
 import {
   AVAILABILITY, type Award, type AwardResult, type Book, EBOOK_STATUS, type Ebook, RESULTS, VIA_TYPES, type Via, availability,
-  coverUrl, isShortLink, languageName, newAward, newBook, newEbook, newVia, sameTitle, shownAuthor, textLang, tidyNames,
+  coverUrl, isShortLink, languageName, linkedCover, newAward, newBook, newEbook, newVia, sameTitle, shownAuthor, textLang, tidyNames,
 } from '../model'
 import { parseDraft } from '../data'
 import { back, closeWindow } from '../nav'
@@ -173,8 +173,13 @@ export function BookForm({ id }: { id: string }) {
   }
 
   const cover = coverUrl(book)
-  const shortHint = (link: string) =>
-    (!cover && isShortLink(link) ? 'No cover from short links. Open it and paste the full address.' : undefined)
+  const shortHint = (link: string) => (isShortLink(link) ? 'No cover from short links. Open it and paste the full address.' : undefined)
+  const fromEbook = coverUrl({ ...book, cover: undefined })
+  const coverHint = book.cover
+    ? shortHint(book.cover) ?? (!linkedCover(book.cover)
+      ? 'No cover in this link. Paste an image address or an Amazon product page.'
+      : fromEbook && 'Used instead of the ebook link’s cover. Clear this box to go back.')
+    : fromEbook && 'This cover comes from your ebook link. Paste a link here only to replace it.'
   const twins = isNew ? sameTitle(book, data.books.records) : []
   const names = ['title', 'author'] as const
   const commit = () => {
@@ -241,12 +246,11 @@ export function BookForm({ id }: { id: string }) {
           )} />
           {stored && !book.title.trim() && <p className="problem" role="alert">This book has no title. It is listed as Untitled.</p>}
           <div className="pair"><Language value={book.language} onChange={(language) => set({ language })} /></div>
-          {coverOpen || book.cover
+          {coverOpen || book.cover || cover
             ? (
               <div className="cover-field">
                 <Cover src={cover} />
-                <Link label="Cover link" placeholder={cover && !book.cover ? 'From the Amazon link' : 'Image or Amazon page'}
-                  value={book.cover ?? ''} hint={shortHint(book.cover ?? '')}
+                <Link label="Cover link" placeholder="Image or Amazon page" value={book.cover ?? ''} hint={coverHint}
                   onChange={(v) => { setCoverOpen(true); set({ cover: v || undefined }) }} />
               </div>
             )
@@ -287,7 +291,7 @@ export function BookForm({ id }: { id: string }) {
               <Choice legend="Status" value={e.status} options={EBOOK_STATUS} onChange={(s) => setEbook(e.id, { status: s })} />
               <div className="pair">
                 <Language value={e.language} onChange={(language) => setEbook(e.id, { language })} />
-                <Link value={e.link} hint={shortHint(e.link)} onChange={(link) => setEbook(e.id, { link })} />
+                <Link value={e.link} hint={cover ? undefined : shortHint(e.link)} onChange={(link) => setEbook(e.id, { link })} />
               </div>
               <details>
                 <summary>Title and author of this ebook{e.title && <>: <span lang={textLang(e.title, e.language)}>{e.title}</span></>}</summary>
