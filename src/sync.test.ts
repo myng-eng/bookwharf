@@ -228,3 +228,47 @@ describe('Store', () => {
   })
   it('starts empty',() => expect(new Store(memory()).getSnapshot().data).toEqual(emptyData()))
 })
+
+describe('synced settings', () => {
+  const pref = (storage: ReturnType<typeof memory>, key: string) => JSON.parse(storage.getItem(`bookwharf:pref:${key}`) ?? 'null')
+
+  it('uploads this device\'s choices to a repo that has none, then carries them to another', async () => {
+    const repo = new FakeRepo(), first = memory(), second = memory()
+    first.setItem('bookwharf:pref:theme', '"dark"')
+    await device(repo, first)
+    expect(repo.text('settings.json')).toContain('dark')
+    second.setItem('bookwharf:pref:theme', '"light"')
+    await device(repo, second)
+    expect(pref(second, 'theme')).toBe('dark')
+  })
+
+  it('lets the latest change win, one setting at a time', async () => {
+    const repo = new FakeRepo(), first = memory(), second = memory()
+    const a = await device(repo, first), b = await device(repo, second)
+    a.setSetting('theme', 'dark')
+    b.setSetting('autoTranslate', true)
+    await a.sync()
+    await b.sync()
+    await a.sync()
+    for (const s of [first, second]) expect([pref(s, 'theme'), pref(s, 'autoTranslate')]).toEqual(['dark', true])
+    b.setSetting('theme', 'light')
+    await b.sync()
+    await a.sync()
+    expect(pref(first, 'theme')).toBe('light')
+    const n = repo.writes
+    await a.sync()
+    expect(repo.writes).toBe(n)
+  })
+
+  it('leaves an unreadable file alone and still saves books', async () => {
+    const repo = new FakeRepo()
+    repo.seed('settings.json', '{ broken')
+    const s = await device(repo)
+    s.setSetting('theme', 'dark')
+    s.put('books', { ...book('A'), id: 'a' })
+    await s.sync()
+    expect(repo.text('settings.json')).toBe('{ broken')
+    expect(repo.text(bookFile('a'))).toContain('A')
+    expect(s.getSnapshot().status.state).toBe('saved')
+  })
+})

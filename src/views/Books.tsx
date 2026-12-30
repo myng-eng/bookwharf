@@ -134,7 +134,7 @@ export function Books({ mode, setMode, filters, setFilters }: {
           options={{ added: 'Newest added', title: 'Title', author: 'Author' }} />
       </Toolbar>
       <div className="list">
-        {!connection && <p className="notice">These books are only in this browser. <a href="#/settings">Connect GitHub</a> to save them.</p>}
+        {!connection && <p className="notice">These books are only in this browser. <a href="#/settings/data">Connect GitHub</a> to save them.</p>}
         {shown.length === 0 && (
           <div className="empty"><h2>No book matches</h2><p>Check the spelling, or remove a filter.</p></div>
         )}
@@ -165,7 +165,7 @@ function Empty() {
         <a className="button primary" href="#/books/new">Add book</a>
         <a className="button" href="#/books/bulk">Bulk add</a>
       </div>
-      {!connection && <p>If you already have a catalog, <a href="#/settings">connect GitHub</a> to load it.</p>}
+      {!connection && <p>If you already have a catalog, <a href="#/settings/data">connect GitHub</a> to load it.</p>}
     </div>
   )
 }

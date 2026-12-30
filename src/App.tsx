@@ -66,7 +66,7 @@ export function App() {
       </header>
       {/* Saving is silent while it works. A problem gets a bar that says what to do. */}
       {status.state === 'error' && (
-        <p className="alert" role="alert"><span>{status.message}</span> {route.page !== 'settings' && <a href="#/settings">Fix in Settings</a>}</p>
+        <p className="alert" role="alert"><span>{status.message}</span> {route.tab !== 'data' && <a href="#/settings/data">Fix in Settings</a>}</p>
       )}
       {status.state === 'offline' && (
         <p className="alert calm" role="status">You are offline. Changes are kept in this browser and saved when you reconnect.</p>
@@ -74,7 +74,7 @@ export function App() {
       <main ref={main} tabIndex={-1}>
         {list === 'books' && <Books mode={mode} setMode={setMode} filters={filters} setFilters={setFilters} />}
         {list === 'awards' && <Awards mode={mode} setMode={setMode} filters={awardFilters} setFilters={setAwardFilters} />}
-        {list === 'settings' && <Settings />}
+        {list === 'settings' && <Settings tab={route.tab} />}
         {route.page === 'import' && <Import data={route.id} />}
       </main>
       {route.page === 'books' && route.id === 'bulk' && <BulkForm />}

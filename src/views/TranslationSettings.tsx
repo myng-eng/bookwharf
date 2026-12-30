@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Section } from '../layout'
 import { languageName } from '../model'
-import { usePref } from '../prefs'
-import { useStore } from '../store'
+import { useSetting, useStore } from '../store'
 import { type Model, downloadModel, hasTranslator, isForeign, modelFor } from '../translate'
 
 const STATUS: Record<Model, string> = {
   available: 'Ready', downloadable: 'Not downloaded', downloading: 'Downloading', unavailable: 'Not supported',
+}
+
+export function SyncNote() {
+  const { connection } = useStore()
+  return <p className="hint">{connection ? 'Synced across devices' : 'This device only'}</p>
 }
 
 function Language({ code }: { code: string }) {
@@ -45,7 +49,7 @@ function Language({ code }: { code: string }) {
 
 export function TranslationSettings() {
   const { data } = useStore()
-  const [auto, setAuto] = usePref('autoTranslate', false)
+  const [auto, setAuto] = useSetting('autoTranslate', false)
   const languages = [...new Set(data.books.records.map((b) => b.language).filter(isForeign))]
     .sort((a, b) => languageName(a).localeCompare(languageName(b)))
   return (
@@ -56,6 +60,7 @@ export function TranslationSettings() {
             <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
             <span>Auto-translate imports</span>
           </label>
+          <SyncNote />
           {languages.length > 0 && <ul>{languages.map((code) => <Language key={code} code={code} />)}</ul>}
         </>
       )}

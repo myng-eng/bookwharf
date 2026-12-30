@@ -42,7 +42,7 @@ export function Import({ data }: { data: string }) {
       {!readFound(data) && (
         <div className="empty">
           <h1>Nothing to add</h1>
-          <p>Open a book page on Amazon and click the bookmark there. <a href="#/settings">Set it up in Settings</a></p>
+          <p>Open a book page on Amazon and click the bookmark there. <a href="#/settings/import">Set it up in Settings</a></p>
         </div>
       )}
       {dialog}

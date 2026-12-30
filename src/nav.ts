@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 
-export interface Route { page: string; id: string; edit: boolean }
+export interface Route { page: string; id: string; edit: boolean; tab?: string }
 const readRoute = (): Route => {
   const [page = '', id = '', action = ''] = location.hash.replace(/^#\/?/, '').split('/')
-  return ['books', 'awards', 'settings', 'import'].includes(page)
+  // A settings tab is part of the page, not a record to open in a window.
+  if (page === 'settings') return { page, id: '', edit: false, tab: id }
+  return ['books', 'awards', 'import'].includes(page)
     ? { page, id, edit: action === 'edit' }
     : { page: 'books', id: '', edit: false }
 }

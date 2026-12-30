@@ -1,6 +1,9 @@
 import { type Data, FILES, type Kind, emptyData, merge, mergeData, parse, serialize, toFiles } from './data'
 import { GitHubError, type Remote, github } from './github'
 import type { Award, Book } from './model'
+import {
+  SETTINGS_FILE, type SettingKey, type Settings, mergeSettings, parseSettings, readSettings, serializeSettings, writeSettings,
+} from './settings'
 
 export interface Connection {
   repo: string
@@ -103,11 +106,27 @@ export class Store {
   }
 
   private change(data: Data) {
-    const stored = this.persist(data)
+    this.schedule(this.persist(data))
+  }
+
+  private schedule(stored: boolean) {
     if (!this.snap.connection) return
     if (stored) this.setStatus('pending')
     clearTimeout(this.timer)
     this.timer = setTimeout(() => void this.sync(), this.delay)
+  }
+
+  /** A choice that follows you across devices. */
+  setSetting(key: SettingKey, value: unknown) {
+    const settings = readSettings(this.storage)
+    let stored = true
+    try {
+      writeSettings(this.storage, { ...settings, [key]: { value, at: this.stamp(settings[key]?.at || undefined) } })
+    } catch {
+      stored = false // A full browser store only costs the preference, not data.
+    }
+    this.set({})
+    if (stored) this.schedule(true)
   }
 
   private stamp(before?: string) {
@@ -191,7 +210,7 @@ export class Store {
         }
       }
       if (!current()) return
-      const clean = this.changed().length === 0
+      const clean = this.changed().length === 0 && !this.settingsChanged()
       this.set({ status: { state: clean ? 'saved' : 'pending', message: '', pulled: true } })
       if (!clean) this.again = true
     } catch (e) {
@@ -230,5 +249,35 @@ export class Store {
       if (!current()) return
       this.seen[name] = { sha, text }
     }
+    await this.exchangeSettings(remote, shas[SETTINGS_FILE], current)
+  }
+
+  private settingsChanged() {
+    const seen = this.seen[SETTINGS_FILE]
+    const local = readSettings(this.storage)
+    if (!seen) return Object.keys(local).length > 0
+    const remote = parseSettings(seen.text)
+    return !!remote && serializeSettings(mergeSettings(remote, local)) !== seen.text
+  }
+
+  private async exchangeSettings(remote: Remote, sha: string | undefined, current: () => boolean) {
+    if (!sha) delete this.seen[SETTINGS_FILE]
+    else {
+      const text = this.seen[SETTINGS_FILE]?.sha === sha ? this.seen[SETTINGS_FILE].text : await remote.read(sha)
+      if (!current()) return
+      this.seen[SETTINGS_FILE] = { sha, text }
+    }
+    const seen = this.seen[SETTINGS_FILE]
+    const theirs: Settings | null = seen ? parseSettings(seen.text) : {}
+    // A file that cannot be read is left alone, and does not stop the books from saving.
+    if (!theirs) return
+    const merged = mergeSettings(readSettings(this.storage), theirs)
+    if (!Object.keys(merged).length) return
+    writeSettings(this.storage, merged)
+    this.set({})
+    const text = serializeSettings(merged)
+    if (seen?.text === text) return
+    const next = await remote.write(SETTINGS_FILE, text, seen?.sha, 'Update settings')
+    if (current()) this.seen[SETTINGS_FILE] = { sha: next, text }
   }
 }

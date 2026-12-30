@@ -22,7 +22,7 @@ Worked out from a book's ebooks. The first match wins:
 
 ## Data
 
-The data repo holds `awards.json` and up to 16 book files, `books-0.json` to `books-f.json`. A book's id decides its file (`bookFile` in `src/data.ts`), so a save uploads only the files that changed. A `books.json` from before the split is still read but no longer written. Each file looks like this:
+The data repo holds `awards.json` and up to 16 book files, `books-0.json` to `books-f.json`. A book's id decides its file (`bookFile` in `src/data.ts`), so a save uploads only the files that changed. A `books.json` from before the split is still read but no longer written. `settings.json` holds the theme and auto-translate choices. Each book file looks like this:
 
 ```json
 { "version": 1, "books": [], "deleted": {} }

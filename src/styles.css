@@ -450,3 +450,10 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .model { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; min-height: 56px; border-bottom: 1px solid var(--line); }
 .model div { display: grid; }
 .model strong { font-family: var(--sans); }
+
+.tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.tabs a { flex: 1; display: grid; place-items: center; min-height: 48px; padding: 0 0.75rem; font: 700 0.875rem/1 var(--sans); text-transform: uppercase; text-decoration: none; white-space: nowrap; color: var(--ink); }
+.tabs a:hover { text-decoration: underline; }
+.tabs a[aria-current] { background: var(--ink); color: var(--canvas); }
+.tabs a:focus-visible { outline-offset: -5px; }
+.tabs + .sec { border-top: 0; }
