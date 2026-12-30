@@ -2,21 +2,21 @@ import { useState } from 'react'
 import { Area, External, Language, Lines, Link, NameFields, Select, Written, counted } from '../fields'
 import { type Chip, FormHead, SAVE_STATE, Section, Toolbar, useConfirm, useFetching } from '../layout'
 import {
-  AVAILABILITY, type Award, type AwardFilters, type Book, NO_AWARD_FILTERS, RESULTS, type ViewMode, availability, booksOf, languageName,
+  AVAILABILITY, type Award, type AwardFilters, type Book, NO_AWARD_FILTERS, type ViewMode, availability, awardGroups, booksOf, languageName,
   newAward, selectAwards, shownTitle, tidyNames,
 } from '../model'
 import { parseDraft } from '../data'
-import { back } from '../nav'
+import { back, closeWindow } from '../nav'
 import { readPref, usePref, writePref } from '../prefs'
 import { store, useStore } from '../store'
 import { Window, WindowControls } from '../window'
 
-const linked = (books: Book[], id: string) =>
+export const linked = (books: Book[], id: string) =>
   books.flatMap((book) => book.vias.flatMap((via) => (via.type === 'award' && via.awardId === id ? [{ book, via }] : [])))
     .sort((a, b) => b.via.year.localeCompare(a.via.year))
 
 /** How far the books of one award have got, in the same colours and order as the Books page. */
-function Depth({ books }: { books: Book[] }) {
+export function Depth({ books }: { books: Book[] }) {
   const parts = AVAILABILITY.map((a) => ({ ...a, n: books.filter((b) => availability(b) === a.key).length })).filter((a) => a.n)
   return (
     <div className="depth">
@@ -70,10 +70,6 @@ export function Awards({ mode, setMode, filters, setFilters }: {
       </>
     )
   }
-  const groups = [
-    { key: 'with', name: 'With books', note: 'You logged a book from it', list: shown.filter((a) => booksOf(books, a.id).length) },
-    { key: 'without', name: 'No books yet', note: 'Nothing logged from it', list: shown.filter((a) => !booksOf(books, a.id).length) },
-  ]
   return (
     <>
       <h1 className="sr">Awards</h1>
@@ -89,12 +85,12 @@ export function Awards({ mode, setMode, filters, setFilters }: {
       </Toolbar>
       <div className="list">
         {shown.length === 0 && <div className="empty"><h2>No award matches</h2><p>Check the spelling, or remove a filter.</p></div>}
-        {groups.filter((g) => g.list.length).map((g) => {
+        {awardGroups(shown, books).filter((g) => g.awards.length).map((g) => {
           const isOpen = !collapsed.includes(g.key)
           return (
-            <Section key={g.key} name={g.name} note={g.note} count={g.list.length} open={isOpen}
+            <Section key={g.key} name={g.name} note={g.note} count={g.awards.length} open={isOpen}
               onToggle={() => setCollapsed(isOpen ? [...collapsed, g.key] : collapsed.filter((k) => k !== g.key))}>
-              <ul className="cards">{g.list.map((a) => <AwardCard key={a.id} award={a} books={booksOf(books, a.id)} mode={mode} />)}</ul>
+              <ul className="cards">{g.awards.map((a) => <AwardCard key={a.id} award={a} books={booksOf(books, a.id)} mode={mode} />)}</ul>
             </Section>
           )
         })}
@@ -103,7 +99,7 @@ export function Awards({ mode, setMode, filters, setFilters }: {
   )
 }
 
-export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
+export function AwardForm({ id }: { id: string }) {
   const { data, status } = useStore()
   const [ask, dialog] = useConfirm()
   const isNew = id === 'new'
@@ -115,7 +111,7 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
   if (deleted) return null
   if (!award) {
     return (
-      <Window label="Award not found" onClose={() => back('#/awards')}>
+      <Window label="Award not found" onClose={closeWindow}>
         <div className="empty"><WindowControls /><h1>Award not found</h1><p><a href="#/awards">Back to awards</a></p></div>
       </Window>
     )
@@ -129,25 +125,32 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
     }
   }
   const books = linked(data.books.records, award.id)
-  const leave = () => back('#/awards')
-  const save = () => {
-    if (!award.title.trim()) return
+  const commit = () => {
     if (!stored) {
       store.put('awards', tidyNames(award))
       writePref('awardDraft', null)
     } else if (JSON.stringify(tidyNames(award)) !== JSON.stringify(award)) {
       store.put('awards', tidyNames(award))
     }
-    leave()
+  }
+  // Done goes back to the info screen; a new award has none behind it.
+  const save = () => {
+    if (!award.title.trim()) return
+    commit()
+    if (isNew) closeWindow()
+    else back(`awards/${award.id}`)
   }
   // Closing keeps everything: an edit is tidied like Done, and a new award stays a draft.
-  const close = () => (stored && award.title.trim() ? save() : leave())
+  const close = () => {
+    if (stored && award.title.trim()) commit()
+    closeWindow()
+  }
   const cancel = async () => {
     const untouched = JSON.stringify({ ...award, id: '', createdAt: '', updatedAt: '' }) === JSON.stringify({ ...newAward(), id: '', createdAt: '', updatedAt: '' })
     if (!untouched && !(await ask('Discard what you entered for this award?', 'Discard'))) return
     setDeleted(true)
     writePref('awardDraft', null)
-    leave()
+    closeWindow()
   }
   const remove = async () => {
     const users = [...new Set(books.map(({ book }) => book))]
@@ -158,7 +161,7 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
     setDeleted(true)
     for (const book of users) store.put('books', { ...book, vias: book.vias.filter((v) => v.type !== 'award' || v.awardId !== award.id) })
     store.remove('awards', award.id)
-    leave()
+    closeWindow()
   }
   return (
     <Window label={isNew ? 'Add award' : 'Edit award'} onClose={close}>
@@ -179,20 +182,6 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
         <Section name="Sub prizes" note="Offered as choices when you log a book.">
           <Lines label="One per line" value={award.subPrizes} onChange={(subPrizes) => set({ subPrizes })} />
         </Section>
-        {stored && (
-          <Section name="Books" note="Logged from this award." count={books.length}>
-            {books.length === 0 ? <p className="quiet">None yet. Choose this award under Found via when you log a book.</p> : (
-              <ul className="lines">
-                {books.map(({ book, via }) => (
-                  <li key={via.id}>
-                    <a href={`#/books/${book.id}`}><Written shown={shownTitle(book, mode)} language={book.language} what="title" /></a>
-                    <span className="quiet">{[via.year, via.subPrize, via.result && RESULTS[via.result].toLowerCase()].filter(Boolean).join(', ')}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-        )}
         {dialog}
       </form>
     </Window>

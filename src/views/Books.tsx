@@ -1,13 +1,13 @@
 import { External, Select, Written, counted } from '../fields'
 import { type Chip, Section, Toolbar, useFetching } from '../layout'
 import {
-  AVAILABILITY, type Award, type Availability, type Book, EBOOK_STATUS, type Filters, NO_FILTERS, RESULTS, VIA_TYPES, type Via,
-  type ViewMode, availability, languageName, selectBooks, shownAuthor, shownTitle,
+  type Award, type Availability, type Book, EBOOK_STATUS, type Filters, NO_FILTERS, RESULTS, VIA_TYPES, type Via,
+  type ViewMode, bookGroups, languageName, selectBooks, shownAuthor, shownTitle,
 } from '../model'
 import { usePref } from '../prefs'
 import { useStore } from '../store'
 
-function ViaLine({ via, awards, mode }: { via: Via; awards: Award[]; mode: ViewMode }) {
+export function ViaLine({ via, awards, mode }: { via: Via; awards: Award[]; mode: ViewMode }) {
   if (via.type === 'award') {
     const award = awards.find((a) => a.id === via.awardId)
     const rest = [via.year, via.subPrize, via.result && RESULTS[via.result].toLowerCase()].filter(Boolean).map((part) => `, ${part}`).join('')
@@ -95,8 +95,7 @@ export function Books({ mode, setMode, filters, setFilters }: {
         {shown.length === 0 && (
           <div className="empty"><h2>No book matches</h2><p>Check the spelling, or remove a filter.</p></div>
         )}
-        {AVAILABILITY.map(({ key, label, meaning }) => {
-          const group = shown.filter((b) => availability(b) === key)
+        {bookGroups(shown).map(({ key, label, meaning, books: group }) => {
           if (filtering && !group.length) return null
           const isOpen = !collapsed.includes(key)
           return (

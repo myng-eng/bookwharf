@@ -212,6 +212,10 @@ export function selectBooks(books: Book[], awards: Award[], f: Filters, mode: Vi
   return kept.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
+/** The sections of the Books page, in the order they are shown. */
+export const bookGroups = (shown: Book[]) =>
+  AVAILABILITY.map((a) => ({ ...a, books: shown.filter((b) => availability(b) === a.key) }))
+
 export interface AwardFilters {
   query: string
   language: string
@@ -237,3 +241,16 @@ export function selectAwards(awards: Award[], books: Book[], f: AwardFilters, mo
   if (f.sort === 'added') return kept.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   return kept.sort(byTitle)
 }
+
+/** The sections of the Awards page, in the order they are shown. */
+export function awardGroups(shown: Award[], books: Book[]) {
+  const used = (a: Award) => booksOf(books, a.id).length > 0
+  return [
+    { key: 'with', name: 'With books', note: 'You logged a book from it', awards: shown.filter(used) },
+    { key: 'without', name: 'No books yet', note: 'Nothing logged from it', awards: shown.filter((a) => !used(a)) },
+  ]
+}
+
+/** The main and alternative names other than the one shown. */
+export const otherNames = (main: string, alts: string[], shown: string) =>
+  [...new Set([main, ...alts])].filter((name) => name.trim() && name !== shown)

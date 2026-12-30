@@ -7,7 +7,7 @@ import {
   languageName, newAward, newBook, newEbook, newVia, textLang, tidyNames,
 } from '../model'
 import { parseDraft } from '../data'
-import { back } from '../nav'
+import { back, closeWindow } from '../nav'
 import { readPref, writePref } from '../prefs'
 import { store, useStore } from '../store'
 import { Window, WindowControls } from '../window'
@@ -131,7 +131,7 @@ export function BookForm({ id }: { id: string }) {
   if (deleted) return null
   if (!book) {
     return (
-      <Window label="Book not found" onClose={() => back('#/books')}>
+      <Window label="Book not found" onClose={closeWindow}>
         <div className="empty">
           <WindowControls />
           <h1>Book not found</h1>
@@ -152,33 +152,40 @@ export function BookForm({ id }: { id: string }) {
   const setEbook = (eid: string, part: Partial<Ebook>) =>
     set({ ebooks: book.ebooks.map((x) => (x.id === eid ? { ...x, ...part } : x)) })
   const group = AVAILABILITY.find((a) => a.key === availability(book))!
-  const leave = () => back('#/books')
 
   const names = ['title', 'author'] as const
-  const save = () => {
-    if (!book.title.trim()) return
+  const commit = () => {
     if (!stored) {
       store.put('books', tidyNames(book))
       writePref('draft', null)
     } else if (JSON.stringify(tidyNames(book)) !== JSON.stringify(book)) {
       store.put('books', tidyNames(book))
     }
-    leave()
+  }
+  // Done goes back to the info screen; a new book has none behind it.
+  const save = () => {
+    if (!book.title.trim()) return
+    commit()
+    if (isNew) closeWindow()
+    else back(`books/${book.id}`)
   }
   // Closing keeps everything: an edit is tidied like Done, and a new book stays a draft.
-  const close = () => (stored && book.title.trim() ? save() : leave())
+  const close = () => {
+    if (stored && book.title.trim()) commit()
+    closeWindow()
+  }
   const cancel = async () => {
     const untouched = JSON.stringify({ ...book, id: '', createdAt: '', updatedAt: '' }) === JSON.stringify({ ...newBook(), id: '', createdAt: '', updatedAt: '' })
     if (!untouched && !(await ask('Discard what you entered for this book?', 'Discard'))) return
     setDeleted(true)
     writePref('draft', null)
-    leave()
+    closeWindow()
   }
   const remove = async () => {
     if (!(await ask(`Delete "${book.title || 'Untitled'}" from your catalog? This also removes it on your other devices.`, 'Delete book'))) return
     setDeleted(true)
     store.remove('books', book.id)
-    leave()
+    closeWindow()
   }
 
   return (

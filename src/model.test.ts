@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  type Ebook, NO_AWARD_FILTERS, NO_FILTERS, availability, bulkBooks, fold, isLatin, newAward, newBook, newEbook, newVia, repeatedTitles, safeUrl, selectAwards, selectBooks,
+  type Ebook, NO_AWARD_FILTERS, NO_FILTERS, availability, awardGroups, bookGroups, otherNames, bulkBooks, fold, isLatin, newAward, newBook, newEbook, newVia, repeatedTitles, safeUrl, selectAwards, selectBooks,
   shownTitle, textLang, tidyNames,
 } from './model'
 
@@ -124,5 +124,22 @@ describe('bulk add', () => {
   it('names repeated titles, keeping accents apart', () => {
     const have = [{ ...newBook(), title: 'Ma', altTitles: ['Snow Country'] }]
     expect(repeatedTitles('má\nsnow  country\nNew\nnew', have)).toEqual(['snow  country', 'new'])
+  })
+})
+
+describe('list sections', () => {
+  it('groups books in page order', () => {
+    const sailed = { ...newBook(), ebooks: ebooks('sailed') }
+    const unknown = newBook()
+    expect(bookGroups([sailed, unknown]).flatMap((g) => g.books)).toEqual([unknown, sailed])
+  })
+  it('puts awards with books first', () => {
+    const idle = newAward()
+    const used = newAward()
+    const book = { ...newBook(), vias: [{ ...newVia('award'), awardId: used.id } as ReturnType<typeof newVia>] }
+    expect(awardGroups([idle, used], [book]).flatMap((g) => g.awards)).toEqual([used, idle])
+  })
+  it('lists the other names once', () => {
+    expect(otherNames('雪国', ['Snow Country', '', 'Snow Country'], 'Snow Country')).toEqual(['雪国'])
   })
 })
