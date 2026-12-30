@@ -165,6 +165,7 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .tone > .strip :focus-visible { outline-color: #000; }
 .strip h2 button { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 44px; padding: 0; font: inherit; text-transform: inherit; color: inherit; background: none; border: 0; text-align: left; }
 .strip .name { white-space: nowrap; }
+.count, .total { flex: none; white-space: nowrap; } /* The body breaks words anywhere, which would stack the digits. */
 .count { font: 700 1.125rem/1 var(--sans); }
 .body { padding: 1rem var(--gutter) 1.25rem; min-width: 0; }
 
