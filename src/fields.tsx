@@ -1,5 +1,5 @@
 import { useRef, type InputHTMLAttributes, type ReactNode, useId, useState } from 'react'
-import { type Availability, type EbookStatus, LANGUAGES, type Shown, type Titled, languageFlag, languageName, safeUrl, textLang } from './model'
+import { type Availability, type EbookStatus, LANGUAGES, type Shown, type Titled, isLatin, languageFlag, languageName, safeUrl, textLang } from './model'
 
 export function Text({ label, value, onChange, hint, options, ...rest }: {
   label: string; value: string; onChange: (v: string) => void; hint?: string; options?: string[]
@@ -111,6 +111,9 @@ export function NameFields<T extends Titled & { language: string }>({ record, fi
         const { label, alt, list } = NAMES[f]
         const main = r[f] as string
         const others = r[list] as string[]
+        // The Latin view shows the first Latin alternative, so picking one moves it to the top.
+        const latin = others.flatMap((o, i) => (o.trim() && isLatin(o) ? [i] : []))
+        const picking = !!main.trim() && !isLatin(main) && latin.length > 1
         return (
           <div className="names-of" key={f}>
             <Text label={label} value={main} lang={lang(main)} data-first={(first && f === 'title') || undefined} onChange={(v) => change({ [f]: v })} />
@@ -118,7 +121,16 @@ export function NameFields<T extends Titled & { language: string }>({ record, fi
             {others.map((value, i) => {
               const name = others.length > 1 ? `${alt} ${i + 1}` : alt
               return (
-                <div className="with-button" key={i}>
+                <div className={picking ? 'with-button picking' : 'with-button'} key={i}>
+                  {picking && (latin.includes(i) ? (
+                    <button type="button" className="latin-pick" aria-pressed={i === latin[0]} aria-label={`Show ${name.toLowerCase()} in Latin view`}
+                      onClick={(e) => {
+                        const box = e.currentTarget.closest('.names-of')
+                        setAdded('')
+                        change({ [list]: [value, ...others.filter((_, j) => j !== i)] })
+                        box?.querySelector<HTMLElement>('.latin-pick')?.focus()
+                      }} />
+                  ) : <span />)}
                   <Text label={name} value={value} lang={lang(value)} autoFocus={added === list && i === others.length - 1}
                     onChange={(v) => change({ [list]: others.map((o, j) => (j === i ? v : o)) })} />
                   <button type="button" className="plain" onClick={(e) => {
@@ -129,6 +141,7 @@ export function NameFields<T extends Titled & { language: string }>({ record, fi
                   }}>
                     Remove<span className="sr"> {name.toLowerCase()}</span>
                   </button>
+                  {picking && i === latin[0] && <p className="latin-note">Shown in Latin view</p>}
                 </div>
               )
             })}
