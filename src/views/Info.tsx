@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react'
-import { External, Flag, Written } from '../fields'
+import { External, Flag, NoLatin, Written } from '../fields'
 import {
   AVAILABILITY, type Award, type AwardFilters, type Book, EBOOK_STATUS, type Filters, RESULTS, type ViewMode, availability, awardGroups, bookGroups,
   booksOf, otherNames, selectAwards, selectBooks, shownAuthor, shownTitle, textLang,
@@ -23,7 +23,7 @@ function Heading({ record, language, mode }: { record: Book | Award; language: s
   const others = otherNames(record.title, record.altTitles, title.text)
   return (
     <>
-      <h1>{title.text ? <Written shown={title} language={language} what="title" /> : 'Untitled'}</h1>
+      <h1>{title.text ? <Written shown={title} language={language} /> : 'Untitled'}</h1>
       {others.length > 0 && <p className="quiet"><Names names={others} language={language} /></p>}
     </>
   )
@@ -37,10 +37,11 @@ function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: V
     <>
       <div className={`info-head tinted tone-${group.key}`}>
         <p className="status">{group.label}</p>
+        <NoLatin title={shownTitle(book, mode)} author={author} edit={`#/books/${book.id}/edit`} />
         <Heading record={book} language={book.language} mode={mode} />
         {(author.text || book.language) && (
           <p className="byline">
-            {author.text && <Written shown={author} language={book.language} what="author" />}
+            {author.text && <Written shown={author} language={book.language} />}
             {otherAuthors.length > 0 && <> (<Names names={otherAuthors} language={book.language} />)</>}
             {author.text && book.language && ' '}
             {book.language && <Flag code={book.language} />}
@@ -97,6 +98,7 @@ function AwardInfo({ award, books, mode }: { award: Award; books: Book[]; mode: 
   return (
     <>
       <div className="info-head">
+        <NoLatin title={shownTitle(award, mode)} edit={`#/awards/${award.id}/edit`} />
         <Heading record={award} language={award.language} mode={mode} />
         {(award.language || award.link) && (
           <p className="byline">{award.language && <Flag code={award.language} />}{award.language && award.link && ' '}{award.link && <External href={award.link}>website</External>}</p>
@@ -111,7 +113,7 @@ function AwardInfo({ award, books, mode }: { award: Award; books: Book[]; mode: 
             return (
               <li key={via.id}>
                 <strong className="year">{via.year}</strong>
-                <a href={`#/books/${book.id}`}><Written shown={shownTitle(book, mode)} language={book.language} what="title" /></a>
+                <a href={`#/books/${book.id}`}><Written shown={shownTitle(book, mode)} language={book.language} /></a>
                 <span className="quiet">{[via.subPrize, via.result && RESULTS[via.result]].filter(Boolean).join(', ')}</span>
                 <span className={`badge tone-${group.key}`}>{group.label}</span>
               </li>

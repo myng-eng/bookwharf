@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Area, Flag, Language, Lines, Link, NameFields, Select, Written, counted } from '../fields'
+import { Area, Flag, NoLatin, Language, Lines, Link, NameFields, Select, Written, counted } from '../fields'
 import { type Chip, FormHead, SAVE_STATE, Section, Toolbar, useConfirm, useFetching } from '../layout'
 import {
   AVAILABILITY, type Award, type AwardFilters, type Book, NO_AWARD_FILTERS, type ViewMode, availability, awardGroups, booksOf, languageName,
@@ -34,12 +34,13 @@ function AwardCard({ award, books, mode }: { award: Award; books: Book[]; mode: 
     <li className="card award">
       <h3>
         <a href={`#/awards/${award.id}`}>
-          {award.title ? <Written shown={shownTitle(award, mode)} language={award.language} what="title" /> : 'Untitled award'}
+          {award.title ? <Written shown={shownTitle(award, mode)} language={award.language} /> : 'Untitled award'}
         </a>
         {/* Shown before the name by styles.css; after it here, so the heading is read name first. */}
         {award.language && <Flag code={award.language} />}
         <span className="total">{books.length}<span className="sr"> {books.length === 1 ? 'book' : 'books'}</span></span>
       </h3>
+      <NoLatin title={shownTitle(award, mode)} edit={`#/awards/${award.id}/edit`} />
       {books.length > 0 && (
         <ul className="statuses" aria-label="Books by status">
           {byAvailability(books).map((p) => <li key={p.key} className={`badge tone-${p.key}`}>{p.n} {p.label.toLowerCase()}</li>)}

@@ -37,7 +37,7 @@ All are system fonts, with CJK fallbacks. No web fonts.
 
 **Book card.** White block holding the title and author, with the original language's flag to their left. Then a black rule and a body tinted by availability: one line per ebook (language, then status), and where the book was found, under a rule, one source per line.
 
-**Award result.** On the card and the info screen an award reads label, name, year, then any sub prize. The label is a soft fill with no border, holding a black medal and the word: solid for Winner, half for Shortlisted, empty for Longlisted.
+**Missing Latin name.** In the Latin view a record shows its original name, with an amber "!" on the card’s corner or at the top right of the info screen. A click says what is missing and links to the form.\n\n**Award result.** On the card and the info screen an award reads label, name, year, then any sub prize. The label is a soft fill with no border, holding a black medal and the word: solid for Winner, half for Shortlisted, empty for Longlisted.
 
 **Award card.** White throughout: flag, name and book count, then one row of status labels. An award with no books is the title row alone.
 

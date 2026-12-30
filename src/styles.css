@@ -49,9 +49,8 @@ button, a[href], summary, select, label[for], label:has(input[type='radio'], inp
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.quiet, .hint, .nolatin { color: var(--quiet); }
-.hint, .nolatin { font-size: 0.875rem; }
-.nolatin { font-weight: 400; text-transform: none; }
+.quiet, .hint { color: var(--quiet); }
+.hint { font-size: 0.875rem; }
 
 /* Black banner; the current page is the yellow sticker. */
 .top { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; padding: 0.375rem var(--gutter); background: var(--frame); color: #fff; }
@@ -192,12 +191,21 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .editions li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.2rem 0; }
 .st { font: 700 0.875rem/1.4 var(--sans); white-space: nowrap; }
 .st-unavailable { font-weight: 400; }
+/* A missing Latin name: an amber mark on the card's corner, or at the top right of the info screen. */
+.gap { position: absolute; z-index: 1; top: -0.625rem; right: -0.625rem; width: 1.25rem; height: 1.25rem; min-height: 0; padding: 0; border: 1.5px solid #8a5000; border-radius: 50%; background: #fff; color: #8a5000; font: 700 0.75rem/1 var(--sans); cursor: pointer; }
+.card > .gap, .card > .gap-note { margin: 0; }
+.gap::after { content: ''; position: absolute; inset: -0.5rem; } /* A larger target than the mark. */
+.info-head { position: relative; }
+.info-head .gap { top: 0.75rem; right: var(--gutter); }
+.gap-note { position: fixed; inset: auto; margin: 0; max-width: 15rem; padding: 0.5rem 0.75rem; background: var(--canvas); color: var(--ink); border: 1px solid var(--line); box-shadow: 3px 3px 0 var(--line); font-size: 0.875rem; }
+.gap-note p { margin: 0 0 0.25rem; }
+
 /* Award cards: flag, name and book count over one white row of status labels. */
 .card.award { gap: 0; padding-bottom: 0; background: var(--canvas); color: var(--ink); }
 .card.award > h3 { flex: 1 0 auto; display: flex; align-items: flex-start; gap: 0.5rem; margin: 0; }
 .card.award .flag { order: -1; flex: none; margin-top: 0.05rem; }
 .card.award .total { margin-left: auto; }
-.card.award > h3:only-child { border-bottom: 0; }
+.card.award > h3:not(:has(~ .statuses)) { border-bottom: 0; }
 .card.award > .statuses { display: flex; flex-wrap: wrap; align-content: center; gap: 0.375rem; min-height: 2.75rem; margin: 0; padding: 0.5rem 0.75rem; }
 .card.award :focus-visible { outline-color: var(--ink); }
 .depth { padding-top: 0.5rem; }
@@ -317,7 +325,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .prose { white-space: pre-wrap; }
 /* A book's title block takes its availability colour. */
 .info-head.tinted { background: var(--tint); color: #000; border-bottom: 1px solid var(--line); }
-.info-head.tinted .quiet, .info-head.tinted .nolatin { color: #000; }
+.info-head.tinted .quiet { color: #000; }
 .status { font: 700 0.875rem/1 var(--sans); text-transform: uppercase; }
 .facts { margin: 0; padding: 0 var(--gutter) 1rem; }
 .facts > div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 0 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }

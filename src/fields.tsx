@@ -1,4 +1,4 @@
-import { type InputHTMLAttributes, type ReactNode, useId, useState } from 'react'
+import { useRef, type InputHTMLAttributes, type ReactNode, useId, useState } from 'react'
 import { LANGUAGES, type Shown, type Titled, languageFlag, languageName, safeUrl, textLang } from './model'
 
 export function Text({ label, value, onChange, hint, options, ...rest }: {
@@ -143,12 +143,37 @@ export function NameFields<T extends Titled & { language: string }>({ record, fi
 
 export const counted = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
 
-export const Written = ({ shown, language, what }: { shown: Shown; language: string; what: string }) => (
-  <>
-    <span lang={textLang(shown.text, language)}>{shown.text}</span>
-    {shown.noLatin && <span className="nolatin"> (no Latin {what})</span>}
-  </>
+export const Written = ({ shown, language }: { shown: Shown; language: string }) => (
+  <span lang={textLang(shown.text, language)}>{shown.text}</span>
 )
+
+/** In the Latin view, marks a record that has no Latin name. A click says what is missing. */
+export function NoLatin({ title, author, edit }: { title: Shown; author?: Shown; edit: string }) {
+  const id = useId()
+  const note = useRef<HTMLDivElement>(null)
+  const missing = [title.noLatin && 'title', author?.noLatin && 'author'].filter(Boolean)
+  if (missing.length === 0) return null
+  const label = `No Latin ${missing.join(' or ')} yet.`
+  /* The note sits in the top layer, so it is placed under its button by hand, and closes if the page moves. */
+  const open = (button: HTMLElement) => {
+    const el = note.current
+    if (!el || el.matches(':popover-open')) return
+    const at = button.getBoundingClientRect()
+    el.style.top = `${at.bottom + 6}px`
+    el.style.right = `${Math.max(8, document.documentElement.clientWidth - at.right)}px`
+    addEventListener('scroll', () => el.isConnected && el.hidePopover(), { capture: true, once: true })
+  }
+  return (
+    <>
+      <button type="button" className="gap" popoverTarget={id} aria-label={label} onClick={(e) => open(e.currentTarget)}>!</button>
+      <div ref={note} id={id} popover="auto" className="gap-note">
+        <p>{label}</p>
+        <a href={edit} onClick={() => note.current?.hidePopover()}>Add {missing.length > 1 ? 'them' : 'it'}</a>
+      </div>
+    </>
+  )
+}
+
 // Images, because Windows draws flag emoji as two letters. The list matches the countries in model.ts.
 const FLAGS = import.meta.glob<string>(
   '../node_modules/flag-icons/flags/4x3/{gb,vn,jp,cn,tw,kr,sa,bd,cz,dk,nl,fi,fr,de,gr,il,in,hu,is,id,it,no,ir,pl,pt,ro,ru,es,se,th,tr,ua,pk}.svg',

@@ -1,4 +1,4 @@
-import { External, Flag, Select, Written, counted } from '../fields'
+import { External, Flag, NoLatin, Select, Written, counted } from '../fields'
 import { type Chip, Section, Toolbar, useFetching } from '../layout'
 import {
   type Award, type Availability, type Book, type Ebook, EBOOK_STATUS, type Filters, NO_FILTERS, RESULTS, VIA_TYPES, type Via,
@@ -25,7 +25,7 @@ export function ViaLine({ via, awards, mode }: { via: Via; awards: Award[]; mode
     return (
       <>
         {via.result && <Result result={via.result} />}
-        {award ? <Written shown={shownTitle(award, mode)} language={award.language} what="title" /> : 'Award not chosen'}
+        {award ? <Written shown={shownTitle(award, mode)} language={award.language} /> : 'Award not chosen'}
         {via.year && `\u00a0${via.year}`}{/* Never a year alone on a line. */}
         {via.subPrize && `, ${via.subPrize}`}
       </>
@@ -53,12 +53,12 @@ function Card({ book, awards, mode }: { book: Book; awards: Award[]; mode: ViewM
         <div>
           <h3>
             <a href={`#/books/${book.id}`}>
-              {title.text ? <Written shown={title} language={book.language} what="title" /> : 'Untitled'}
+              {title.text ? <Written shown={title} language={book.language} /> : 'Untitled'}
             </a>
           </h3>
           {(author.text || (book.language && !flagged)) && (
             <p>
-              {author.text && <Written shown={author} language={book.language} what="author" />}
+              {author.text && <Written shown={author} language={book.language} />}
               {/* A language with no flag is named in words, after the author. */}
               {book.language && !flagged && <> <Flag code={book.language} /></>}
             </p>
@@ -66,6 +66,7 @@ function Card({ book, awards, mode }: { book: Book; awards: Award[]; mode: ViewM
         </div>
         {flagged && <Flag code={book.language} />}
       </div>
+      <NoLatin title={title} author={author} edit={`#/books/${book.id}/edit`} />
       {book.ebooks.length > 0 && (
         <ul className="editions" aria-label="Ebooks">
           {book.ebooks.map((e) => (
