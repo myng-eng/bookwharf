@@ -7,12 +7,18 @@ import {
 import { usePref } from '../prefs'
 import { useStore } from '../store'
 
-/** A result. The medal is solid, half or empty. Beside the word it is decoration; alone, on a card, it stands for it. */
+// A rosette with a star cut out of it, and three glints around it.
+const GOLD = 'M6.50 4.70 7.77 5.87 9.45 5.49 9.96 7.14 11.61 7.65 11.23 9.33 12.40 10.60 11.23 11.87 11.61 13.55 9.96 14.06 9.45 15.71 7.77 15.33 6.50 16.50 5.23 15.33 3.55 15.71 3.04 14.06 1.39 13.55 1.77 11.87 0.60 10.60 1.77 9.33 1.39 7.65 3.04 7.14 3.55 5.49 5.23 5.87zM6.50 7.20 7.38 9.59 9.92 9.69 7.93 11.26 8.62 13.71 6.50 12.30 4.38 13.71 5.07 11.26 3.08 9.69 5.62 9.59z'
+const GLINTS = 'M13 2 13.41 3.89 15.30 4.30 13.41 4.71 13 6.60 12.59 4.71 10.70 4.30 12.59 3.89zM0 4.40 0.28 5.72 1.60 6 0.28 6.28 0 7.60 -0.28 6.28 -1.60 6 -0.28 5.72zM13.20 13.90 13.43 14.97 14.50 15.20 13.43 15.43 13.20 16.50 12.97 15.43 11.90 15.20 12.97 14.97z'
+
+/** A result. The medal is a sparkling rosette for a winner, else half or empty. Beside the word it is decoration; alone, on a card, it stands for it. */
 const Result = ({ result, bare }: { result: keyof typeof RESULTS; bare?: boolean }) => (
   <span className={bare ? 'result medal' : 'result'} title={bare ? RESULTS[result] : undefined}>
-    <svg viewBox="0 0 13 16" aria-hidden="true">
+    <svg viewBox="-2.5 -1 18 18" aria-hidden="true">
       <path d="M2 0h3l2 5H5zM11 0H8L6 5h2z" />
-      <circle cx="6.5" cy="10.5" r="4.6" className={result === 'winner' ? 'solid' : 'ring'} />
+      {result === 'winner'
+        ? <><path d={GOLD} fillRule="evenodd" /><path d={GLINTS} /></>
+        : <circle cx="6.5" cy="10.5" r="4.6" className="ring" />}
       {result === 'shortlisted' && <path d="M6.5 5.9a4.6 4.6 0 0 0 0 9.2z" />}
     </svg>
     {bare ? <span className="sr">{RESULTS[result]} </span> : RESULTS[result]}
