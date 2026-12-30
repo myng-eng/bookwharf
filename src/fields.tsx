@@ -156,10 +156,11 @@ const FLAGS = import.meta.glob<string>(
 )
 
 /** The flag stands in for the name, which stays as its label and tooltip. A language without a flag shows as text. */
-export function Flag({ code }: { code: string }) {
+/** Decorative when the language is also written beside it, so it is not read out twice. */
+export function Flag({ code, decorative }: { code: string; decorative?: boolean }) {
   const flag = languageFlag(code)
   const name = languageName(code)
-  return flag ? <img className="flag" src={FLAGS[`../node_modules/flag-icons/flags/4x3/${flag}.svg`]} alt={name} title={name} /> : <>{name}</>
+  return flag ? <img className="flag" src={FLAGS[`../node_modules/flag-icons/flags/4x3/${flag}.svg`]} alt={decorative ? '' : name} title={name} /> : decorative ? null : <>{name}</>
 }
 
 export function External({ href, children }: { href: string; children: ReactNode }) {

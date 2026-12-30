@@ -37,16 +37,19 @@ function Card({ book, awards, mode }: { book: Book; awards: Award[]; mode: ViewM
         <ul className="editions" aria-label="Ebooks">
           {book.ebooks.map((e) => (
             <li key={e.id}>
-              <External href={e.link}>{e.language ? <><Flag code={e.language} /> ebook</> : 'Ebook'}</External>
+              <External href={e.link}>
+                {e.language && <Flag code={e.language} decorative />}
+                {e.language && e.language !== 'other' ? `${languageName(e.language)} ebook` : 'Ebook'}
+              </External>
               <span className={`st st-${e.status}`}>{EBOOK_STATUS[e.status]}</span>
             </li>
           ))}
         </ul>
       )}
       {book.vias.length > 0 && (
-        <p className="quiet found">Via {book.vias.map((v, i) => (
-          <span key={v.id}>{i > 0 && '; '}<ViaLine via={v} awards={awards} mode={mode} /></span>
-        ))}</p>
+        <ul className="quiet found" aria-label="Found via">
+          {book.vias.map((v) => <li key={v.id}><ViaLine via={v} awards={awards} mode={mode} /></li>)}
+        </ul>
       )}
     </li>
   )
