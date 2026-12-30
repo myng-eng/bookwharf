@@ -1,5 +1,5 @@
 import { type InputHTMLAttributes, type ReactNode, useId, useState } from 'react'
-import { LANGUAGES, type Named, type Shown, type Titled, nextLatinFlag, safeUrl, textLang } from './model'
+import { LANGUAGES, type Shown, type Titled, nextLatinFlag, safeUrl, textLang } from './model'
 
 export function Text({ label, value, onChange, hint, options, ...rest }: {
   label: string; value: string; onChange: (v: string) => void; hint?: string; options?: string[]
@@ -90,31 +90,37 @@ export function Check({ label, checked, onChange }: { label: string; checked: bo
   )
 }
 
-type LatinField = 'title' | 'altTitle' | 'author' | 'altAuthor'
-/** A text field with its "Latin script" flag, preset from the characters typed. */
-function LatinText<T extends Titled>({ record, field, label, onChange, language }: {
-  record: T; field: LatinField; label: string; onChange: (part: Partial<T>) => void; language: string
+type NameField = 'title' | 'altTitle' | 'author' | 'altAuthor'
+const NAME_LABEL: Record<NameField, string> = { title: 'Title', altTitle: 'Alt title', author: 'Author', altAuthor: 'Alt author' }
+
+/** Name fields in pairs, original beside alternative. The Latin script flags are preset from what is typed, so they stay folded away. */
+export function NameFields<T extends Titled & { language: string }>({ record, fields, onChange, first }: {
+  record: T; fields: NameField[]; onChange: (part: Partial<T>) => void; first?: boolean
 }) {
   const r = record as unknown as Record<string, string | boolean>
-  const value = r[field] as string
-  const flag = r[`${field}Latin`] as boolean
+  const text = (f: NameField) => r[f] as string
+  const flag = (f: NameField) => r[`${f}Latin`] as boolean
+  const change = (part: Record<string, string | boolean>) => onChange(part as unknown as Partial<T>)
+  const filled = fields.filter(text)
   return (
-    <div className="latin">
-      <Text
-        label={label} value={value} lang={textLang(value, language)}
-        onChange={(v) => onChange({ [field]: v, [`${field}Latin`]: nextLatinFlag(value, flag, v) } as unknown as Partial<T>)}
-      />
-      {value && <Check label={`${label} is in Latin script`} checked={flag} onChange={(v) => onChange({ [`${field}Latin`]: v } as unknown as Partial<T>)} />}
-    </div>
+    <>
+      <div className="pair">
+        {fields.map((f) => (
+          <Text key={f} label={NAME_LABEL[f]} value={text(f)} lang={textLang(text(f), record.language)} autoFocus={first && f === 'title'}
+            onChange={(v) => change({ [f]: v, [`${f}Latin`]: nextLatinFlag(text(f), flag(f), v) })} />
+        ))}
+      </div>
+      {filled.length > 0 && (
+        <details className="script">
+          <summary>Script: {filled.map((f) => `${NAME_LABEL[f].toLowerCase()} ${flag(f) ? 'Latin' : 'not Latin'}`).join(', ')}</summary>
+          <p className="hint">Detected as you type. Change one only if it is wrong.</p>
+          <div className="checks">
+            {filled.map((f) => <Check key={f} label={`${NAME_LABEL[f]} is in Latin script`} checked={flag(f)} onChange={(v) => change({ [`${f}Latin`]: v })} />)}
+          </div>
+        </details>
+      )}
+    </>
   )
-}
-export function TitleFields<T extends Titled & { language: string }>({ record, onChange }: { record: T; onChange: (p: Partial<T>) => void }) {
-  const p = { record, onChange, language: record.language }
-  return <><LatinText {...p} field="title" label="Title" /><LatinText {...p} field="altTitle" label="Alt title" /></>
-}
-export function AuthorFields<T extends Named>({ record, onChange }: { record: T; onChange: (p: Partial<T>) => void }) {
-  const p = { record, onChange, language: record.language }
-  return <><LatinText {...p} field="author" label="Author" /><LatinText {...p} field="altAuthor" label="Alt author" /></>
 }
 
 export const counted = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`

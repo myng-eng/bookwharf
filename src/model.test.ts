@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  type Ebook, NO_FILTERS, availability, fold, isLatin, newAward, newBook, newEbook, nextLatinFlag, safeUrl, selectBooks,
+  type Ebook, NO_AWARD_FILTERS, NO_FILTERS, availability, fold, isLatin, newAward, newBook, newEbook, nextLatinFlag, safeUrl, selectAwards, selectBooks,
   shownTitle, textLang,
 } from './model'
 
@@ -81,5 +81,30 @@ describe('selectBooks', () => {
     expect(run({})).toEqual(['雪国', 'Zebra'])
     expect(run({ sort: 'title' })).toEqual(['雪国', 'Zebra'])
     expect(run({ sort: 'author' })).toEqual(['Zebra', '雪国'])
+  })
+})
+
+describe('selectAwards', () => {
+  const booker = { ...newAward(), title: 'Booker Prize', language: 'en', createdAt: '2025-01-01T00:00:00.000Z' }
+  const naoki = {
+    ...newAward(), title: '直木三十五賞', titleLatin: false, altTitle: 'Naoki Prize', language: 'ja', subPrizes: ['Fiction'], createdAt: '2025-02-01T00:00:00.000Z',
+  }
+  const won = (awardId: string, year: string) => ({ ...newBook(), vias: [{ id: year, type: 'award' as const, awardId, year, subPrize: '', result: 'winner' as const }] })
+  const books = [won(naoki.id, '2021'), won(naoki.id, '2022'), won(booker.id, '2024')]
+  const run = (f: object) => selectAwards([booker, naoki], books, { ...NO_AWARD_FILTERS, ...f }, 'latin').map((a) => a.altTitle || a.title)
+
+  it('searches titles and sub prizes', () => {
+    expect(run({ query: 'naoki' })).toEqual(['Naoki Prize'])
+    expect(run({ query: 'fiction' })).toEqual(['Naoki Prize'])
+    expect(run({ query: 'poetry' })).toEqual([])
+  })
+  it('filters by language and by the year of a logged book', () => {
+    expect(run({ language: 'en' })).toEqual(['Booker Prize'])
+    expect(run({ year: '2021' })).toEqual(['Naoki Prize'])
+  })
+  it('sorts', () => {
+    expect(run({})).toEqual(['Booker Prize', 'Naoki Prize'])
+    expect(run({ sort: 'books' })).toEqual(['Naoki Prize', 'Booker Prize'])
+    expect(run({ sort: 'added' })).toEqual(['Naoki Prize', 'Booker Prize'])
   })
 })

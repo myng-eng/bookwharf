@@ -1,42 +1,107 @@
 import { useState } from 'react'
-import { Area, External, Language, Lines, Link, TitleFields, Written, counted } from '../fields'
-import { type Award, type Book, RESULTS, type ViewMode, languageName, newAward, shownTitle } from '../model'
+import { Area, External, Language, Lines, Link, NameFields, Select, Written, counted } from '../fields'
+import { type Chip, FormBar, SAVE_STATE, Section, Toolbar, useConfirm, useFetching } from '../layout'
+import {
+  AVAILABILITY, type Award, type AwardFilters, type Book, NO_AWARD_FILTERS, RESULTS, type ViewMode, availability, booksOf, languageName,
+  newAward, selectAwards, shownTitle,
+} from '../model'
+import { go } from '../nav'
+import { usePref } from '../prefs'
 import { store, useStore } from '../store'
 
 const linked = (books: Book[], id: string) =>
   books.flatMap((book) => book.vias.flatMap((via) => (via.type === 'award' && via.awardId === id ? [{ book, via }] : [])))
     .sort((a, b) => b.via.year.localeCompare(a.via.year))
 
-export function Awards({ mode }: { mode: ViewMode }) {
-  const { data } = useStore()
-  const awards = [...data.awards.records].sort((a, b) => shownTitle(a, mode).text.localeCompare(shownTitle(b, mode).text))
+/** How far the books of one award have got, in the same colours and order as the Books page. */
+function Depth({ books }: { books: Book[] }) {
+  const parts = AVAILABILITY.map((a) => ({ ...a, n: books.filter((b) => availability(b) === a.key).length })).filter((a) => a.n)
   return (
-    <div className="page">
-      <div className="head">
-        <h1>Awards</h1>
-        <a className="button primary" href="#/awards/new">Add award</a>
-      </div>
-      {awards.length === 0 && <p>No awards yet. Add one here, or while logging a book.</p>}
-      <ul className="rows">
-        {awards.map((a) => (
-          <li key={a.id}>
-            <h2><a href={`#/awards/${a.id}`}>
-              {a.title ? <Written shown={shownTitle(a, mode)} language={a.language} what="title" /> : 'Untitled award'}
-            </a></h2>
-            <p className="quiet">
-              {[a.language && languageName(a.language), counted(new Set(linked(data.books.records, a.id).map((l) => l.book.id)).size, 'book')].filter(Boolean).join(', ')}
-              {a.link && <>, <External href={a.link}>reference</External></>}
-            </p>
-            {a.description && <p>{a.description}</p>}
-          </li>
-        ))}
-      </ul>
+    <div className="depth">
+      <div className="depth-bar" aria-hidden="true">{parts.map((p) => <i key={p.key} className={`tone-${p.key}`} style={{ flexGrow: p.n }} />)}</div>
+      <p><strong>{counted(books.length, 'book')}</strong>: {parts.map((p) => `${p.n} ${p.label.toLowerCase()}`).join(', ')}</p>
     </div>
   )
 }
 
-export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
+function AwardCard({ award, books, mode }: { award: Award; books: Book[]; mode: ViewMode }) {
+  return (
+    <li className="card">
+      <h3><a href={`#/awards/${award.id}`}>
+        {award.title ? <Written shown={shownTitle(award, mode)} language={award.language} what="title" /> : 'Untitled award'}
+      </a></h3>
+      {(award.language || award.link) && (
+        <p>{award.language && languageName(award.language)}{award.language && award.link && ', '}{award.link && <External href={award.link}>website</External>}</p>
+      )}
+      {award.description && <p className="quiet">{award.description}</p>}
+      {books.length > 0 && <Depth books={books} />}
+    </li>
+  )
+}
+
+export function Awards({ mode, setMode, filters, setFilters }: {
+  mode: ViewMode; setMode: (m: ViewMode) => void; filters: AwardFilters; setFilters: (f: AwardFilters) => void
+}) {
   const { data } = useStore()
+  const [collapsed, setCollapsed] = usePref<string[]>('collapsedAwards', [])
+  const awards = data.awards.records
+  const books = data.books.records
+  const set = (part: Partial<AwardFilters>) => setFilters({ ...filters, ...part })
+  const shown = selectAwards(awards, books, filters, mode)
+  const languages = [...new Set(awards.map((a) => a.language))].filter(Boolean).sort((a, b) => languageName(a).localeCompare(languageName(b)))
+  const years = [...new Set(books.flatMap((b) => b.vias.flatMap((v) => (v.type === 'award' && v.year ? [v.year] : []))))].sort().reverse()
+  const chips: Chip[] = ([['language', 'Language', languageName(filters.language)], ['year', 'Award year', filters.year]] as const)
+    .filter(([k]) => filters[k]).map(([k, name, value]) => ({ key: k, label: `${name}: ${value}`, clear: () => set({ [k]: '' }) }))
+  const filtering = chips.length > 0 || filters.query.trim() !== ''
+  const waiting = useFetching('awards')
+  if (awards.length === 0) {
+    return (
+      <>
+        <h1 className="sr">Awards</h1>
+        {waiting ?? (
+          <div className="empty">
+            <h2>No awards yet</h2>
+            <p>Add one here, or while logging a book.</p>
+            <a className="button primary" href="#/awards/new">Add award</a>
+          </div>
+        )}
+      </>
+    )
+  }
+  const groups = [
+    { key: 'with', name: 'With books', note: 'You logged a book from it', list: shown.filter((a) => booksOf(books, a.id).length) },
+    { key: 'without', name: 'No books yet', note: 'Nothing logged from it', list: shown.filter((a) => !booksOf(books, a.id).length) },
+  ]
+  return (
+    <>
+      <h1 className="sr">Awards</h1>
+      <Toolbar hint="Award or sub prize" query={filters.query} setQuery={(query) => set({ query })} mode={mode} setMode={setMode}
+        add={{ href: '#/awards/new', label: 'Add award' }} chips={chips} onClear={() => setFilters({ ...NO_AWARD_FILTERS, sort: filters.sort })}
+        result={filtering ? `${shown.length} of ${counted(awards.length, 'award')}` : undefined}>
+        <Select label="Language" empty="Any" value={filters.language} onChange={(language) => set({ language })}
+          options={Object.fromEntries(languages.map((l) => [l, languageName(l)]))} />
+        <Select label="Award year" empty="Any" value={filters.year} onChange={(year) => set({ year })}
+          options={Object.fromEntries(years.map((y) => [`${y}`, y]))} />
+        <Select label="Sort by" value={filters.sort} onChange={(sort) => set({ sort: sort as AwardFilters['sort'] })}
+          options={{ title: 'Title', books: 'Most books', added: 'Newest added' }} />
+      </Toolbar>
+      {shown.length === 0 && <div className="empty"><h2>No award matches</h2><p>Check the spelling, or remove a filter above.</p></div>}
+      {groups.filter((g) => g.list.length).map((g) => {
+        const isOpen = !collapsed.includes(g.key)
+        return (
+          <Section key={g.key} name={g.name} note={g.note} count={g.list.length} open={isOpen}
+            onToggle={() => setCollapsed(isOpen ? [...collapsed, g.key] : collapsed.filter((k) => k !== g.key))}>
+            <ul className="cards">{g.list.map((a) => <AwardCard key={a.id} award={a} books={booksOf(books, a.id)} mode={mode} />)}</ul>
+          </Section>
+        )
+      })}
+    </>
+  )
+}
+
+export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
+  const { data, status } = useStore()
+  const [ask, dialog] = useConfirm()
   const isNew = id === 'new'
   const [draft, setDraft] = useState<Award>(newAward)
   const [deleted, setDeleted] = useState(false)
@@ -44,7 +109,7 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
   const award = stored ?? (isNew ? draft : undefined)
   if (deleted) return null
   if (!award) {
-    return <div className="page"><h1>Award not found</h1><p><a href="#/awards">Back to awards</a></p></div>
+    return <div className="empty"><h1>Award not found</h1><p><a href="#/awards">Back to awards</a></p></div>
   }
   const set = (part: Partial<Award>) => {
     const next = { ...award, ...part }
@@ -52,45 +117,47 @@ export function AwardForm({ id, mode }: { id: string; mode: ViewMode }) {
     else setDraft(next)
   }
   const books = linked(data.books.records, award.id)
-  const leave = () => { location.hash = '#/awards' }
+  const leave = () => go('#/awards')
+  const remove = async () => {
+    if (!(await ask(`Delete "${award.title}"? This also removes it on your other devices.`, 'Delete award'))) return
+    setDeleted(true)
+    store.remove('awards', award.id)
+    leave()
+  }
   return (
-    <form className="page" noValidate onSubmit={(e) => { e.preventDefault(); if (award.title.trim()) leave() }}>
+    <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); if (award.title.trim()) leave() }}>
       <h1>{isNew ? 'Add award' : 'Edit award'}</h1>
-      <p className="hint">{stored ? 'Changes are kept as you type.' : 'The award is kept once it has a title.'}</p>
-      <section className="part">
-        <TitleFields record={award} onChange={set} />
-        <Language value={award.language} onChange={(language) => set({ language })} />
-        <Lines label="Sub prizes, one per line" value={award.subPrizes} onChange={(subPrizes) => set({ subPrizes })} />
-        <Area label="Short description" value={award.description} onChange={(description) => set({ description })} />
-        <Link label="Reference link" value={award.link} onChange={(link) => set({ link })} />
-      </section>
+      <Section name="Award" note="Use the alt title for a translated or romanized name.">
+        <NameFields record={award} fields={['title', 'altTitle']} onChange={set} first={isNew && !award.title} />
+        <div className="pair">
+          <Language value={award.language} onChange={(language) => set({ language })} />
+          <Link label="Website" value={award.link} onChange={(link) => set({ link })} />
+        </div>
+        <Area label="Short description" rows={2} value={award.description} onChange={(description) => set({ description })} />
+      </Section>
+      <Section name="Sub prizes" note="Offered as choices when you log a book.">
+        <Lines label="One per line" value={award.subPrizes} onChange={(subPrizes) => set({ subPrizes })} />
+      </Section>
       {stored && (
-        <section className="part">
-          <h2>Books found through this award</h2>
-          {books.length === 0 ? <p>None yet.</p> : (
-            <ul className="rows">
+        <Section name="Books" note="Logged from this award." count={books.length}>
+          {books.length === 0 ? <p className="quiet">None yet. Choose this award under Found via when you log a book.</p> : (
+            <ul className="lines">
               {books.map(({ book, via }) => (
                 <li key={via.id}>
                   <a href={`#/books/${book.id}`}><Written shown={shownTitle(book, mode)} language={book.language} what="title" /></a>
-                  <span className="quiet"> {[via.year, via.subPrize, RESULTS[via.result].toLowerCase()].filter(Boolean).join(', ')}</span>
+                  <span className="quiet">{[via.year, via.subPrize, RESULTS[via.result].toLowerCase()].filter(Boolean).join(', ')}</span>
                 </li>
               ))}
             </ul>
           )}
-        </section>
+        </Section>
       )}
-      <div className="actions finish">
-        <button type="submit" className="button primary" disabled={!award.title.trim()}>Done</button>
-        {stored && (
-          <button type="button" className="button" disabled={books.length > 0} onClick={() => {
-            if (!confirm(`Delete "${award.title}"?`)) return
-            setDeleted(true)
-            store.remove('awards', award.id)
-            leave()
-          }}>Delete award</button>
-        )}
-        {books.length > 0 && <p className="hint">To delete this award, first remove it from the books above.</p>}
-      </div>
+      <FormBar done={!!award.title.trim()} danger={stored && books.length === 0 &&
+        <button type="button" className="button" onClick={() => void remove()}>Delete award</button>}>
+        {!award.title.trim() ? 'Enter a title to keep this award.' : SAVE_STATE[status.state]}
+        {books.length > 0 && '. To delete this award, first remove it from its books.'}
+      </FormBar>
+      {dialog}
     </form>
   )
 }
