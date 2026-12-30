@@ -64,7 +64,7 @@ export const Language = (p: { value: string; onChange: (v: string) => void }) =>
   <Select label="Language" empty="Not set" options={LANGUAGES} {...p} />
 )
 export function Choice<T extends string>({ legend, value, onChange, options, hideLegend }: {
-  legend: string; value: T; onChange: (v: T) => void; options: Record<T, string>; hideLegend?: boolean
+  legend: string; value: T | ''; onChange: (v: T) => void; options: Record<T, string>; hideLegend?: boolean
 }) {
   const name = useId()
   return (

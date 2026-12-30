@@ -246,6 +246,8 @@ summary:hover { text-decoration: underline; }
 .entry > .remove { position: absolute; top: -0.75rem; right: 0; }
 .quick { display: grid; gap: 0.875rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 0.75rem; }
+.answer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+.answer .choice label { padding-inline: 1.5rem; }
 .actions > a { display: inline-flex; align-items: center; min-height: 44px; }
 .lines li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; border-bottom: 1px solid var(--line); }
 .lines a { display: inline-flex; align-items: center; min-height: 44px; }
@@ -309,6 +311,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
   .form .strip { padding-block: 0.625rem; border-bottom: 0; border-right: 1px solid var(--line); }
   .form .strip-in { display: grid; align-content: start; }
   .form .body { width: 100%; max-width: 52rem; }
+  .form .more > .body { grid-column: 2; }
   .window:not(.full) { --side: 13rem; }
 }
 

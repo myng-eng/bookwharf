@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Area, Check, Choice, Language, Link, NameFields, Select, Text } from '../fields'
+import { Area, Choice, Language, Link, NameFields, Select, Text } from '../fields'
 import { FormHead, SAVE_STATE, Section, useConfirm } from '../layout'
 import {
   AVAILABILITY, type Award, type AwardResult, type Book, EBOOK_STATUS, type Ebook, RESULTS, VIA_TYPES, type Via, availability,
@@ -84,9 +84,11 @@ function ViaFields({ via, awards, onChange }: { via: Via; awards: Award[]; onCha
   )
 }
 
+const VIA_BUTTONS: Record<Via['type'], string> = { award: 'Award', social: 'Social', personal: 'Personal' }
+
 /** The "Found via" entries and the buttons that add them. */
 export function FoundVia({ note, vias, awards, onChange, focusFirst, create = newVia }: {
-  note: string; vias: Via[]; awards: Award[]; onChange: (vias: Via[]) => void; focusFirst?: boolean
+  note?: string; vias: Via[]; awards: Award[]; onChange: (vias: Via[]) => void; focusFirst?: boolean
   create?: (type: Via['type']) => Via
 }) {
   // Where keyboard focus goes when the entry that held it is removed.
@@ -108,7 +110,9 @@ export function FoundVia({ note, vias, awards, onChange, focusFirst, create = ne
       <div className="actions">
         {(Object.keys(VIA_TYPES) as Via['type'][]).map((t) => (
           <button key={t} type="button" className="button" data-first={(focusFirst && t === Object.keys(VIA_TYPES)[0]) || undefined}
-            onClick={() => onChange([...vias, create(t)])}>Add {VIA_TYPES[t].toLowerCase()}</button>
+            onClick={() => onChange([...vias, create(t)])}>
+            <span aria-hidden="true">+&nbsp;</span><span className="sr">Add </span>{VIA_BUTTONS[t]}
+          </button>
         ))}
       </div>
     </Section>
@@ -124,6 +128,8 @@ export function BookForm({ id }: { id: string }) {
   const [deleted, setDeleted] = useState(false)
   // Where keyboard focus goes when the entry that held it is removed.
   const ebooksHeading = useRef<HTMLHeadingElement>(null)
+  const ebookChoice = useRef<HTMLDivElement>(null)
+  const [notesOpen, setNotesOpen] = useState(false)
   const [ask, dialog] = useConfirm()
   const book = stored ?? (isNew ? draft : undefined)
   const title = isNew ? 'Add book' : 'Edit book'
@@ -152,6 +158,19 @@ export function BookForm({ id }: { id: string }) {
   const setEbook = (eid: string, part: Partial<Ebook>) =>
     set({ ebooks: book.ebooks.map((x) => (x.id === eid ? { ...x, ...part } : x)) })
   const group = AVAILABILITY.find((a) => a.key === availability(book))!
+
+  const hasEbook = book.ebooks.length > 0 ? 'yes' : book.noEbook ? 'no' : ''
+  const answerEbook = async (answer: 'yes' | 'no' | '') => {
+    if (answer === 'yes') {
+      set({ noEbook: false, ebooks: [newEbook(book)] })
+      return
+    }
+    // An ebook just added by "Yes" holds nothing worth asking about.
+    const blank = newEbook(book)
+    const filled = book.ebooks.some((e) => JSON.stringify({ ...e, id: '' }) !== JSON.stringify({ ...blank, id: '' }))
+    if (filled && !(await ask('Remove the ebooks you entered for this book?', 'Remove'))) return
+    set({ noEbook: answer === 'no', ebooks: [] })
+  }
 
   const names = ['title', 'author'] as const
   const commit = () => {
@@ -197,17 +216,29 @@ export function BookForm({ id }: { id: string }) {
           {!book.title.trim() ? 'Enter a title to save this book.' : !isNew && SAVE_STATE[status.state]}
         </FormHead>
 
-        <FoundVia note="Where you came across it." vias={book.vias} awards={data.awards.records}
+        <FoundVia vias={book.vias} awards={data.awards.records}
           onChange={(vias) => set({ vias })} focusFirst={isNew} />
 
-        <Section name="Book" note="Add alt names for translations or romanizations. The Latin view shows the first Latin one.">
+        <Section name="Book">
           <NameFields record={book} fields={[...names]} onChange={set} />
           {stored && !book.title.trim() && <p className="problem" role="alert">This book has no title. It is listed as Untitled.</p>}
           <div className="pair"><Language value={book.language} onChange={(language) => set({ language })} /></div>
         </Section>
 
-        <Section name="Ebooks" tone={group.key} headingRef={ebooksHeading}
-          note={<><strong className={`av-${group.key}`}>{group.label}</strong>. {group.meaning}.</>}>
+        <Section name="Ebooks" tone={group.key} headingRef={ebooksHeading}>
+          {/* Sighted readers get the status from the colour of the heading. */}
+          <p className="sr" role="status">Status: {group.label}</p>
+          <div className="answer" ref={ebookChoice}>
+            <Choice legend="Has an ebook?" value={hasEbook} options={{ yes: 'Yes', no: 'No' }} onChange={(a) => void answerEbook(a)} />
+            {hasEbook && (
+              <button type="button" className="plain" onClick={() => {
+                ebookChoice.current?.querySelector('input')?.focus()
+                void answerEbook('')
+              }}>
+                Clear<span className="sr"> ebook answer</span>
+              </button>
+            )}
+          </div>
           {book.ebooks.map((e, i) => (
             <fieldset className="entry" key={e.id}>
               <legend>{e.language ? `${languageName(e.language)} ebook` : `Ebook ${i + 1}`}</legend>
@@ -228,15 +259,34 @@ export function BookForm({ id }: { id: string }) {
               </details>
             </fieldset>
           ))}
-          {book.ebooks.length === 0 && (
-            <Check label="I checked, and there is no ebook edition" checked={book.noEbook} onChange={(noEbook) => set({ noEbook })} />
+          {hasEbook === 'yes' && (
+            <div className="actions">
+              <button type="button" className="button" onClick={() => set({ ebooks: [...book.ebooks, newEbook(book)] })}>
+                <span aria-hidden="true">+&nbsp;</span>Another ebook
+              </button>
+            </div>
           )}
-          <div className="actions">
-            <button type="button" className="button" onClick={() => set({ noEbook: false, ebooks: [...book.ebooks, newEbook(book)] })}>Add ebook</button>
-          </div>
         </Section>
 
-        <Section name="Notes"><Area label="Notes about this book" value={book.notes} onChange={(notes) => set({ notes })} /></Section>
+        {notesOpen || book.notes
+          ? (
+            <Section name="Notes">
+              <Area label="Notes about this book" value={book.notes} onChange={(notes) => { setNotesOpen(true); set({ notes }) }} />
+            </Section>
+          )
+          : (
+            <section className="sec more">
+              <div className="body">
+                <button type="button" className="button" onClick={(e) => {
+                  const form = e.currentTarget.closest('form')!
+                  flushSync(() => setNotesOpen(true))
+                  form.querySelector('textarea')?.focus()
+                }}>
+                  <span aria-hidden="true">+&nbsp;</span><span className="sr">Add </span>Notes
+                </button>
+              </div>
+            </section>
+          )}
 
         {dialog}
       </form>
