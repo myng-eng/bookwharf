@@ -8,7 +8,7 @@ import { usePref } from '../prefs'
 import { store, useStore } from '../store'
 import type { Status } from '../sync'
 import { type Win, area, cascadeAll, focusWindow, minimize, minimizeAll, openWindow, rescale, scale, topOf, useWindows } from '../wm'
-import { Courier, CourierSettings, Setup, openCourier } from './Courier'
+import { Courier, CourierSettings, Flight, Setup, openCourier } from './Courier'
 import { Bindery, openBindery } from './Bindery'
 import { Clipper, openClipper } from './Clipper'
 import { Dialog } from './Dialog'
@@ -96,13 +96,14 @@ const PROGRAMS = {
   courier: { title: 'Carrier Gull', icon: 'courier' },
   setup: { title: 'Carrier Gull Setup', icon: 'courier' },
   courierSettings: { title: 'Carrier Gull Settings', icon: 'courier' },
+  flight: { title: 'Receiving Crate', icon: 'courier' },
   bindery: { title: 'Chart Room', icon: 'bindery' },
   phrasebook: { title: 'Parrot', icon: 'phrasebook' },
   clipper: { title: 'Dragnet', icon: 'clipper' },
   find: { title: 'Find: All Files', icon: 'find' },
   properties: { title: 'Properties', icon: 'bk' },
 } as const
-const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, bindery: Bindery, phrasebook: Phrasebook, clipper: Clipper, find: Find, properties: Properties }
+const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, bindery: Bindery, phrasebook: Phrasebook, clipper: Clipper, find: Find, properties: Properties, flight: Flight }
 
 const titleOf = (w: Win, books: Book[]) => {
   if (w.app === 'properties') return { title: propertiesTitle(books.find((b) => b.id === w.arg)), icon: 'bk' as const }

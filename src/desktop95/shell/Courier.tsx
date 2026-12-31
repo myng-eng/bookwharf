@@ -8,6 +8,7 @@ import { type Win, closeWindow, openWindow } from '../wm'
 import { Dialog } from './Dialog'
 import { Frame } from './Frame'
 import { Group } from './Group'
+import { GullPanel, GullScene } from './GullScene'
 import { MenuBar } from './Menu'
 
 export const openCourier = () => openWindow(readPref('courierReady', false) ? 'courier' : 'setup')
@@ -71,7 +72,7 @@ export function Setup({ win, active }: { win: Win; active: boolean }) {
   return (
     <Frame win={win} title="Carrier Gull Setup" icon="courier" active={active}>
       <div className="wizard">
-        <div className="art" aria-hidden="true"><Icon name="courier" /><b>Carrier<br />Gull</b><span>Step {step + 1} of {STEPS.length}</span></div>
+        <div className="art" aria-hidden="true"><GullPanel /><span>Step {step + 1} of {STEPS.length}</span></div>
         <div className="steppage">
           <h2>{STEPS[step]}</h2>
           {step === 0 && <>
@@ -135,6 +136,25 @@ function Boxes({ box, onClose }: { box: Box; onClose: () => void }) {
   return null
 }
 
+/** How long the gull takes to bring a crate in. The page has already been read, so this is only for show. */
+const FLIGHT_MS = 1200
+
+export function Flight({ win, active }: { win: Win; active: boolean }) {
+  useEffect(() => {
+    const done = setTimeout(() => closeWindow(win.key), FLIGHT_MS)
+    return () => clearTimeout(done)
+  }, [win.key, win.arg])
+  return (
+    <Frame win={win} title="Receiving Crate" icon="courier" active={active}>
+      <div className="receiving">
+        <GullScene scene="flight" />
+        <p role="status">Flying <b>{win.arg}</b> to the Chart Room...</p>
+        <div className="meter" aria-hidden="true"><i style={{ animationDuration: `${FLIGHT_MS}ms` }} /></div>
+      </div>
+    </Frame>
+  )
+}
+
 export function Courier({ win, active }: { win: Win; active: boolean }) {
   const [box, setBox] = useState<Box>(null)
   const menus = [
@@ -149,12 +169,10 @@ export function Courier({ win, active }: { win: Win; active: boolean }) {
     <Frame win={win} title="Carrier Gull" icon="courier" active={active}>
       <MenuBar menus={menus} />
       <div className="program">
-        <div className="intro">
-          <Icon name="courier" />
-          <p>{win.arg === 'unread'
-            ? <span role="alert"><b>Cannot read that page.</b><br />Click the bookmark on a book page.</span>
-            : <><b>Ready to receive.</b><br />Click the bookmark on an Amazon book page.</>}</p>
-        </div>
+        <GullScene scene={win.arg === 'unread' ? 'puzzled' : 'waiting'} />
+        <p>{win.arg === 'unread'
+          ? <span role="alert"><b>Cannot read that page.</b><br />Click the bookmark on a book page.</span>
+          : <><b>Ready to receive.</b><br />Click the bookmark on an Amazon book page.</>}</p>
         <Group title="Sources">
           <Sources received />
           <div className="buttons start-buttons">
