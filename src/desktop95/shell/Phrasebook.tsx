@@ -87,7 +87,7 @@ function Book({ win, active }: { win: Win; active: boolean }) {
             </label>
             <div className="say">
               <figure>
-                <div>{birds.map((c) => <Parrot key={c} code={c} size={birds.length > 1 ? 48 : 96} />)}</div>
+                <div>{birds.map((c) => <Parrot key={c} code={c} size={birds.length > 1 ? 64 : 96} />)}</div>
                 <figcaption>{birds.map((c) => PARROTS[c].name).join(' & ')}</figcaption>
               </figure>
               <div>

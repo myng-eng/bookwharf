@@ -4,7 +4,9 @@ import { type Draft, type View, activate, change, closeBook, closeBooks, draftOf
 import { BOOKS_DRAG, BOOK_DRAG, fileName } from '../files'
 import { ToTheLocker, sendDown } from './Locker'
 import { Icon, type IconName } from '../icons'
+import { galleon } from '../ship'
 import { CHART, course, mark } from '../voyage'
+import { Pixels, type Layer } from './Pixels'
 import {
   AVAILABILITY, type AwardResult, type Book, EBOOK_STATUS, type Ebook, type EbookStatus, LANGUAGES, RESULTS, type Via, VIA_TYPES, availability, coverUrl,
   languageName, newEbook, newVia, safeUrl, sameTitle,
@@ -30,6 +32,15 @@ import { openBindery, openBooks } from './openBooks'
 export { openBindery }
 
 const SECTIONS = ['Intel', 'Book', 'Ships', "Captain's Log"]
+const SPLASH: Layer[] = [{
+  art: CHART, view: [0, 0, 180, 100], sprites: [{ sprite: galleon(62), x: 48, y: 182 }],
+  text: [{ words: 'Chart Room', x: 180, y: 48, size: 33, bold: true }, { words: 'Where books are charted', x: 180, y: 184, size: 11 }],
+}]
+const SMALL_SHIP = galleon(34)
+/** The work list's picture: the ship closes on the chest as checks are done. */
+const Course = ({ done, total }: { done: number; total: number }) => (
+  <Pixels width={132} height={32} layers={[{ art: course(done, total), view: [0, 0, 124, 30], sprites: [{ sprite: SMALL_SHIP, x: ((2 + (done / total) * 72 + 14) * 132) / 124, y: 31 }] }]} />
+)
 
 /** A message with its answers. The first is the default unless `cancel` is. */
 function Ask({ text, names, choices, onCancel, toLocker }: { text: string; names?: string[]; choices: [string, () => void][]; onCancel: () => void; toLocker?: boolean }) {
@@ -350,7 +361,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
       <Frame win={win} title={view === 'home' ? 'Chart Room - Home' : view === 'packages' ? 'Chart Room - Crates' : record ? `Chart Room - ${fileOf(record)}` : 'Chart Room'} icon="bindery" active={active} onClose={exit}>
         <div className="bindery" onKeyDown={onKeys} onDragOver={over} onDrop={drop}
           onFocus={(e) => { const box = textBox(e.target); if (box) setField(box) }}>
-          {splash && <div className="splash" role="status"><span className="sr">Chart Room. Where books are charted</span><Art art={CHART} grid={[180, 100]} width="100%" height="100%" /></div>}
+          {splash && <div className="splash" role="status"><span className="sr">Chart Room. Where books are charted</span><div className="chartart"><Pixels width={360} height={200} layers={SPLASH} /></div></div>}
           <MenuBar menus={menus} />
           {tools && (
             <div className="tools">
@@ -392,7 +403,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
                     <span aria-hidden="true">▶</span><span className="sr">{t.done ? ', done' : ', missing'}</span>
                   </button>
                 ))}
-                <div className="course"><Art art={course(todo.filter((t) => t.done).length, todo.length)} grid={[124, 30]} width="100%" height={32} /></div>
+                <div className="course"><Course done={todo.filter((t) => t.done).length} total={todo.length} /></div>
                 <p>{todo.filter((t) => t.done).length} of {todo.length} done</p>
                 {next && <><p className="label">Next</p><p>{next.next}</p></>}
               </div>}

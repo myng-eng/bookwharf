@@ -8,12 +8,21 @@ import { type Book, newBook } from '../model'
 import { shownName } from '../names'
 import { usePref } from '../prefs'
 import { useStore } from '../store'
+import { sloop } from '../ship'
 import { voyage } from '../voyage'
+import { Pixels } from './Pixels'
 import { work } from '../work'
-import { Art } from './Art'
 import { Dialog } from './Dialog'
 
 const PARTS = work(newBook()).map((w) => w.short)
+const SLOOP = sloop()
+/** The ship on its way to the X, or the treasure once it is there. */
+const Voyage = ({ done }: { done: number }) => (
+  <Pixels width={80} height={18} layers={[{
+    art: voyage(done, PARTS.length), view: [0, 0, 100, 18],
+    sprites: done === PARTS.length ? [] : [{ sprite: SLOOP, x: ((done / PARTS.length) * 66 + 8.7) * 0.8, y: 17 }],
+  }]} />
+)
 
 export function Home() {
   const { data } = useStore()
@@ -40,7 +49,7 @@ export function Home() {
                 <td>{r.name}</td>
                 <td>{r.author}</td>
                 {r.checks.map((c) => <td key={c.label}><i className={c.done ? 'y' : ''} data-tip={`${c.label}: ${c.done ? 'done' : 'missing'}`} /><span className="sr">{c.done ? 'done' : 'missing'}</span></td>)}
-                <td className="voyage"><Art art={voyage(r.done, PARTS.length)} grid={[100, 18]} width={80} height={18} />{r.done === PARTS.length ? 'Finished' : `${r.done} of ${PARTS.length}`}</td>
+                <td className="voyage"><Voyage done={r.done} />{r.done === PARTS.length ? 'Finished' : `${r.done} of ${PARTS.length}`}</td>
               </tr>
             ))}
           </tbody>

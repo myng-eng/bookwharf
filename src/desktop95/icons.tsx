@@ -3,6 +3,8 @@ import { contents } from './files'
 import { at, box, flying, p, r } from './gull'
 import { chest } from './locker'
 import { net } from './net'
+import { SOLID } from './pixel'
+import { Bitmap } from './shell/Pixels'
 import { useStore } from './store'
 const K = '#000', W = '#fff', G = '#c0c0c0', D = '#808080', Y = '#ffff00', O = '#808000', N = '#000080', B = '#0000ff', R = '#ff0000', T = '#008080', Gn = '#008000'
 const page = p('6.5,1.5 20.5,1.5 26.5,7.5 26.5,30.5 6.5,30.5', W) + p('20.5,1.5 20.5,7.5 26.5,7.5', G) + r(27, 9, 1, 23, D) + r(8, 31, 20, 1, D)
@@ -46,8 +48,11 @@ const ICONS = {
 }
 export type IconName = keyof typeof ICONS
 
-const Drawn = ({ name, size }: { name: IconName; size: 16 | 32 }) => (
-  <svg className="ico" width={size} height={size} viewBox="0 0 32 32" shapeRendering="crispEdges" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[name] }} />
+/** The later icons, drawn with slopes and curves, are painted down to bitmaps in the 16 colours. */
+const PAINTED: IconName[] = ['courier', 'bindery', 'phrasebook', 'clipper', 'bin', 'chest']
+const Drawn = ({ name, size }: { name: IconName; size: 16 | 32 }) => (PAINTED.includes(name)
+  ? <Bitmap className="ico" width={size} height={size} inks={SOLID} layer={{ art: ICONS[name], view: [0, 0, 32, 32] }} />
+  : <svg className="ico" width={size} height={size} viewBox="0 0 32 32" shapeRendering="crispEdges" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[name] }} />
 )
 
 /** The Locker's chest opens when it holds something. */

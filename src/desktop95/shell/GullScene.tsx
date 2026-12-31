@@ -1,25 +1,32 @@
-import { OVERCAST, SKY, at, cloud, flying, perched, r, sea, ship } from '../gull'
+import { OVERCAST, SKY, at, cloud, flying, perched, r, sea } from '../gull'
+import { galleon } from '../ship'
+import { Pixels, type Layer } from './Pixels'
 
 // The sky and sea run well past the drawing, so that a wide window shows more of them.
-const backdrop = (sky: string) => r(-1000, 0, 2400, 82, sky) + cloud(150, 10) + sea(-1001, 1400, 66, 16)
+const WIDE = 800
+const backdrop = (sky: string) => r(0, 0, WIDE, 82, sky) + cloud(150, 10) + sea(0, WIDE, 66, 16)
 const trail = Array.from({ length: 9 }, (_, i) => r(90 + i * 24, 40 - Math.round(Math.sin((i / 8) * Math.PI) * 16), 4, 2, '#fff')).join('')
 const gull = at(30, 11, 1.8, perched)
+const SHIP = galleon(62)
+const afloat = (x: number): Layer => ({ sprites: [{ sprite: SHIP, x, y: 71 }] })
 
-const SCENES = {
-  waiting: backdrop(SKY) + gull + ship(330, 44),
-  flight: backdrop(SKY) + at(6, 20, 1.8, perched) + trail + ship(344, 44) + `<g class="flight">${at(180, 2, 1.6, flying(true))}</g>`,
-  puzzled: backdrop(OVERCAST) + gull + '<text x="104" y="30" font-size="28" font-weight="700">?</text>',
+const SCENES: Record<'waiting' | 'flight' | 'puzzled', Layer[]> = {
+  waiting: [{ art: backdrop(SKY) + gull }, afloat(344)],
+  flight: [{ art: backdrop(SKY) + at(6, 20, 1.8, perched) + trail }, afloat(358), { art: at(180, 2, 1.6, flying(true)), className: 'flight' }],
+  puzzled: [{ art: backdrop(OVERCAST) + gull }, { ...afloat(344), text: [{ words: '?', x: 114, y: 30, size: 33, bold: true }] }],
 }
 
 /** A wide picture of what the gull is doing. */
 export const GullScene = ({ scene }: { scene: keyof typeof SCENES }) => (
-  <div className="scene" aria-hidden="true">
-    <svg width="100%" height="82" viewBox="0 0 404 82" shapeRendering="crispEdges" dangerouslySetInnerHTML={{ __html: SCENES[scene] }} />
-  </div>
+  <div className="scene wide"><Pixels width={WIDE} height={82} layers={SCENES[scene]} /></div>
 )
 
-/** The tall picture beside the setup wizard. It is cut to fit from the sides and the top. */
-export const GullPanel = () => (
-  <svg viewBox="0 0 104 250" preserveAspectRatio="xMidYMax slice" shapeRendering="crispEdges"
-    dangerouslySetInnerHTML={{ __html: r(0, 0, 104, 250, SKY) + cloud(8, 22) + cloud(68, 70) + at(8, 70, 2.6, flying(true)) + sea(0, 104, 200, 50) + ship(38, 182) }} />
-)
+// The tall picture beside the setup wizard, drawn 104 by 250 with room to spare above and at the sides.
+const PANEL: Layer[] = [
+  {
+    art: r(-28, -230, 160, 480, SKY) + cloud(8, 22) + cloud(68, 70) + at(8, 70, 2.6, flying(true)) + sea(-28, 132, 200, 50),
+    view: [-28, -230, 160, 480],
+  },
+  { sprites: [{ sprite: SHIP, x: 80, y: 435 }] },
+]
+export const GullPanel = () => <Pixels width={160} height={480} layers={PANEL} />

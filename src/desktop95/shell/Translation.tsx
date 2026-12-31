@@ -42,7 +42,7 @@ function Bird({ code, located, onLocate }: { code: string; located: boolean; onL
   const status = atSea ? 'Somewhere in the sea' : failed ? 'Flew off' : share !== null ? `Boarding ${Math.round(share * 100)}%` : model && STATUS[model]
   return (
     <li>
-      <Parrot code={code} size={48} atSea={atSea} />
+      <Parrot code={code} size={64} atSea={atSea} />
       <p><b>{name}</b><br /><Flag language={code} />{languageName(code)}<br /><span role="status">{status}</span></p>
       {share !== null
         ? <span className="meter" aria-hidden="true"><i style={{ width: `${share * 100}%` }} /></span>

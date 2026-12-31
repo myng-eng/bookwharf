@@ -11,10 +11,12 @@ import { findBooks } from '../search'
 import { useStore } from '../store'
 import { Dialog } from './Dialog'
 import { LastUnpacked, ShipmentSheet } from './Shipment'
+import { galleon } from '../ship'
 import { DOCK } from '../voyage'
-import { Art } from './Art'
+import { Pixels, type Layer } from './Pixels'
 
 const NEW = 'new'
+const DOCKED: Layer[] = [{ art: DOCK, view: [0, 0, 300, 140] }, { sprites: [{ sprite: galleon(96), x: 350, y: 154 }] }]
 const fileOf = (b: Book) => fileName(shownName(b, 'title'), 'bk')
 const nameOf = (p: Package) => p.book.title || 'Untitled'
 
@@ -82,7 +84,7 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
   if (!pack) {
     return unpacked
       ? <div className="floor"><div className="worksheet"><LastUnpacked /></div></div>
-      : <div className="floor empty dock"><div className="scene"><Art art={DOCK} grid={[300, 140]} width="100%" height="100%" /></div><p>No crates are waiting. Send a book page with Carrier Gull, or haul in a list with Dragnet.</p></div>
+      : <div className="floor empty dock"><div className="scene"><Pixels width={420} height={196} layers={DOCKED} /></div><p>No crates are waiting. Send a book page with Carrier Gull, or haul in a list with Dragnet.</p></div>
   }
 
   const books = data.books.records

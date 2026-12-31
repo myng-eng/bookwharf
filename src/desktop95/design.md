@@ -4,7 +4,7 @@ A mid-1990s desktop, reproduced at its own pixel sizes. Bookwharf shows in the `
 
 **Rule:** behave as the 1995 desktop did. Where a control of the period does nothing yet, grey it out. Do not add controls the period did not have.
 
-**Artwork:** all drawn for this app. No Microsoft icons, logos or banner.
+**Artwork:** all drawn for this app. No Microsoft icons, logos or banner. The pictures and later icons are shown as 1995 bitmaps: a picture pixel to a screen pixel in the 16 VGA colours, with sky, sea and wood checked (`pixel.ts`, `shell/Pixels.tsx`). Nothing is stretched to fit; the galleon is drawn at each size it is used (`ship.ts`).
 
 ## Theme
 

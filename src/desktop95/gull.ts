@@ -27,5 +27,3 @@ export const OVERCAST = '#b0b8c0'
 export const sea = (from: number, to: number, y: number, h: number) => r(from, y, to - from, h, '#1060a0') +
   Array.from({ length: Math.ceil((to - from) / 14) }, (_, i) => r(from + i * 14 + 2, y + 2, 6, 1, '#cfeaff') + r(from + i * 14 + 8, y + 7, 5, 1, '#cfeaff')).join('')
 export const cloud = (x: number, y: number) => r(x + 4, y, 12, 3, W) + r(x, y + 3, 24, 4, W)
-export const ship = (x: number, y: number) => r(x + 12, y, 1, 18, K) + p(`${x + 14},${y + 2} ${x + 24},${y + 15} ${x + 14},${y + 15}`, W) +
-  p(`${x + 11},${y + 4} ${x + 3},${y + 15} ${x + 11},${y + 15}`, W) + p(`${x},${y + 18} ${x + 28},${y + 18} ${x + 23},${y + 25} ${x + 5},${y + 25}`, '#800000')

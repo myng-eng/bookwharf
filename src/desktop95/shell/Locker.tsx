@@ -1,9 +1,9 @@
 // What shows a file going to Davy Jones' Locker.
 import { useEffect } from 'react'
 import { Icon } from '../icons'
-import { SINKING } from '../locker'
+import { SINKER, SINKING } from '../locker'
+import { Pixels } from './Pixels'
 import { type Win, closeWindow, openWindow } from '../wm'
-import { Art } from './Art'
 import { Frame } from './Frame'
 
 /** How long a file takes to sink. It is already deleted, so this is only for show. */
@@ -24,7 +24,7 @@ export function Sink({ win, active }: { win: Win; active: boolean }) {
   return (
     <Frame win={win} title="Deleting..." icon="bin" active={active}>
       <div className="receiving">
-        <div className="scene sink" aria-hidden="true"><Art art={SINKING} grid={[320, 90]} width="100%" height="100%" /></div>
+        <div className="scene"><Pixels width={320} height={90} layers={[{ art: SINKING }, { art: SINKER, className: 'sinking' }]} /></div>
         <p role="status">Sending <b>{win.arg}</b> to Davy Jones' Locker...</p>
       </div>
     </Frame>

@@ -3,6 +3,7 @@ import { type DragEvent, type KeyboardEvent, type MouseEvent, useRef, useState }
 import { BOOKS_DRAG, BOOK_DRAG, FOLDERS, type FolderId, type Item, type Order, childFolders, contents, isFolder, kilobytes, sorted, stamp } from '../files'
 import { Icon, TOOLS } from '../icons'
 import { HOLDING, RESTING, SEABED } from '../locker'
+import { usePicture } from './Pixels'
 import { AVAILABILITY } from '../model'
 import { usePref } from '../prefs'
 import { NONE, type Selection, banded, choose } from '../select'
@@ -27,6 +28,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
   const { data } = useStore()
   const explorer = win.app === 'explorer'
   const id: FolderId = isFolder(win.arg) ? win.arg : 'c'
+  const holding = usePicture(HOLDING, 140, 56), resting = usePicture(RESTING, 360, 150), seabed = usePicture(SEABED, 46, 20)
   const folder = FOLDERS[id]
   const [look, setLook] = usePref<Look>(explorer ? 'look:explorer' : 'look:folder', explorer ? 'details' : 'large')
   const [toolbar, setToolbar] = usePref(explorer ? 'toolbar:explorer' : 'toolbar:folder', explorer)
@@ -166,7 +168,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
   const under = id === 'bin' && (look !== 'details' || !items.length)
   const files = (
     <div className={under ? `pane files locker${items.length ? '' : ' empty'}` : 'pane files'}
-      style={under ? { backgroundImage: `${items.length ? HOLDING : RESTING}, ${SEABED}` } : undefined} onKeyDown={onKeys} tabIndex={items.length ? -1 : 0}
+      style={under ? { backgroundImage: `${items.length ? holding : resting}, ${seabed}` } : undefined} onKeyDown={onKeys} tabIndex={items.length ? -1 : 0}
       onPointerDown={(e) => {
         if ((e.target as Element).closest('button') || e.button !== 0) return
         before.current = e.ctrlKey || e.metaKey ? selection.ids : []
