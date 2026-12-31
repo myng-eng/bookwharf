@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { ICONS, Icon } from '../layout'
 import { AVAILABILITY, type Filters, type ViewMode, availability, booksOf, languageName, shownTitle } from '../model'
 import { useStore } from '../store'
+import { Pix, type PixName } from './Pixel'
 
 export interface Nav {
   /** The list on screen: 'books', 'awards' or 'settings'. */
@@ -13,11 +14,11 @@ export interface Nav {
 }
 
 function Item({ label, icon, swatch, count, current, onClick, href, small }: {
-  label: string; icon?: string; swatch?: string; count?: number; current?: boolean; onClick?: () => void; href?: string; small?: boolean
+  label: string; icon?: PixName; swatch?: string; count?: number; current?: boolean; onClick?: () => void; href?: string; small?: boolean
 }) {
   const inside = (
     <>
-      {icon && <Icon d={icon} />}
+      {icon && <Pix name={icon} />}
       {swatch && <span className={`swatch tone-${swatch}`} aria-hidden="true" />}
       <span className="what">{label}</span>
       {count !== undefined && <span className="n">{count}</span>}
@@ -51,12 +52,12 @@ export function Sidebar({ nav, folded, toggle, toggleLabel, toggleIcon }: {
       </div>
       <nav className="side-body" aria-label="Main">
         <div className="side-group">
-          <a className="item add" href="#/books/new" title="Add book"><Icon d={ICONS.plus} /><span className="what">Add book</span></a>
-          <Item label="Bulk add" icon={ICONS.stack} href="#/books/bulk" />
+          <a className="item add" href="#/books/new" title="Add book"><Pix name="ri-doc" /><span className="what">Add book</span></a>
+          <Item label="Bulk add" icon="ri-floppy" href="#/books/bulk" />
         </div>
         <div className="side-group">
-          <h2>Books</h2>
-          <Item label="All books" icon={ICONS.book} count={books.length} current={onBooks && !filters.status && !filters.language} onClick={() => showBooks({})} />
+          <h2><Pix name="ri-folder" />Books</h2>
+          <Item label="All books" icon="ri-computer" count={books.length} current={onBooks && !filters.status && !filters.language} onClick={() => showBooks({})} />
           {AVAILABILITY.map((a) => (
             <Item key={a.key} label={a.label} swatch={a.key} count={books.filter((b) => availability(b) === a.key).length}
               current={onBooks && filters.status === a.key} onClick={() => showBooks({ status: a.key })} />
@@ -64,15 +65,15 @@ export function Sidebar({ nav, folded, toggle, toggleLabel, toggleIcon }: {
         </div>
         <div className="side-group">
           <div className="side-title">
-            <h2>Awards</h2>
+            <h2><Pix name="ri-folder" />Awards</h2>
             <a className="item" href="#/awards/new" aria-label="Add award" title="Add award"><Icon d={ICONS.plus} /></a>
           </div>
-          <Item label="All awards" icon={ICONS.medal} count={awards.length} current={list === 'awards'} href="#/awards" />
+          <Item label="All awards" icon="ri-folder" count={awards.length} current={list === 'awards'} href="#/awards" />
           {!folded && awards.map((a) => <Item key={a.id} small label={a.name} count={a.n} href={`#/awards/${a.id}`} />)}
         </div>
         {!folded && languages.length > 0 && (
           <div className="side-group">
-            <h2>Languages</h2>
+            <h2><Pix name="ri-folder" />Languages</h2>
             {languages.map(({ code, n }) => (
               <Item key={code} label={languageName(code)} count={n} current={onBooks && filters.language === code} onClick={() => showBooks({ language: code })} />
             ))}
@@ -80,7 +81,7 @@ export function Sidebar({ nav, folded, toggle, toggleLabel, toggleIcon }: {
         )}
       </nav>
       <div className="side-foot">
-        <Item label="Settings" icon={ICONS.gear} current={list === 'settings'} href="#/settings" />
+        <Item label="Settings" icon="ri-doc" current={list === 'settings'} href="#/settings" />
       </div>
     </div>
   )

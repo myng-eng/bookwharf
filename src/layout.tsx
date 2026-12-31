@@ -63,7 +63,7 @@ export const ICONS = {
 }
 
 /** A button that opens a panel under itself. The panel closes on Escape, a click outside, or a choice of link. */
-export function Menu({ label, className, button, children }: { label?: string; className: string; button: ReactNode; children: ReactNode }) {
+export function Menu({ label, className, panel: extra, button, children }: { label?: string; className: string; panel?: string; button: ReactNode; children: ReactNode }) {
   const id = useId()
   const panel = useRef<HTMLDivElement>(null)
   /* The panel sits in the top layer, so it is placed under its button by hand, and closes if the page moves. */
@@ -80,7 +80,7 @@ export function Menu({ label, className, button, children }: { label?: string; c
     <>
       <button type="button" className={className} aria-label={label} title={label} popoverTarget={id}
         onClick={(e) => place(e.currentTarget.getBoundingClientRect())}>{button}</button>
-      <div ref={panel} id={id} popover="auto" className="menu"
+      <div ref={panel} id={id} popover="auto" className={extra ? `menu ${extra}` : 'menu'}
         onClick={(e) => { if ((e.target as Element).closest('a')) panel.current?.hidePopover() }}>{children}</div>
     </>
   )

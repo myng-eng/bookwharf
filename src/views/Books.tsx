@@ -7,6 +7,7 @@ import {
 } from '../model'
 import { usePref } from '../prefs'
 import { go } from '../nav'
+import { Pix } from './Pixel'
 import { useStore } from '../store'
 
 // A rosette with a star cut out of it, and three glints around it.
@@ -169,7 +170,7 @@ function Details({ groups, mode, selected, pick, shut, toggle, sort, reverse, so
                 <tr key={book.id} className={selected === book.id ? 'picked' : undefined} {...pick(book.id)}>
                   <td>
                     <a href={`#/books/${book.id}`}>
-                      <Flag code={book.language} decorative />{title.text ? <Written shown={title} language={book.language} /> : 'Untitled'}
+                      <Pix name="ri-doc" /><Flag code={book.language} decorative />{title.text ? <Written shown={title} language={book.language} /> : 'Untitled'}
                     </a>
                     <NoLatin title={title} author={author} edit={`#/books/${book.id}/edit`} />
                   </td>

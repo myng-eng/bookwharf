@@ -13,6 +13,7 @@ import { Import } from './views/Import'
 import { Info } from './views/Info'
 import { Settings } from './views/Settings'
 import { Drawer, type Nav, Sidebar } from './views/Sidebar'
+import { Pix, PixelSprite } from './views/Pixel'
 import { forgetFullScreen } from './window'
 
 const pageName = ({ page, id, edit }: Route) => {
@@ -78,12 +79,14 @@ export function App() {
   )
   return (
     <div className={maximized ? 'desktop maximized' : 'desktop'}>
+      <PixelSprite />
       <div className="appwindow" hidden={small}>
         <div className="titlebar">
+          <Pix name="ri-computer" />
           <p>Bookwharf — {where}</p>
-          <button type="button" className="icon" aria-label="Minimize" title="Minimize" onClick={() => setSmall(true)}><span aria-hidden="true">_</span></button>
+          <button type="button" className="icon" aria-label="Minimize" title="Minimize" onClick={() => setSmall(true)}><span><Pix name="rg-min" size={10} /></span></button>
           <button type="button" className="icon maximize" aria-label={maximized ? 'Restore' : 'Maximize'} title={maximized ? 'Restore' : 'Maximize'}
-            onClick={() => setMaximized(!maximized)}><span aria-hidden="true">{maximized ? '❐' : '□'}</span></button>
+            onClick={() => setMaximized(!maximized)}><span><Pix name="rg-max" size={10} /></span></button>
         </div>
         <Drawer nav={nav} open={drawer} setOpen={setDrawer} />
         <div className="menubar">
@@ -124,9 +127,12 @@ export function App() {
         </div>
       </div>
       <nav className="taskbar" aria-label="Taskbar">
-        <Menu className="task start" button="⚓ Start">{goItems}<a className="item" href="#/settings">Settings</a></Menu>
-        <button type="button" className="task" aria-pressed={!small} onClick={() => setSmall(!small)}>📚 {where}</button>
-        <a className="task" href="#/awards">🏅 Awards</a>
+        <Menu className="task start" panel="startmenu" button={<><Pix name="ri-computer" />Start</>}>
+          <span className="banner" aria-hidden="true">Bookwharf 95</span>
+          <div>{goItems}<a className="item" href="#/settings">Settings</a></div>
+        </Menu>
+        <button type="button" className="task" aria-pressed={!small} onClick={() => setSmall(!small)}><Pix name="ri-folder" />{where}</button>
+        <a className="task" href="#/awards"><Pix name="ri-floppy" />Awards</a>
         <Clock />
       </nav>
       {route.page === 'books' && route.id === 'bulk' && <BulkForm />}

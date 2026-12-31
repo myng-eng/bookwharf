@@ -3,88 +3,52 @@
   Availability tints keep their meaning. The dark theme greys the windows and darkens the wells.
 */
 :root {
-  --desk: light-dark(#008080, #0d3b3b);
-  --face: light-dark(#c0c0c0, #3c3c3c);
-  --hi: light-dark(#ffffff, #7a7a7a);
-  --lo: light-dark(#808080, #222222);
-  --edge: #000000;
-  --canvas: light-dark(#ffffff, #1c1c1c);
-  --ink: light-dark(#000000, #ececec);
-  --quiet: light-dark(#333333, #c4c4c4);
-  --line: light-dark(#808080, #777777);
-  --navy: #000080;
-  --sans: Tahoma, 'MS Sans Serif', Verdana, Arial, var(--cjk), sans-serif;
+  --face: var(--retro-face);
+  --hi: var(--retro-hilite);
+  --lo: var(--retro-shadow);
+  --edge: var(--retro-dark);
+  --canvas: var(--retro-field);
+  --ink: var(--retro-text);
+  --quiet: var(--retro-muted);
+  --line: var(--retro-shadow);
+  --navy: var(--retro-select);
+  --sans: var(--retro-font);
   --serif: var(--sans);
   --display: var(--sans);
   --gutter: 0.625rem;
 }
-body { background: var(--desk); font: 400 0.875rem/1.35 var(--sans); }
-#root { max-width: none !important; height: 100dvh; min-height: 0; border: 0; background: var(--desk); }
+body { background: var(--retro-wallpaper); font: 400 0.875rem/1.35 var(--sans); }
+#root { max-width: none !important; height: 100dvh; min-height: 0; border: 0; background: var(--retro-wallpaper); }
 h1, h2 { text-transform: none; font-weight: 700; }
 h3 { text-transform: none; }
 
 .desktop { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.appwindow { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 8px; padding: 3px; background: var(--face); border: 2px solid; border-color: var(--hi) var(--edge) var(--edge) var(--hi); }
+.appwindow { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 8px; padding: 3px; background: var(--face); box-shadow: var(--retro-window); }
 .desktop.maximized .appwindow { margin: 0; }
 .panes { flex: 1; min-height: 0; display: flex; gap: 3px; }
 .panes > main { min-width: 0; min-height: 0; overflow: auto; padding: 0; }
 .tree { display: none; width: 13.5rem; flex: none; }
 
-/* Title bars, on the app window and every record window. */
-.appwindow > .titlebar, .window > .titlebar { height: auto; min-height: 30px; padding: 2px 3px 2px 6px; display: flex; align-items: center; gap: 2px; background: linear-gradient(90deg, var(--navy), #1084d0); color: #fff; }
-.titlebar p { flex: 1; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 700 0.875rem/1.2 var(--sans); text-transform: none; }
-.titlebar .icon { width: 30px; height: 26px; color: #000; }
-.titlebar .icon span, .icon span { width: 24px; height: 22px; display: grid; place-items: center; background: #c0c0c0; border: 2px solid; border-color: #fff #000 #000 #fff; font: 700 0.75rem/1 var(--sans); }
-.window { background: var(--face); border: 2px solid; border-color: var(--hi) var(--edge) var(--edge) var(--hi); padding: 3px; }
+/* Layout of the bars; retro-kit.css dresses them. */
 .window .infobar, .window .formhead { top: 30px; background: var(--face); }
-
-/* Raised things. */
-.button, .tool, .names-toggle, .task, .sort select, .chip, .bar .names label {
-  background: var(--face) !important; color: var(--ink) !important; border: 2px solid !important; border-color: var(--hi) var(--edge) var(--edge) var(--hi) !important;
-  text-transform: none; font: 400 0.875rem/1 var(--sans); text-decoration: none;
-}
-.button:active, .tool[aria-pressed='true'], .tool[aria-expanded='true'], .task[aria-pressed='true'], .choice label:has(:checked) {
-  border-color: var(--edge) var(--hi) var(--hi) var(--edge) !important; box-shadow: inset 1px 1px 0 var(--lo);
-}
-.button.primary { font-weight: 700; }
-.choice label { text-transform: none; background: var(--face); border: 2px solid; border-color: var(--hi) var(--edge) var(--edge) var(--hi); font-weight: 400; }
-.choice label:has(:checked) { background: var(--canvas); color: var(--ink); font-weight: 700; }
-input:not([type='radio'], [type='checkbox'], [type='range']), select, textarea, .search {
-  background: var(--canvas); border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo);
-}
-.search input { border: 0 !important; }
-
-/* Menu bar and drop-down menus. */
 .menubar { display: flex; gap: 2px; padding: 1px 0; }
-.menubar > .item { min-height: 32px; padding: 0 0.625rem; font: inherit; color: var(--ink); background: none; border: 0; cursor: pointer; }
-.menubar > .item:hover { background: var(--navy); color: #fff; }
-.menu { background: var(--face); border: 2px solid; border-color: var(--hi) var(--edge) var(--edge) var(--hi); box-shadow: 2px 2px 0 rgb(0 0 0 / 0.4); }
-.menu .item { min-height: 32px; font: 400 0.875rem/1 var(--sans); }
-.menu .item:hover { background: var(--navy); color: #fff; }
-
-/* Toolbar */
 .toolbar { display: grid; gap: 0.375rem; padding: 3px 0; background: var(--face); border-block: 1px solid var(--lo); }
 .bar { border: 0; padding: 0; gap: 0.25rem; }
 .bar .lead { gap: 0.25rem; }
-.bar .button, .bar .tool, .bar .sort select, .names-toggle { min-height: 34px; }
-.bar .search, .bar .search input { min-height: 34px !important; }
-.bar .search input { min-height: 30px !important; }
 .views { border: 0; }
-.views .tool { min-height: 34px; }
-.views .tool[aria-pressed='true'] { background: var(--canvas) !important; color: var(--ink) !important; }
 .filters { background: var(--face); padding: 0.375rem; }
 .outcome { padding-inline: 0.375rem; }
 
 /* The explorer: a white well of books, and the selected one beside it. */
 .panes > main:has(> .explorer) { overflow: hidden; }
 .explorer { flex: 1; min-height: 0; display: flex; gap: 3px; }
-.well { background: var(--canvas); border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
-.explorer > .list { flex: 1; display: block; overflow: auto; border-left-width: 2px !important; }
+.well { background: var(--canvas); box-shadow: var(--retro-sunken); padding: 2px; }
+.explorer > .list { flex: 1; display: block; overflow: auto; }
 .notice { padding: 0.375rem 0.5rem; }
 .band { margin: 0; background: var(--tint); color: #000; border-bottom: 1px solid #000; font-size: 0.875rem; }
 .band button { width: 100%; min-height: 30px; padding: 0 0.5rem; text-align: left; font: 700 0.875rem/1 var(--sans); color: #000; background: none; border: 0; cursor: pointer; }
 .details { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.details thead th { position: sticky; top: 0; z-index: 2; padding: 0; text-align: left; background: var(--face); border: 2px solid; border-color: var(--hi) var(--edge) var(--edge) var(--hi); font-weight: 400; }
+.details thead th { position: sticky; top: 0; z-index: 2; padding: 0; text-align: left; background: var(--face); box-shadow: var(--retro-out); font-weight: 400; }
 .details thead button, .details thead th.year, .details thead th.state { min-height: 28px; font: inherit; color: var(--ink); }
 .details thead button { width: 100%; padding: 0 0.5rem; text-align: left; background: none; border: 0; cursor: pointer; }
 .details thead th.year, .details thead th.state { padding-inline: 0.5rem; }
@@ -109,7 +73,7 @@ input:not([type='radio'], [type='checkbox'], [type='range']), select, textarea, 
 .pin.flagged .flag { width: 22px; height: 22px; }
 .pin svg { width: 14px; height: 14px; }
 
-.preview { display: none; flex: none; width: 17rem; overflow: auto; padding: 0.875rem; background: var(--canvas); border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); text-align: center; }
+.preview { display: none; flex: none; width: 17rem; overflow: auto; padding: 0.875rem; background: var(--canvas); box-shadow: var(--retro-sunken); text-align: center; }
 .preview .cover { display: block; width: 10rem; margin: 0 auto 0.75rem; }
 .preview h2 { font-size: 1.0625rem; }
 .preview hr { border: 0; border-top: 1px solid var(--lo); border-bottom: 1px solid var(--hi); margin: 0.75rem 0; }
@@ -118,26 +82,21 @@ input:not([type='radio'], [type='checkbox'], [type='range']), select, textarea, 
 .preview .actions { justify-content: center; margin-top: 0.75rem; }
 
 .statusbar { display: flex; gap: 3px; margin: 3px 0 0; }
-.statusbar span { padding: 0.25rem 0.5rem; border: 1px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.statusbar span { padding: 0.25rem 0.5rem; box-shadow: var(--retro-thin-in); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .statusbar span:first-child { flex: 1; }
 
 /* Other pages inside the window sit on white. */
-.panes > main:not(:has(> .explorer)) { background: var(--canvas); border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
+.panes > main:not(:has(> .explorer)) { background: var(--canvas); box-shadow: var(--retro-sunken); }
 .panes > main > .toolbar { padding-inline: 3px; }
 
-/* Settings tabs, like the ones on a book. */
-.tabs { gap: 2px; justify-content: flex-start; padding: 0.5rem 0.5rem 0; background: var(--face); border-bottom: 2px solid var(--hi); }
-.tabs a { flex: none; min-height: 32px; padding: 0 1rem; font: 400 0.875rem/1 var(--sans); text-transform: none; background: var(--face); border: 2px solid; border-bottom: 0; border-color: var(--hi) var(--edge) transparent var(--hi); border-radius: 4px 4px 0 0; }
-.tabs a[aria-current] { min-height: 36px; margin-bottom: -2px; font-weight: 700; background: var(--face); color: var(--ink); }
-
 /* The folder tree. In the drawer on a phone it is the same list. */
-.side { background: var(--canvas); color: var(--ink); font: 400 0.875rem/1.2 var(--sans); border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
+.side { background: var(--canvas); color: var(--ink); font: 400 0.875rem/1.2 var(--sans); box-shadow: var(--retro-sunken); padding: 2px; }
 .side a { color: var(--ink); }
 .side-head { display: none; }
 .side-body > .side-group:first-child, .side-foot { display: none; }
 .side-group { border: 0; padding: 0.25rem 0.25rem 0; }
 .side-group h2 { padding: 0.375rem 0.25rem; font-size: 0.875rem; color: var(--ink); }
-.side-group h2::before { content: '⊟ 📁 '; }
+.side-group h2 { display: flex; align-items: center; gap: 0.375rem; }
 .side .item { min-height: 30px; color: var(--ink); padding-left: 1.25rem; }
 .side .item:hover { background: none; text-decoration: underline; }
 .side .item[aria-current] { background: var(--navy); color: #fff; box-shadow: none; }
@@ -147,23 +106,14 @@ input:not([type='radio'], [type='checkbox'], [type='range']), select, textarea, 
 .side .side-title .item { width: 30px; padding: 0; }
 .swatch { border-color: #000; }
 .drawer .side { height: 100%; }
-.drawer .side-head { display: flex; background: linear-gradient(90deg, var(--navy), #1084d0); color: #fff; }
+.drawer .side-head { display: flex; background: var(--retro-title-bg); color: var(--retro-title-text); }
 .drawer .side-head a, .drawer .side .fold-toggle { color: #fff; }
 .drawer .side-body > .side-group:first-child, .drawer .side-foot { display: block; }
 .topbar { background: none; padding: 0; color: var(--ink); }
 .topbar .brand { display: none; }
 .topbar .item { color: var(--ink); }
 
-/* Taskbar */
-.taskbar { flex: none; display: flex; gap: 4px; align-items: center; padding: 3px 4px; background: var(--face); border-top: 2px solid var(--hi); }
-.task { display: inline-flex; align-items: center; min-height: 32px; max-width: 14rem; padding: 0 0.75rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
-.task.start { font-weight: 700 !important; }
-.clock { margin: 0 0 0 auto; padding: 0.375rem 0.75rem; border: 1px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
-
 /* A book's properties, in tabs. */
-.proptabs { display: flex; gap: 2px; padding: 0.5rem 0.5rem 0; background: var(--face); border-bottom: 2px solid var(--hi); }
-.proptabs button { min-height: 32px; padding: 0 0.875rem; font: 400 0.875rem/1 var(--sans); color: var(--ink); background: var(--face); border: 2px solid; border-bottom: 0; border-color: var(--hi) var(--edge) transparent var(--hi); border-radius: 4px 4px 0 0; cursor: pointer; }
-.proptabs button[aria-selected='true'] { min-height: 36px; margin-bottom: -2px; font-weight: 700; }
 .form [role='tabpanel'] .sec { display: block; border: 0; }
 .form [role='tabpanel'] .strip { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .form [role='tabpanel'] .body { max-width: none; }
