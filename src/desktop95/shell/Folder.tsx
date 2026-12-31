@@ -15,7 +15,7 @@ import { type Entry, MenuBar } from './Menu'
 type Look = 'large' | 'small' | 'list' | 'details'
 const LOOKS: Record<Look, string> = { large: 'Large Icons', small: 'Small Icons', list: 'List', details: 'Details' }
 const ORDERS: Record<Order, string> = { name: 'by Name', author: 'by Author', treasure: 'by Treasure', left: 'by Work Left', type: 'by Type', size: 'by Size', date: 'by Date' }
-const COLUMNS: Record<Order, string> = { name: 'Name', author: 'Author', treasure: 'Treasure', left: 'Work left', size: 'Size', type: 'Type', date: 'Modified' }
+const COLUMNS: Record<Order, string> = { name: 'Name', author: 'Author', treasure: 'Treasure', left: 'Work Left', size: 'Size', type: 'Type', date: 'Modified' }
 /** Only book files have these. */
 const BOOK_ONLY: Order[] = ['author', 'treasure', 'left']
 const EDITS = ['cut', 'copy', 'paste', 'undo', 'delete', 'properties'] as const

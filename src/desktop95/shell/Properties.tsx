@@ -35,9 +35,9 @@ export function Properties({ win, active }: { win: Win; active: boolean }) {
     </>
   }
   const page = () => {
-    if (!book) return <p>This book is no longer in Books.</p>
+    if (!book) return <p>File not found.</p>
     if (tab === 'Ships') {
-      if (!book.ebooks.length) return <p>{book.noEbook ? 'No ship carries this book.' : 'Not checked yet.'}</p>
+      if (!book.ebooks.length) return <p>{book.noEbook ? 'No ship.' : 'Not checked.'}</p>
       return book.ebooks.map((e) => (
         <Group key={e.id} title={e.language && e.language !== 'other' ? `${languageName(e.language)} ship` : 'Ship'}>
           <Fact label="Title" value={e.title} />
@@ -47,9 +47,9 @@ export function Properties({ win, active }: { win: Win; active: boolean }) {
       ))
     }
     if (tab === 'Intel') {
-      return book.vias.length ? book.vias.map((v) => <Group key={v.id} title={VIA_TYPES[v.type]}>{via(v)}</Group>) : <p>No Intel yet.</p>
+      return book.vias.length ? book.vias.map((v) => <Group key={v.id} title={VIA_TYPES[v.type]}>{via(v)}</Group>) : <p>No Intel.</p>
     }
-    if (tab === "Captain's Log") return <p className="log">{book.notes || 'Nothing written.'}</p>
+    if (tab === "Captain's Log") return <p className="log">{book.notes || '(Empty)'}</p>
     const missing = work(book).filter((w) => !w.done).map((w) => w.short)
     return <>
       <div className="intro"><Icon name="bk" /><p>{fileName(shownName(book, 'title'), 'bk')}</p></div>

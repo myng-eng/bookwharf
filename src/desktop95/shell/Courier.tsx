@@ -26,7 +26,7 @@ function Bookmark() {
       await navigator.clipboard.writeText(code)
       setCopied('Copied.')
     } catch {
-      setCopied('This browser did not allow copying. Drag the button instead.')
+      setCopied('Cannot copy. Drag the button instead.')
     }
   }
   return (
@@ -36,8 +36,8 @@ function Bookmark() {
       <p className="center">
         <a ref={link} className="button bookmarklet" draggable onClick={(e) => e.preventDefault()}><Icon name="courier" size={16} />Send to Gull (Amazon)</a>
       </p>
-      <p>3. On an Amazon book page, click the bookmark. The desktop opens in a new tab with a package waiting in the Chart Room.</p>
-      <p>Cannot drag? Copy the address, make a new bookmark and paste it as its address.</p>
+      <p>3. On an Amazon book page, click the bookmark. A package arrives in the Chart Room.</p>
+      <p>Cannot drag? Click Copy, then paste it as a new bookmark's address.</p>
       <div className="buttons start-buttons">
         <button type="button" className="button" onClick={() => void copy()}>Copy</button>
         <span role="status">{copied}</span>
@@ -75,15 +75,13 @@ export function Setup({ win, active }: { win: Win; active: boolean }) {
         <div className="steppage">
           <h2>{STEPS[step]}</h2>
           {step === 0 && <>
-            <p>Carrier Gull brings a page you are reading on the web into your files.</p>
-            <p>Setting up takes two steps:</p>
-            <p>1. Add a bookmark to your browser.<br />2. Try it on a book page.</p>
+            <p>Carrier Gull sends book pages from the web to the Chart Room.</p>
+            <p>Click Next to add its bookmark to your browser.</p>
           </>}
           {step === 1 && <Bookmark />}
           {step === 2 && <>
-            <p>Carrier Gull is set up.</p>
-            <Group title="Try it now"><p>Open any book page on Amazon and click <b>Send to Gull (Amazon)</b>.</p></Group>
-            <p>To get the bookmark again, open <b>Carrier Gull</b> from the desktop. To translate, highlight text and right-click.</p>
+            <Group title="Try it now"><p>Open a book on Amazon and click <b>Send to Gull (Amazon)</b>.</p></Group>
+            <p>To get the bookmark again, open <b>Carrier Gull</b>.</p>
           </>}
         </div>
       </div>
@@ -99,13 +97,13 @@ export function Setup({ win, active }: { win: Win; active: boolean }) {
   )
 }
 
-const when = (iso: string) => (iso ? new Date(iso).toLocaleDateString('en-US') : 'Nothing yet')
+const when = (iso: string) => (iso ? new Date(iso).toLocaleDateString('en-US') : 'Never')
 
 function Sources({ received }: { received?: boolean }) {
   return (
     <div className="listview">
       <table>
-        <thead><tr><th>Source</th><th>{received ? 'Brings in' : 'Works on'}</th>{received && <th>Last received</th>}</tr></thead>
+        <thead><tr><th>Source</th><th>{received ? 'Brings In' : 'Works On'}</th>{received && <th>Last Received</th>}</tr></thead>
         <tbody>
           {SOURCES.map((s) => (
             <tr key={s.id}>
@@ -129,7 +127,7 @@ function Boxes({ box, onClose }: { box: Box; onClose: () => void }) {
       <Message title="How to Use Carrier Gull" onClose={onClose}>
         <p>1. Open a book page on Amazon.</p>
         <p>2. Click <b>Send to Gull (Amazon)</b> on your bookmarks bar.</p>
-        <p>3. The desktop opens in a new tab. In the Chart Room, choose where the package goes and unpack it.</p>
+        <p>3. In the Chart Room, choose a book for the package and unpack it.</p>
       </Message>
     )
   }
@@ -154,8 +152,8 @@ export function Courier({ win, active }: { win: Win; active: boolean }) {
         <div className="intro">
           <Icon name="courier" />
           <p>{win.arg === 'unread'
-            ? <span role="alert"><b>Nothing could be read from that page.</b><br />Click the bookmark on a book page.</span>
-            : <><b>Ready to receive.</b><br />Click your bookmark on a supported page.</>}</p>
+            ? <span role="alert"><b>Cannot read that page.</b><br />Click the bookmark on a book page.</span>
+            : <><b>Ready to receive.</b><br />Click the bookmark on an Amazon book page.</>}</p>
         </div>
         <Group title="Sources">
           <Sources received />
@@ -165,7 +163,7 @@ export function Courier({ win, active }: { win: Win; active: boolean }) {
           </div>
         </Group>
       </div>
-      <div className="statusbar"><span>{SOURCES.length} source</span><span /></div>
+      <div className="statusbar"><span>{SOURCES.length} source(s)</span><span /></div>
       <Boxes box={box} onClose={() => setBox(null)} />
     </Frame>
   )
@@ -200,8 +198,8 @@ export function CourierSettings({ win, active }: { win: Win; active: boolean }) 
           <Sources />
           <div className="buttons"><button type="button" className="button" onClick={() => setBox('bookmark')}>Get Bookmark...</button></div>
           <Group title="About Amazon">
-            <p>Reads the title, author, language, description and Kindle link from the page in your own browser.</p>
-            <p>If Amazon changes its pages, some fields may arrive empty.</p>
+            <p>Reads title, author, language, description and Kindle link in your browser.</p>
+            <p>Some may arrive empty if Amazon changes its pages.</p>
           </Group>
         </div>
         <div className="buttons">

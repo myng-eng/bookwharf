@@ -47,7 +47,7 @@ export function Find({ win, active }: { win: Win; active: boolean }) {
           </tbody>
         </table>
       </div>
-      <p className="statusbar" role="status"><span>{asked === null ? 'Type a title or author, then Find Now.' : `${found.length} file(s) found`}</span></p>
+      <p className="statusbar" role="status"><span>{asked !== null && `${found.length} file(s) found`}</span></p>
     </Frame>
     {file.element}
     </>
