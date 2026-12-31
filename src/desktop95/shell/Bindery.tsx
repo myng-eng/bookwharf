@@ -5,7 +5,7 @@ import { BOOK_DRAG, fileName } from '../files'
 import { Icon, type IconName } from '../icons'
 import {
   AVAILABILITY, type AwardResult, type Book, EBOOK_STATUS, type Ebook, type EbookStatus, LANGUAGES, RESULTS, type Via, VIA_TYPES, availability, coverUrl,
-  languageFlag, languageName, newEbook, newVia, safeUrl, sameTitle,
+  languageName, newEbook, newVia, safeUrl, sameTitle,
 } from '../model'
 import { type Field, NAME_KINDS, type Row, shownName } from '../names'
 import { NOTHING, SINGLES, type Single } from '../packages'
@@ -14,6 +14,7 @@ import { store, useStore } from '../store'
 import { type Win, closeWindow, focusWindow, openWindow } from '../wm'
 import { work } from '../work'
 import { Dialog } from './Dialog'
+import { Flag } from './Flag'
 import { Frame } from './Frame'
 import { type Entry, MenuBar } from './Menu'
 import { Home, HomeFolder } from './Home'
@@ -27,11 +28,6 @@ export const openBindery = (id?: string) => {
   openWindow('bindery')
 }
 
-// Only the flags languageFlag can name, not the whole set.
-const FLAGS = import.meta.glob<string>(
-  '../../../node_modules/flag-icons/flags/4x3/{gb,vn,jp,cn,tw,kr,sa,bd,cz,dk,nl,fi,fr,de,gr,il,in,hu,is,id,it,no,ir,pl,pt,ro,ru,es,se,th,tr,ua,pk}.svg',
-  { eager: true, query: '?url', import: 'default' },
-)
 const SECTIONS = ['Intel', 'Book', 'Ships', "Captain's Log"]
 
 /** A message with its answers. The first is the default unless `cancel` is. */
@@ -111,10 +107,9 @@ export function ViaSlip({ via, onChange, onRemove }: { via: Via; onChange: (v: V
 
 function EbookSlip({ ebook, fresh, onChange, onRemove }: { ebook: Ebook; fresh: boolean; onChange: (e: Ebook) => void; onRemove: () => void }) {
   const link = safeUrl(ebook.link)
-  const flag = languageFlag(ebook.language)
   return (
     <div className={fresh ? 'slip isnew' : 'slip'}>
-      <p><b className="ship"><Icon name="ship" size={16} />{flag && <img className="flag" src={FLAGS[`../../../node_modules/flag-icons/flags/4x3/${flag}.svg`]} alt="" />}{ebook.language && ebook.language !== 'other' ? `${languageName(ebook.language)} ship` : 'Ship'}</b><button type="button" className="button" onClick={onRemove}>Remove</button></p>
+      <p><b className="ship"><Icon name="ship" size={16} /><Flag language={ebook.language} />{ebook.language && ebook.language !== 'other' ? `${languageName(ebook.language)} ship` : 'Ship'}</b><button type="button" className="button" onClick={onRemove}>Remove</button></p>
       <Line label="Title"><input value={ebook.title} onChange={(e) => onChange({ ...ebook, title: e.target.value })} /></Line>
       <Line label="Language">
         <Select value={ebook.language} onChange={(language) => onChange({ ...ebook, language })} options={[['', 'Not set'], ...Object.entries(LANGUAGES)]} />
