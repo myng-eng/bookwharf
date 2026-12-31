@@ -15,7 +15,8 @@
   --dither: repeating-conic-gradient(#fff 0 25%, #c0c0c0 0 50%) 0 0 / 2px 2px;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body, #root { height: 100%; overflow: hidden; }
+/* clip, not hidden: a hidden box can still be scrolled by focus or scrollIntoView, which drags every window with it. */
+html, body, #root { height: 100%; overflow: clip; }
 body { background: var(--desk); color: #000; font: 11px/13px 'Pixel Sans', Tahoma, 'Hiragino Sans', 'Yu Gothic', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK JP', sans-serif; -webkit-font-smoothing: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { border: 0; border-radius: 0; background: none; cursor: default; }
@@ -27,7 +28,7 @@ u { text-underline-offset: 1px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .screen { position: fixed; inset: 0; display: flex; flex-direction: column; user-select: none; }
-.workspace { flex: 1; min-height: 0; position: relative; overflow: hidden; isolation: isolate; }
+.workspace { flex: 1; min-height: 0; position: relative; overflow: clip; isolation: isolate; }
 .desk { position: absolute; inset: 0; }
 .deskicon { position: absolute; display: grid; justify-items: center; align-content: start; gap: 3px; width: 76px; color: #fff; text-align: center; touch-action: none; }
 .deskicon span { padding: 0 2px; }
@@ -294,3 +295,27 @@ div.cover b { font-size: 13px; line-height: 16px; }
 .bindery { container-type: inline-size; }
 @container (max-width: 640px) { .todo-pane { display: none; } }
 @container (max-width: 480px) { .specimen { display: none; } }
+
+/* Scrollbars, everywhere. */
+::-webkit-scrollbar { width: 16px; height: 16px; }
+::-webkit-scrollbar-track { background: var(--dither); }
+::-webkit-scrollbar-track:active { background-color: #000; }
+::-webkit-scrollbar-thumb, ::-webkit-scrollbar-button:single-button { background-color: var(--face); box-shadow: var(--window); }
+::-webkit-scrollbar-corner { background: var(--face); }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-button:single-button { display: block; width: 16px; height: 16px; background-repeat: no-repeat; }
+::-webkit-scrollbar-button:vertical:increment:start, ::-webkit-scrollbar-button:vertical:decrement:end,
+::-webkit-scrollbar-button:horizontal:increment:start, ::-webkit-scrollbar-button:horizontal:decrement:end { display: none; }
+::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M7 6h1v1h-1z'/%3E%3Cpath fill='%23000' d='M6 7h3v1h-3z'/%3E%3Cpath fill='%23000' d='M5 8h5v1h-5z'/%3E%3Cpath fill='%23000' d='M4 9h7v1h-7z'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:single-button:vertical:decrement:disabled { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath transform='translate(1 1)' fill='%23fff' d='M7 6h1v1h-1z'/%3E%3Cpath transform='translate(1 1)' fill='%23fff' d='M6 7h3v1h-3z'/%3E%3Cpath transform='translate(1 1)' fill='%23fff' d='M5 8h5v1h-5z'/%3E%3Cpath transform='translate(1 1)' fill='%23fff' d='M4 9h7v1h-7z'/%3E%3Cpath fill='%23808080' d='M7 6h1v1h-1z'/%3E%3Cpath fill='%23808080' d='M6 7h3v1h-3z'/%3E%3Cpath fill='%23808080' d='M5 8h5v1h-5z'/%3E%3Cpath fill='%23808080' d='M4 9h7v1h-7z'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:single-button:vertical:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M4 6h7v1h-7z'/%3E%3Cpath fill='%23000' d='M5 7h5v1h-5z'/%3E%3Cpath fill='%23000' d='M6 8h3v1h-3z'/%3E%3Cpath fill='%23000' d='M7 9h1v1h-1z'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:single-button:vertical:increment:disabled { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath transform='translate(1 1)' fill='%23fff' d='M4 6h7v1h-7z'/%3E%3Cpath transform='translate(1 1)' fill='%23fff' d='M5 7h5v1h-5z'/%3E%3Cpath transform='translate(1 1)' fill='%23fff' d='M6 8h3v1h-3z'/%3E%3Cpath transform='translate(1 1)' fill='%23fff' d='M7 9h1v1h-1z'/%3E%3Cpath fill='%23808080' d='M4 6h7v1h-7z'/%3E%3Cpath fill='%23808080' d='M5 7h5v1h-5z'/%3E%3Cpath fill='%23808080' d='M6 8h3v1h-3z'/%3E%3Cpath fill='%23808080' d='M7 9h1v1h-1z'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:single-button:horizontal:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M6 7h1v1h-1z'/%3E%3Cpath fill='%23000' d='M7 6h1v3h-1z'/%3E%3Cpath fill='%23000' d='M8 5h1v5h-1z'/%3E%3Cpath fill='%23000' d='M9 4h1v7h-1z'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:single-button:horizontal:decrement:disabled { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath transform='translate(1 1)' fill='%23fff' d='M6 7h1v1h-1z'/%3E%3Cpath transform='translate(1 1)' fill='%23fff' d='M7 6h1v3h-1z'/%3E%3Cpath transform='translate(1 1)' fill='%23fff' d='M8 5h1v5h-1z'/%3E%3Cpath transform='translate(1 1)' fill='%23fff' d='M9 4h1v7h-1z'/%3E%3Cpath fill='%23808080' d='M6 7h1v1h-1z'/%3E%3Cpath fill='%23808080' d='M7 6h1v3h-1z'/%3E%3Cpath fill='%23808080' d='M8 5h1v5h-1z'/%3E%3Cpath fill='%23808080' d='M9 4h1v7h-1z'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:single-button:horizontal:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M6 4h1v7h-1z'/%3E%3Cpath fill='%23000' d='M7 5h1v5h-1z'/%3E%3Cpath fill='%23000' d='M8 6h1v3h-1z'/%3E%3Cpath fill='%23000' d='M9 7h1v1h-1z'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:single-button:horizontal:increment:disabled { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath transform='translate(1 1)' fill='%23fff' d='M6 4h1v7h-1z'/%3E%3Cpath transform='translate(1 1)' fill='%23fff' d='M7 5h1v5h-1z'/%3E%3Cpath transform='translate(1 1)' fill='%23fff' d='M8 6h1v3h-1z'/%3E%3Cpath transform='translate(1 1)' fill='%23fff' d='M9 7h1v1h-1z'/%3E%3Cpath fill='%23808080' d='M6 4h1v7h-1z'/%3E%3Cpath fill='%23808080' d='M7 5h1v5h-1z'/%3E%3Cpath fill='%23808080' d='M8 6h1v3h-1z'/%3E%3Cpath fill='%23808080' d='M9 7h1v1h-1z'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:single-button:active { box-shadow: inset 0 0 0 1px var(--shadow); }
+/* Firefox has none of the parts above, only colours. */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-color: var(--face) #dfdfdf; }
+}

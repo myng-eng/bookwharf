@@ -23,6 +23,7 @@ const ICONS: { id: string; label: string; icon: IconName; run: () => void }[] = 
   { id: 'bin', label: 'Recycle Bin', icon: 'bin', run: () => openWindow('folder', 'bin') },
   { id: 'books', label: 'Books', icon: 'folder', run: () => openWindow('folder', 'books') },
   { id: 'awards', label: 'Awards', icon: 'folder', run: () => openWindow('folder', 'awards') },
+  { id: 'bindery', label: 'The Bindery', icon: 'bindery', run: () => openBindery() },
   { id: 'courier', label: 'Web Courier', icon: 'courier', run: openCourier },
   { id: 'phrasebook', label: 'Phrasebook', icon: 'phrasebook', run: () => openPhrasebook() },
 ]
