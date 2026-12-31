@@ -283,7 +283,7 @@ u { text-underline-offset: 1px; }
 .specimen, .todo-pane { flex: none; display: flex; flex-direction: column; gap: 6px; width: 148px; padding: 7px; overflow: auto; box-shadow: var(--thin); }
 .specimen > *, .todo-pane > * { flex: none; }
 .label { font-weight: 700; color: #404040; text-transform: uppercase; }
-.mat { display: grid; place-items: center; height: 172px; background: repeating-linear-gradient(0deg, #006000 0 15px, #2a8a2a 15px 16px); box-shadow: var(--sunken); }
+.mat { display: grid; place-items: center; height: 172px; background: repeating-linear-gradient(180deg, #b07840 0 17px, #704818 17px 19px); box-shadow: var(--sunken); }
 .cover { width: 96px; height: 140px; box-shadow: 4px 4px #000; }
 img.cover { object-fit: cover; }
 div.cover { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; padding: 6px; overflow: hidden; background: #800000; color: #fff; text-align: center; overflow-wrap: anywhere; }
@@ -309,8 +309,8 @@ div.cover b { font-size: 13px; line-height: 16px; }
 .slip .ship { display: flex; align-items: center; gap: 4px; }
 .slip .flag { width: 16px; height: 12px; outline: 1px solid #808080; }
 .button.todo { justify-content: flex-start; text-align: left; }
-.todo .mark { flex: none; width: 10px; text-align: center; font-weight: 700; color: #800000; }
-.todo.done .mark { color: #006000; }
+.todo .mark { flex: none; line-height: 0; }
+.course { padding: 2px; line-height: 0; background: #fff; box-shadow: var(--sunken); }
 .todo .what { flex: 1; }
 .meter { height: 15px; padding: 2px; box-shadow: var(--sunken); }
 .meter i { display: block; height: 11px; background: repeating-linear-gradient(90deg, var(--navy) 0 7px, transparent 7px 9px); }
@@ -318,9 +318,9 @@ div.cover b { font-size: 13px; line-height: 16px; }
 .booktabs > span { display: flex; align-items: center; gap: 2px; padding: 0 4px 1px 8px; white-space: nowrap; box-shadow: inset 1px -1px #000, inset -1px 0 #000, inset 2px -2px var(--shadow); }
 .booktabs > span.on { background: #fff; font-weight: 700; }
 .booktabs button { padding: 2px; }
-.splash { position: absolute; z-index: 5; inset: 0; margin: auto; width: 300px; height: 96px; display: flex; align-items: center; gap: 16px; padding: 18px; background: var(--face); box-shadow: var(--window); }
-.splash .ico { width: 56px; height: 56px; }
-.splash h1 { font-size: 20px; line-height: 24px; }
+.splash { position: absolute; z-index: 5; inset: 0; margin: auto; width: min(360px, 100%); height: fit-content; aspect-ratio: 9 / 5; padding: 6px; line-height: 0; background: var(--face); box-shadow: var(--window); }
+.floor.empty.dock { flex-direction: column; gap: 10px; overflow: auto; }
+.dock .scene { width: min(480px, 100%); aspect-ratio: 15 / 7; flex: none; }
 /* What a package brought, not yet saved. */
 .isnew { position: relative; }
 .isnew::before { content: ''; position: absolute; left: -6px; top: 0; bottom: 0; width: 3px; background: #ff8000; }
@@ -341,13 +341,14 @@ div.cover b { font-size: 13px; line-height: 16px; }
 .chart th { position: sticky; top: -2px; height: 18px; padding: 0 3px; overflow: hidden; background: var(--face); box-shadow: var(--out); font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
 .chart th button { width: 100%; height: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: inherit; }
 .chart th.who { width: 20%; text-align: left; }
-.chart th.sum { width: 74px; text-align: left; }
+.chart th.sum { width: 144px; text-align: left; }
 .chart td { height: 23px; padding: 0 3px; overflow: hidden; border-bottom: 1px solid #dfdfdf; white-space: nowrap; text-overflow: ellipsis; }
 .chart td i { display: block; height: 13px; border: 1px solid var(--shadow); background: #fff; }
 .chart td i.y { border-color: #000; background: var(--navy); }
 .chart tr.on td { background: var(--navy); color: #fff; }
 .chart tr.on td i.y { background: #1084d0; }
 .chart > p { padding: 10px; }
+.chart td.voyage svg { margin-right: 4px; vertical-align: middle; }
 
 /* Packages. */
 .waiting { flex: none; display: flex; flex-direction: column; gap: 6px; width: 170px; padding: 7px; box-shadow: var(--thin); }

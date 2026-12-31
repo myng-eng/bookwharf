@@ -3,6 +3,7 @@ import { type DragEvent, type KeyboardEvent, type ReactNode, useEffect, useId, u
 import { type Draft, type View, activate, change, closeBook, draftOf, getBench, newOnBench, openOnBench, recordOf, revert, save, show, useBench } from '../bench'
 import { BOOK_DRAG, fileName } from '../files'
 import { Icon, type IconName } from '../icons'
+import { CHART, course, mark } from '../voyage'
 import {
   AVAILABILITY, type AwardResult, type Book, EBOOK_STATUS, type Ebook, type EbookStatus, LANGUAGES, RESULTS, type Via, VIA_TYPES, availability, coverUrl,
   languageName, newEbook, newVia, safeUrl, sameTitle,
@@ -13,6 +14,7 @@ import { usePref } from '../prefs'
 import { store, useStore } from '../store'
 import { type Win, closeWindow, focusWindow, openWindow } from '../wm'
 import { work } from '../work'
+import { Art } from './Art'
 import { Dialog } from './Dialog'
 import { Flag } from './Flag'
 import { Frame } from './Frame'
@@ -330,7 +332,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
       <Frame win={win} title={view === 'home' ? 'Chart Room - Home' : view === 'packages' ? 'Chart Room - Crates' : record ? `Chart Room - ${fileOf(record)}` : 'Chart Room'} icon="bindery" active={active} onClose={exit}>
         <div className="bindery" onKeyDown={onKeys} onDragOver={over} onDrop={drop}
           onFocus={(e) => { const box = textBox(e.target); if (box) setField(box) }}>
-          {splash && <div className="splash" role="status"><Icon name="bindery" /><div><h1>Chart Room</h1><p>Where books are charted</p></div></div>}
+          {splash && <div className="splash" role="status"><span className="sr">Chart Room. Where books are charted</span><Art art={CHART} grid={[180, 100]} width="100%" height="100%" /></div>}
           <MenuBar menus={menus} />
           {tools && (
             <div className="tools">
@@ -368,11 +370,11 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
                 <p>Click an item to go there.</p>
                 {todo.map((t) => (
                   <button key={t.label} type="button" className={t.done ? 'button todo done' : 'button todo'} onClick={() => jump(t.section)}>
-                    <span className="mark" aria-hidden="true">{t.done ? '✓' : '!'}</span><span className="what">{t.label}</span>
+                    <span className="mark"><Art art={mark(t.done)} grid={[16, 16]} width={16} height={16} /></span><span className="what">{t.label}</span>
                     <span aria-hidden="true">▶</span><span className="sr">{t.done ? ', done' : ', missing'}</span>
                   </button>
                 ))}
-                <div className="meter" aria-hidden="true"><i style={{ width: `${(todo.filter((t) => t.done).length / todo.length) * 100}%` }} /></div>
+                <div className="course"><Art art={course(todo.filter((t) => t.done).length, todo.length)} grid={[124, 30]} width="100%" height={32} /></div>
                 <p>{todo.filter((t) => t.done).length} of {todo.length} done</p>
                 {next && <><p className="label">Next</p><p>{next.next}</p></>}
               </div>}

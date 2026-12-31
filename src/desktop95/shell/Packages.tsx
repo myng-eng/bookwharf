@@ -11,6 +11,8 @@ import { findBooks } from '../search'
 import { useStore } from '../store'
 import { Dialog } from './Dialog'
 import { LastUnpacked, ShipmentSheet } from './Shipment'
+import { DOCK } from '../voyage'
+import { Art } from './Art'
 
 const NEW = 'new'
 const fileOf = (b: Book) => fileName(shownName(b, 'title'), 'bk')
@@ -80,7 +82,7 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
   if (!pack) {
     return unpacked
       ? <div className="floor"><div className="worksheet"><LastUnpacked /></div></div>
-      : <div className="floor empty"><p>No crates are waiting. Send a book page with Carrier Gull, or haul in a list with Dragnet.</p></div>
+      : <div className="floor empty dock"><div className="scene"><Art art={DOCK} grid={[300, 140]} width="100%" height="100%" /></div><p>No crates are waiting. Send a book page with Carrier Gull, or haul in a list with Dragnet.</p></div>
   }
 
   const books = data.books.records
