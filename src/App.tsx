@@ -12,7 +12,7 @@ import { BulkForm } from './views/BulkForm'
 import { Import } from './views/Import'
 import { Info } from './views/Info'
 import { Settings } from './views/Settings'
-import { Drawer, type Nav, Sidebar } from './views/Sidebar'
+import { type Nav, Sidebar } from './views/Sidebar'
 import { Pix, PixelSprite } from './views/Pixel'
 import { forgetFullScreen } from './window'
 
@@ -56,7 +56,6 @@ export function App() {
 
   const [tree, setTree] = usePref('tree', true)
   const [view, setView] = usePref<View>('view95', 'details')
-  const [drawer, setDrawer] = useState(false)
   const [small, setSmall] = useState(false)
   const [maximized, setMaximized] = usePref('maximized', false)
   // Each choice starts from the whole catalog, so what the sidebar counts is what appears.
@@ -88,7 +87,6 @@ export function App() {
           <button type="button" className="icon maximize" aria-label={maximized ? 'Restore' : 'Maximize'} title={maximized ? 'Restore' : 'Maximize'}
             onClick={() => setMaximized(!maximized)}><span><Pix name="rg-max" size={10} /></span></button>
         </div>
-        <Drawer nav={nav} open={drawer} setOpen={setDrawer} />
         <div className="menubar">
           <Menu className="item" button="File">
             <a className="item" href="#/books/new">Add book</a>

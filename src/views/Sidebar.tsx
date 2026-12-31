@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react'
 import { ICONS, Icon } from '../layout'
 import { AVAILABILITY, type Filters, type ViewMode, availability, booksOf, languageName, shownTitle } from '../model'
 import { useStore } from '../store'
@@ -84,27 +83,5 @@ export function Sidebar({ nav, folded, toggle, toggleLabel, toggleIcon }: {
         <Item label="Settings" icon="ri-doc" current={list === 'settings'} href="#/settings" />
       </div>
     </div>
-  )
-}
-
-/** On a narrow screen the sidebar is a drawer, opened from a bar at the top. */
-export function Drawer({ nav, open, setOpen }: { nav: Nav; open: boolean; setOpen: (open: boolean) => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    if (open && !ref.current!.open) ref.current!.showModal()
-    if (!open) ref.current!.close()
-  }, [open])
-  return (
-    <>
-      <div className="topbar">
-        <button type="button" className="item" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}><Icon d={ICONS.menu} /></button>
-        <a className="brand" href="#/books">Bookwharf</a>
-      </div>
-      <dialog ref={ref} className="drawer" aria-label="Menu" onClose={() => setOpen(false)}
-        // A choice closes the drawer; so does a click on the dimmed page beside it.
-        onClick={(e) => { if (e.target === e.currentTarget || (e.target as Element).closest('a, .item')) setOpen(false) }}>
-        {open && <Sidebar nav={nav} folded={false} toggle={() => setOpen(false)} toggleLabel="Close menu" toggleIcon={ICONS.close} />}
-      </dialog>
-    </>
   )
 }

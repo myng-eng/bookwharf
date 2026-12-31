@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 const PREFIX = 'bookwharf95:pref:'
-export type Theme = 'system' | 'light' | 'dark'
 
 export function readPref<T>(key: string, fallback: T): T {
   try {
@@ -22,7 +21,4 @@ export function writePref(key: string, value: unknown) {
 export function usePref<T>(key: string, fallback: T) {
   const [value, setValue] = useState<T>(() => readPref(key, fallback))
   return [value, (v: T) => { setValue(v); writePref(key, v) }] as const
-}
-export function applyTheme() {
-  document.documentElement.dataset.theme = readPref<Theme>('theme', 'system')
 }

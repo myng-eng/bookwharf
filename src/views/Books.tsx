@@ -1,4 +1,4 @@
-import { type CSSProperties, type MouseEvent, useCallback, useState, useSyncExternalStore } from 'react'
+import { type CSSProperties, type MouseEvent, useState } from 'react'
 import { Cover, EBOOK_TONE, External, Flag, NoLatin, Select, StatusTag, Written, counted } from '../fields'
 import { type Chip, ICONS, Icon, Menu, SAVE_STATE, Toolbar, useFetching } from '../layout'
 import {
@@ -61,18 +61,6 @@ export type View = 'icons' | 'details'
 
 /** What makes a row or icon selectable. */
 type Pick = (id: string) => { onClick: (e: MouseEvent) => void; onDoubleClick: () => void }
-
-/** Wide enough for the preview pane. win95.css uses the same width. */
-const WIDE = '(min-width: 64rem)'
-/** Narrow enough that the list drops its author and year. win95.css uses the same width. */
-const PHONE = '(max-width: 40rem)'
-function useMedia(query: string) {
-  return useSyncExternalStore(useCallback((changed: () => void) => {
-    const list = matchMedia(query)
-    list.addEventListener('change', changed)
-    return () => list.removeEventListener('change', changed)
-  }, [query]), () => matchMedia(query).matches)
-}
 
 /** A book as an icon: its cover, flag and medal, with the title underneath. */
 function Tile({ book, mode, selected, pick }: { book: Book; mode: ViewMode; selected: boolean; pick: Pick }) {
@@ -143,8 +131,6 @@ function Details({ groups, mode, selected, pick, shut, toggle, sort, reverse, so
       <button type="button" onClick={() => sortBy(key)}>{label}{sort === key && <span aria-hidden="true">{reverse ? ' ▼' : ' ▲'}</span>}</button>
     </th>
   )
-  // A spanning cell must not reach past the columns on show, or the table makes room for hidden ones.
-  const span = useMedia(PHONE) ? 2 : 4
   return (
     <table className="details">
       <thead><tr>{head('title', 'Title')}{head('author', 'Author')}<th scope="col" className="year">Year</th><th scope="col" className="state">Status</th></tr></thead>
@@ -154,7 +140,7 @@ function Details({ groups, mode, selected, pick, shut, toggle, sort, reverse, so
           <tbody key={g.key}>
             {'name' in g && (
               <tr className={g.tone ? `band tone-${g.tone}` : 'band'}>
-                <th colSpan={span} scope="colgroup">
+                <th colSpan={4} scope="colgroup">
                   <button type="button" aria-expanded={open} onClick={() => toggle(g.key)}>
                     <span aria-hidden="true">{open ? '⊟' : '⊞'}</span> {g.name} ({g.books.length})
                   </button>
@@ -198,7 +184,6 @@ export function Books({ mode, setMode, filters, setFilters, view, setView }: {
   const [shut, setShut] = usePref<string[]>('collapsedBooks', [])
   const [size, setSize] = usePref('coverSize', 110)
   const [chosen, setChosen] = useState('')
-  const wide = useMedia(WIDE)
   const set = (part: Partial<Filters>) => setFilters({ ...filters, ...part })
 
   const shown = selectBooks(books, awards, filters, mode)
@@ -219,14 +204,14 @@ export function Books({ mode, setMode, filters, setFilters, view, setView }: {
   const toggle = (key: string) => setShut(shut.includes(key) ? shut.filter((k) => k !== key) : [...shut, key])
   const onShelf = groups.filter((g) => !shut.includes(g.key)).flatMap((g) => g.books)
   const selected = onShelf.find((b) => b.id === chosen) ?? onShelf[0]
-  // With the pane beside the list, a click selects and a double click opens. Enter, a tap and a new tab work as links.
+  // A click selects and a double click opens. Enter and a new tab work as links.
   const pick: Pick = (id) => ({
     onClick: (e) => {
-      if (!wide || e.detail === 0 || e.metaKey || e.ctrlKey || e.shiftKey || (e.target as Element).closest('button')) return
+      if (e.detail === 0 || e.metaKey || e.ctrlKey || e.shiftKey || (e.target as Element).closest('button')) return
       e.preventDefault()
       setChosen(id)
     },
-    onDoubleClick: () => { if (wide) go(`/books/${id}`) },
+    onDoubleClick: () => go(`/books/${id}`),
   })
   // An availability with nothing in it is not a failed search.
   const searching = chips.some((c) => c.key !== 'status') || filters.query.trim() !== ''
@@ -281,7 +266,7 @@ export function Books({ mode, setMode, filters, setFilters, view, setView }: {
             </div>
           )}
           {shown.length > 0 && view === 'details' && (
-            <Details groups={groups} mode={mode} selected={wide ? selected?.id : undefined} pick={pick} shut={shut} toggle={toggle}
+            <Details groups={groups} mode={mode} selected={selected?.id} pick={pick} shut={shut} toggle={toggle}
               sort={filters.sort} reverse={filters.reverse} sortBy={(sort) => set({ sort, reverse: filters.sort === sort && !filters.reverse })} />
           )}
           {shown.length > 0 && view === 'icons' && groups.map((g) => {
@@ -297,14 +282,14 @@ export function Books({ mode, setMode, filters, setFilters, view, setView }: {
                 )}
                 {open && (
                   <ul className="shelf" style={{ '--cover': `${size}px` } as CSSProperties}>
-                    {g.books.map((b) => <Tile key={b.id} book={b} mode={mode} selected={wide && selected?.id === b.id} pick={pick} />)}
+                    {g.books.map((b) => <Tile key={b.id} book={b} mode={mode} selected={selected?.id === b.id} pick={pick} />)}
                   </ul>
                 )}
               </section>
             )
           })}
         </div>
-        {wide && selected && <Preview book={selected} awards={awards} mode={mode} />}
+        {selected && <Preview book={selected} awards={awards} mode={mode} />}
       </div>
       <p className="statusbar">
         <span>{counted(shown.length, 'object')}{filtering && ` of ${books.length}`}</span>

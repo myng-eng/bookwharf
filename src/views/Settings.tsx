@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react'
 import { bookmarklet } from '../amazon'
 import { serialize } from '../data'
-import { Choice, Text, counted } from '../fields'
+import { Text, counted } from '../fields'
 import { Section, useConfirm } from '../layout'
-import type { Theme } from '../prefs'
-import { store, useSetting, useStore } from '../store'
-import { SyncNote, TranslationSettings } from './TranslationSettings'
+import { store, useStore } from '../store'
+import { TranslationSettings } from './TranslationSettings'
 
 function download() {
   const { data } = store.getSnapshot()
@@ -33,10 +32,10 @@ function AmazonSetup() {
   )
 }
 
-const TABS = { general: 'General', import: 'Import', data: 'Data' }
+const TABS = { import: 'Import', data: 'Data' }
 
 export function Settings({ tab: asked = '' }: { tab?: string }) {
-  const tab = asked in TABS ? asked as keyof typeof TABS : 'general'
+  const tab = asked in TABS ? asked as keyof typeof TABS : 'import'
   const { connection, status, data } = useStore()
   const [repo, setRepo] = useState(connection?.repo ?? 'myng-eng/bookwharf-data')
   const [token, setToken] = useState('')
@@ -45,8 +44,6 @@ export function Settings({ tab: asked = '' }: { tab?: string }) {
   const [replacing, setReplacing] = useState(false)
   // Keyboard focus returns here when the control that held it goes away.
   const heading = useRef<HTMLHeadingElement>(null)
-  const [theme, setTheme] = useSetting<Theme>('theme', 'system')
-
   const [ask, dialog] = useConfirm()
 
   const connect = async () => {
@@ -82,12 +79,6 @@ export function Settings({ tab: asked = '' }: { tab?: string }) {
           <a key={key} href={`#/settings/${key}`} aria-current={tab === key ? 'page' : undefined}>{label}</a>
         ))}
       </nav>
-      {tab === 'general' && (
-        <Section name="Appearance">
-          <Choice legend="Theme" value={theme} options={{ system: 'Match device', light: 'Light', dark: 'Dark' }} onChange={setTheme} />
-          <SyncNote />
-        </Section>
-      )}
       {tab === 'import' && (
         <>
           <AmazonSetup />

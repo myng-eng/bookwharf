@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { applyTheme, readPref } from './prefs'
+import { readPref } from './prefs'
 import type { SettingKey } from './settings'
 import { DATA_KEY, Store } from './sync'
 
@@ -16,13 +16,11 @@ export function useSetting<T>(key: SettingKey, fallback: T) {
 export function watchPage() {
   const sync = () => void store.sync()
   const onStorage = (e: StorageEvent) => { if (e.key === DATA_KEY) store.adoptStored() }
-  const unsubscribe = store.subscribe(applyTheme)
   document.addEventListener('visibilitychange', sync)
   addEventListener('online', sync)
   addEventListener('storage', onStorage)
   sync()
   return () => {
-    unsubscribe()
     document.removeEventListener('visibilitychange', sync)
     removeEventListener('online', sync)
     removeEventListener('storage', onStorage)

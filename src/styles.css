@@ -2,16 +2,15 @@
   Follows design.md: a black page frame and banner, flat tinted "ribbon cards", heavy display titles,
   Times for reading, Helvetica for controls, square corners, no soft shadows.
   A tint still means one thing on the Books page, a book's availability. Sage is for everything else.
-  Dark theme is our addition: canvas and ink swap, tints stay and keep black text on them.
 */
 :root {
-  color-scheme: light dark;
-  --ink: light-dark(#000000, #f2f2f2);
-  --quiet: light-dark(#333333, #c4c4c4);
-  --canvas: light-dark(#ffffff, #111111);
-  --outside: light-dark(#ffffff, #2b2b2b);
-  --line: light-dark(#000000, #8a8a8a);
-  --link: light-dark(#0000ee, #9db4ff);
+  color-scheme: light;
+  --ink: #000000;
+  --quiet: #333333;
+  --canvas: #ffffff;
+  --outside: #ffffff;
+  --line: #000000;
+  --link: #0000ee;
   --frame: #000000;
   --red: #e91d2a;
   --yellow: #fcc20f;
@@ -25,10 +24,6 @@
   --frame-width: 8px;
   --side: 17rem;
 }
-[data-theme='light'] { color-scheme: light; }
-[data-theme='dark'] { color-scheme: dark; }
-@media (max-width: 48rem) { :root { --frame-width: 4px; } }
-@media (max-width: 30rem) { :root { --frame-width: 2px; --gutter: 0.75rem; } }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -58,8 +53,8 @@ button, a[href], summary, select, label[for], label:has(input[type='radio'], inp
 .shell > aside { display: none; flex: none; width: 16rem; background: var(--frame); }
 .shell > aside.rail { width: 3.5rem; }
 .side { display: flex; flex-direction: column; height: 100%; color: #fff; background: var(--frame); font: 700 0.875rem/1.2 var(--sans); }
-.side :focus-visible, .topbar :focus-visible { outline-color: var(--yellow); outline-offset: -3px; }
-.side a, .topbar a { color: #fff; text-decoration: none; }
+.side :focus-visible { outline-color: var(--yellow); outline-offset: -3px; }
+.side a { color: #fff; text-decoration: none; }
 .brand { display: inline-flex; align-items: center; min-height: 44px; font: 900 1.25rem/1 var(--display); text-transform: uppercase; white-space: nowrap; }
 .side-head { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0.25rem 0.5rem 0.875rem; border-bottom: 1px solid #444; }
 .side-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
@@ -86,10 +81,6 @@ button, a[href], summary, select, label[for], label:has(input[type='radio'], inp
 .folded .item { flex-direction: column; justify-content: center; gap: 0.125rem; padding: 0; }
 .folded .n { font-size: 0.6875rem; }
 .folded .side-title .item { width: 100%; }
-.topbar { display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.5rem; background: var(--frame); color: #fff; }
-.topbar .item { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: #fff; background: none; border: 0; cursor: pointer; }
-.drawer { width: min(17rem, 85vw); max-width: none; height: 100dvh; max-height: none; margin: 0 auto 0 0; padding: 0; border: 0; background: var(--frame); }
-:root:has(.drawer[open]) { overflow: hidden; }
 
 .alert { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; min-height: 44px; padding: 0.375rem var(--gutter); background: var(--yellow); color: #000; font: 700 0.875rem/1.35 var(--sans); border-bottom: 1px solid #000; }
 .alert a { display: inline-flex; align-items: center; min-height: 44px; color: #000; }
@@ -117,7 +108,6 @@ input:not([type='radio'], [type='checkbox']), select, textarea {
   background: var(--canvas); border: 1px solid var(--line); border-radius: 0; scroll-margin-block: 6rem;
 }
 input[type='search'] { -webkit-appearance: none; appearance: none; }
-@media (max-width: 48rem) { input, select, textarea { font-size: 1rem !important; } } /* Smaller text makes iOS zoom in on focus. */
 input:disabled { border-style: dashed; }
 textarea { resize: vertical; }
 ::placeholder { color: var(--quiet); opacity: 1; }
@@ -167,7 +157,7 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 .outcome { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; font: 700 0.875rem/1 var(--sans); }
 .chip { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.75rem; font: 700 0.875rem/1 var(--sans); color: var(--ink); background: var(--canvas); border: 1px solid var(--line); }
 .chip:hover { text-decoration: underline; }
-/* One line: the search gives way first, then words turn into icons. Only a phone takes more. */
+/* One line: the search gives way first, then words turn into icons. */
 @container (max-width: 62rem) {
   .names, .search kbd { display: none; }
   .names-toggle { display: inline-flex; }
@@ -175,10 +165,6 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-colo
 @container (max-width: 52rem) {
   .tool .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sort select { max-width: 7rem; }
-}
-@container (max-width: 40rem) {
-  .bar, .bar .group { flex-wrap: wrap; }
-  .search { flex-basis: 100%; }
 }
 
 /* The shelf: covers, or a tile in the availability colour when a book has none. */
@@ -350,7 +336,6 @@ summary:hover { text-decoration: underline; }
 /* Narrow: the title and window icons share the first row, and the buttons take the next. */
 .formhead .actions { order: 1; flex: 1 0 100%; justify-content: flex-end; }
 .formhead + .sec { border-top: 0; }
-@media (max-width: 30rem) { .formhead h1 { font-size: 1.125rem; } }
 @media (min-width: 46rem) {
   .formhead { flex-wrap: nowrap; }
   .formhead p { flex: 1; order: 0; }
@@ -362,7 +347,7 @@ summary:hover { text-decoration: underline; }
 .confirm h2 { margin-bottom: 0.5rem; font: 700 1.125rem/1.35 var(--sans); }
 dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 
-/* A record's window: centered over its list, or the whole screen. Phones always get the whole screen. */
+/* A record's window: centered over its list, or the whole screen. */
 .window { width: min(56rem, calc(100vw - 2rem)); max-width: none; max-height: 90dvh; padding: 0; overflow-y: auto; overscroll-behavior: contain; color: var(--ink); background: var(--canvas); border: var(--frame-width) solid #000; border-radius: 0; }
 .window[open] { display: flex; flex-direction: column; }
 .window > * { flex: 1 0 auto; }
@@ -378,10 +363,6 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .titlebar :focus-visible { outline: 3px solid var(--yellow); outline-offset: -3px; }
 .window .infobar, .window .formhead { top: 44px; }
 .window :is(input, select, textarea) { scroll-margin-top: 9rem; }
-@media (max-width: 40rem) {
-  .window { width: 100%; height: 100dvh; max-height: none; border: 0; }
-  .icon.maximize { display: none; }
-}
 
 /* Wide screens: the frame fills the window, the sidebar stands beside the page, and a form section's name gets a column. */
 @media (min-width: 64rem) {
@@ -389,7 +370,6 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 
   .shell > aside { display: block; }
   .shell > aside > .side { position: sticky; top: 0; height: calc(100dvh - 2 * var(--frame-width)); }
-  .topbar { display: none; }
   .listhead + .toolbar:has(+ .list > :is(.shelf, .cards, .rows)) { position: sticky; top: 0; z-index: 3; padding-block: 0.375rem; }
 
   .form .sec { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); }
@@ -450,16 +430,8 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .logged li > .quiet { grid-area: 2 / 2; font-size: 0.875rem; }
 /* The status tag. Where it sits is up to the list around it. */
 .badge { justify-self: end; padding: 0.125rem 0.5rem; background: var(--tint); color: #000; border: 1px solid #000; font: 700 0.8125rem/1.4 var(--sans); white-space: nowrap; }
-@media (max-width: 40rem) {
-  .facts > div { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
-}
 
 /* Phones: the list drops its author column, and the narrowest screens tighten the choices. */
-@media (max-width: 40rem) {
-  .rows .by { display: none; }
-  .rows th:first-child { width: auto; }
-}
-@media (max-width: 21.5rem) { .choice label { padding-inline: 0.5rem; } }
 
 .flag { display: inline-block; width: 1.333em; height: 1em; vertical-align: -0.125em; border: 1px solid #000; box-sizing: content-box; }
 
@@ -498,7 +470,6 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 
 /* Main and Alt boxes, for names and descriptions that come in more than one language. */
 .chooser > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 34rem) { .chooser > div { grid-template-columns: minmax(0, 1fr); } }
 .chooser .plain { justify-self: start; }
 .chooser .column { display: grid; gap: 0.5rem; align-content: start; min-width: 0; }
 .box { display: grid; min-width: 0; border: 1px solid #000; }

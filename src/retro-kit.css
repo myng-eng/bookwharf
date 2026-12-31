@@ -3,24 +3,27 @@
   Its token and bevel recipes, with each component's rules pointed at this app's own class names.
 */
 :root {
-  --retro-desk: light-dark(#006e6e, #0d3b3b);
+  --retro-desk: #006e6e;
   --retro-desk-dither: rgb(0 0 0 / 0.22);
-  --retro-face: light-dark(#c0c0c0, #3c3c3c);
-  --retro-hilite: light-dark(#ffffff, #7a7a7a);
-  --retro-light: light-dark(#dfdfdf, #555555);
-  --retro-shadow: light-dark(#808080, #222222);
-  --retro-dark: light-dark(#0a0a0a, #000000);
-  --retro-text: light-dark(#000000, #ececec);
-  --retro-muted: light-dark(#3d3d3d, #c4c4c4);
-  --retro-field: light-dark(#ffffff, #1c1c1c);
+  --retro-face: #c0c0c0;
+  --retro-hilite: #ffffff;
+  --retro-light: #dfdfdf;
+  --retro-shadow: #808080;
+  --retro-dark: #0a0a0a;
+  --retro-text: #000000;
+  --retro-muted: #3d3d3d;
+  --retro-field: #ffffff;
   --retro-title: #000080;
   --retro-title-2: #1060b0;
   --retro-title-text: #ffffff;
   --retro-select: #000080;
   --retro-select-text: #ffffff;
-  --retro-dither-a: light-dark(#ffffff, #5a5a5a);
-  --retro-dither-b: light-dark(#c0c0c0, #3c3c3c);
-  --retro-focus: light-dark(#000000, #ffffff);
+  --retro-dither-a: #ffffff;
+  --retro-dither-b: #c0c0c0;
+  --retro-focus: #000000;
+  --retro-link: #0000cc;
+  --retro-tip: #ffffe1;
+  --retro-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M6 0h1v3H6v1H5v1H4v1H3v1H2V6H1V5H0V2h1v1h1v1h1V3h1V2h1V1h1z'/%3E%3C/svg%3E");
   --retro-font: Tahoma, 'Microsoft Sans Serif', 'MS Sans Serif', Geneva, Verdana, 'Segoe UI', var(--cjk), sans-serif;
 
   --retro-out: inset -1px -1px var(--retro-dark), inset 1px 1px var(--retro-hilite), inset -2px -2px var(--retro-shadow), inset 2px 2px var(--retro-light);
@@ -34,6 +37,7 @@
   --retro-wallpaper: radial-gradient(var(--retro-desk-dither) 1px, transparent 1.5px) 0 0 / 4px 4px, var(--retro-desk);
   --retro-arrow-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z'/%3E%3C/svg%3E");
 }
+:root { --link: var(--retro-link); }
 .pix { flex: none; display: inline-block; vertical-align: -3px; }
 :focus-visible { outline: 2px dotted var(--retro-focus); outline-offset: 1px; }
 
@@ -67,11 +71,14 @@ select {
 .sort::before { content: ''; position: absolute; top: 2px; right: 2px; bottom: 2px; width: 22px; background: var(--retro-face); box-shadow: var(--retro-out); pointer-events: none; }
 .sort::after { content: ''; position: absolute; top: 50%; right: 9px; width: 7px; height: 4px; margin-top: -2px; background: var(--retro-text); mask: var(--retro-arrow-mask) center / contain no-repeat; pointer-events: none; }
 select { background-size: 0 0; }
-.field select { appearance: auto; padding-right: 0.5rem; }
+.field select {
+  padding-right: 2rem; background-repeat: no-repeat; background-position: right 9px center, right 2px center; background-size: 7px 4px, 22px calc(100% - 4px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z'/%3E%3C/svg%3E"), linear-gradient(var(--retro-face), var(--retro-face));
+}
 
 /* Windows and their title bars. */
 .window { border: 0; background: var(--retro-face); box-shadow: var(--retro-window); padding: 3px; }
-.appwindow > .titlebar, .window > .titlebar, .drawer .side-head {
+.appwindow > .titlebar, .window > .titlebar {
   height: auto; min-height: 30px; padding: 2px 3px 2px 6px; display: flex; align-items: center; gap: 2px;
   background: var(--retro-title-bg); color: var(--retro-title-text);
 }
@@ -109,3 +116,18 @@ select { background-size: 0 0; }
   display: inline-flex; align-items: center; font: 400 0.875rem/1.3 var(--retro-font); text-transform: none; text-decoration: none;
 }
 .proptabs button[aria-selected='true'], .tabs a[aria-current] { min-height: 34px; margin: -2px -2px -1px; padding: 0 16px; font-weight: 700; position: relative; z-index: 2; }
+
+/* Checkboxes and radio buttons: a sunken white well and a pixel tick or dot. */
+input[type='checkbox'], input[type='radio'] {
+  appearance: none; display: inline-grid; place-content: center; flex: none; width: 16px; height: 16px; margin: 0; padding: 0;
+  background: var(--retro-field); box-shadow: var(--retro-sunken); cursor: pointer;
+}
+input[type='radio'] { border-radius: 50%; }
+input[type='checkbox']:checked::before { content: ''; width: 10px; height: 10px; background: var(--retro-text); mask: var(--retro-check-mask) center / contain no-repeat; }
+input[type='radio']:checked::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--retro-text); }
+.choice input { position: absolute; opacity: 0; }
+
+/* Message boxes are small windows; the warning bar takes the tooltip's yellow. */
+.confirm { border: 0; background: var(--retro-face); box-shadow: var(--retro-window), 2px 2px 0 rgb(0 0 0 / 0.4); }
+dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+.alert { background: var(--retro-tip); color: #000; border-bottom: 1px solid #000; }
