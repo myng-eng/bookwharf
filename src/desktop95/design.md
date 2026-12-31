@@ -1,10 +1,25 @@
 # Desktop '95 design
 
-A mid-1990s desktop, reproduced at its own pixel sizes. The only trace of Bookwharf is the `.bk` and `.awd` files. What the main app has and this look leaves out is listed in [missing.md](missing.md).
+A mid-1990s desktop, reproduced at its own pixel sizes. Bookwharf shows in the `.bk` and `.awd` files and in its pirate wording. What the main app has and this look leaves out is listed in [missing.md](missing.md).
 
 **Rule:** behave as the 1995 desktop did. Where a control of the period does nothing yet, grey it out. Do not add controls the period did not have.
 
 **Artwork:** all drawn for this app. No Microsoft icons, logos or banner.
+
+## Theme
+
+Bookwharf is a pirate station. A book is treasure and an ebook is a ship that carries it, named by its language and flying that flag.
+
+| Shown | Stored |
+| --- | --- |
+| Uncharted, No Ship, Ship Sighted, Treasure Home | `uncharted`, `landlocked`, `inharbor`, `sailed` |
+| Evaded, Sighted, Captured (a ship) | `unavailable`, `published`, `sailed` |
+| Intel: Bounty List, Tavern Rumour, Captain's Hunch | `vias`: `award`, `social`, `personal` |
+| Ships, Captain's Log | `ebooks`, `notes` |
+| Carrier Gull, Parrot, Dragnet, Chart Room | `courier`, `phrasebook`, `clipper`, `bindery` |
+| Davy Jones' Locker | `Recycle Bin/` |
+
+Only the wording changes: code, saved files and this document's Data section keep the stored names.
 
 ## Look
 
@@ -15,7 +30,7 @@ A mid-1990s desktop, reproduced at its own pixel sizes. The only trace of Bookwh
 
 ## Screen
 
-- **Desktop:** teal. My Computer, Network Neighborhood, Recycle Bin, Books, Awards, Web Courier, Phrasebook, List Clipper. Icons drag; double click or Enter opens. A selected name is dithered blue with a dotted edge.
+- **Desktop:** teal. My Computer, Network Neighborhood, Davy Jones' Locker, Books, Awards, Carrier Gull, Parrot, Dragnet. Icons drag; double click or Enter opens. A selected name is dithered blue with a dotted edge.
 - **Taskbar:** Start, one button per window, a tray with the clock.
 - **Start menu:** a grey side banner reading "Desktop 95"; Programs, Documents, Settings, Find, Help, Run, Shut Down.
 
@@ -26,16 +41,16 @@ A mid-1990s desktop, reproduced at its own pixel sizes. The only trace of Bookwh
 - **Views:** Large Icons, Small Icons, List, Details. Arrange Icons by name, type, size or date. Size and date come from the record.
 - Move by the title bar, resize from any side, double click the title bar to maximize. With the title bar focused, arrows move and Shift with arrows resizes.
 - **Control Panel:** Start, Settings, or inside My Computer. Network (repository, token, Sync Now) and Backup, each a property sheet with OK, Cancel and Apply: a window that moves and leaves the desktop usable, not a modal box. Removing the token asks first.
-- **Web Courier:** desktop or Start, Programs. A three step setup wizard on the first run; afterwards a program window with its sources and bookmark. Each website it reads is one entry in `SOURCES` (`src/desktop95/courier.ts`) with its own bookmark. A page that arrives becomes a package in The Bindery. Web Courier makes no files.
-- **The Bindery:** the workbench for .bk files, opened maximized by a double click. A worksheet in the order Found via, Book, Ebooks, Notes; the book on a cutting mat; a list of work left, where clicking an item goes to its part of the worksheet; a tab for each open book. Home, Bench and Packages are tabs under the toolbar, which holds only actions; the menus list everything the toolbar does. Nothing changes until Save.
-- **List Clipper:** desktop or Start, Programs. A wizard with a tree of its steps, any of which can be opened, that reads a list of books from a Wikipedia page or pasted tables: which tables, then for each one its columns, its details and the rows to check, then the award, then a summary. Each source only gives tables of text (`src/desktop95/clipper.ts`), so everything after that is shared. It sends one package to The Bindery.
-- **Lists:** a List Clipper package is unpacked all at once and saved without going by way of the bench. Books already there only get the Found via entry. Undo Unpack takes back what has not been edited since.
-- **Home:** the Bindery's first screen. A chart of every book, one segment for each item of the work list; finished means none is missing.
-- **Home folder:** asked once on each device before the Bindery shows anything. Only Books holds .bk files. The indexing bar is for show: nothing is indexed or stored.
-- **Packages:** data about one book, waiting in the Bindery until unpacked or discarded. Deliver to a suggested book (same Amazon product, else same title), one on the bench, one found by name, or a new file. Unpacking replaces nothing: empty fields fill, different values are offered with Use and ✕, and what is new has an orange bar until saved. A draft dropped unsaved sends its package back.
-- **Drag and drop:** a .bk file from a folder or Explorer onto the Bindery opens it; in Packages it becomes the destination. Holding it over a taskbar button raises that window.
+- **Carrier Gull:** desktop or Start, Programs. A three step setup wizard on the first run; afterwards a program window with its sources and bookmark. Each website it reads is one entry in `SOURCES` (`src/desktop95/courier.ts`) with its own bookmark. A page that arrives becomes a package in The Chart Room. Carrier Gull makes no files.
+- **The Chart Room:** the workbench for .bk files, opened maximized by a double click. A worksheet in the order Intel, Book, Ships, Captain's Log; the book on a cutting mat; a list of work left, where clicking an item goes to its part of the worksheet; a tab for each open book. Home, Bench and Packages are tabs under the toolbar, which holds only actions; the menus list everything the toolbar does. Nothing changes until Save.
+- **Dragnet:** desktop or Start, Programs. A wizard with a tree of its steps, any of which can be opened, that reads a list of books from a Wikipedia page or pasted tables: which tables, then for each one its columns, its details and the rows to check, then the award, then a summary. Each source only gives tables of text (`src/desktop95/clipper.ts`), so everything after that is shared. It sends one package to The Chart Room.
+- **Lists:** a Dragnet package is unpacked all at once and saved without going by way of the bench. Books already there only get the Intel entry. Undo Unpack takes back what has not been edited since.
+- **Home:** the Chart Room's first screen. A chart of every book, one segment for each item of the work list; finished means none is missing.
+- **Home folder:** asked once on each device before the Chart Room shows anything. Only Books holds .bk files. The indexing bar is for show: nothing is indexed or stored.
+- **Packages:** data about one book, waiting in the Chart Room until unpacked or discarded. Deliver to a suggested book (same Amazon product, else same title), one on the bench, one found by name, or a new file. Unpacking replaces nothing: empty fields fill, different values are offered with Use and ✕, and what is new has an orange bar until saved. A draft dropped unsaved sends its package back.
+- **Drag and drop:** a .bk file from a folder or Explorer onto the Chart Room opens it; in Packages it becomes the destination. Holding it over a taskbar button raises that window.
 - **Names:** one title and one author, each written in several labelled ways. The star picks the one shown; until then the original is.
-- **Phrasebook:** all translation. Highlight text, right-click, Translate. It never changes the text.
+- **Parrot:** all translation. Highlight text, right-click, Translate. It never changes the text.
 - **Drawn controls:** drop-down lists (`shell/Select.tsx`) and tips (`data-tip`, `shell/Tooltip.tsx`) are drawn here, not left to the browser. Highlighted text is navy.
 - **Failed save:** a message box with the reason and Open Network, shown once until a save succeeds.
 - **Open With:** shown for an `.awd` file until its program is built.

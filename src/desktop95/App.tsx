@@ -27,7 +27,7 @@ function takeAddress() {
   openBindery()
   deliver(came.source, came.book)
 }
-// A book that was waiting on the form Web Courier used to have becomes a package.
+// A book that was waiting on the form Carrier Gull used to have becomes a package.
 const waiting = readPref<{ source: SourceId; book: Book } | null>('incoming', null)
 if (waiting?.book) {
   deliver(waiting.source, waiting.book)

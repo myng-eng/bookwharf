@@ -273,6 +273,8 @@ div.cover b { font-size: 13px; line-height: 16px; }
 .nadd { display: flex; margin-left: 32px; }
 .slip { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; background: #ffffe1; border: 1px solid #000; }
 .slip > p:first-child { display: flex; justify-content: space-between; align-items: center; }
+.slip .ship { display: flex; align-items: center; gap: 4px; }
+.slip .flag { width: 16px; height: 12px; outline: 1px solid #808080; }
 .button.todo { justify-content: flex-start; text-align: left; }
 .todo .mark { flex: none; width: 10px; text-align: center; font-weight: 700; color: #800000; }
 .todo.done .mark { color: #006000; }

@@ -1,4 +1,4 @@
-// Packages waiting in The Bindery: see what each holds, say where it goes, unpack it.
+// Packages waiting in the Chart Room: see what each holds, say where it goes, unpack it.
 import { useId, useState } from 'react'
 import { discard, repack, unpackTo, useBench } from '../bench'
 import { SOURCES } from '../courier'
@@ -68,7 +68,7 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
       <div className="list">
         {shipments.map((s) => (
           <button key={s.id} type="button" aria-pressed={s.id === ship?.id} onClick={() => setAt(s.id)}>
-            <Icon name="clipper" size={16} /><span>{s.name}<br />{s.items.length} books · List Clipper</span>
+            <Icon name="clipper" size={16} /><span>{s.name}<br />{s.items.length} books · Dragnet</span>
           </button>
         ))}
         {packages.map((p) => (
@@ -83,7 +83,7 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
   if (!pack) {
     return unpacked
       ? <div className="floor"><div className="worksheet"><LastUnpacked /></div></div>
-      : <div className="floor empty"><p>No packages are waiting. Send a book page with Web Courier, or a list with List Clipper.</p></div>
+      : <div className="floor empty"><p>No packages are waiting. Send a book page with Carrier Gull, or a list with Dragnet.</p></div>
   }
 
   const books = data.books.records
@@ -145,7 +145,7 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
       {asking === 'find' && <Finder books={books} onClose={() => setAsking(null)}
         onPick={(id) => { choose(id); setAsking(null) }} />}
       {asking === 'discard' && (
-        <Dialog title="The Bindery" onClose={() => setAsking(null)}>
+        <Dialog title="Chart Room" onClose={() => setAsking(null)}>
           <div className="body">
             <p>Discard the package for {nameOf(pack)}?</p>
             <div className="buttons center">

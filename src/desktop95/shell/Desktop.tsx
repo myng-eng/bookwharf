@@ -21,13 +21,13 @@ import { Backup, Network, SaveFailed } from './Settings'
 const ICONS: { id: string; label: string; icon: IconName; run: () => void }[] = [
   { id: 'computer', label: 'My Computer', icon: 'computer', run: () => openWindow('folder', 'computer') },
   { id: 'network', label: 'Network Neighborhood', icon: 'network', run: () => openWindow('folder', 'network') },
-  { id: 'bin', label: 'Recycle Bin', icon: 'bin', run: () => openWindow('folder', 'bin') },
+  { id: 'bin', label: "Davy Jones' Locker", icon: 'bin', run: () => openWindow('folder', 'bin') },
   { id: 'books', label: 'Books', icon: 'folder', run: () => openWindow('folder', 'books') },
   { id: 'awards', label: 'Awards', icon: 'folder', run: () => openWindow('folder', 'awards') },
-  { id: 'bindery', label: 'The Bindery', icon: 'bindery', run: () => openBindery() },
-  { id: 'courier', label: 'Web Courier', icon: 'courier', run: openCourier },
-  { id: 'phrasebook', label: 'Phrasebook', icon: 'phrasebook', run: () => openPhrasebook() },
-  { id: 'clipper', label: 'List Clipper', icon: 'clipper', run: openClipper },
+  { id: 'bindery', label: 'Chart Room', icon: 'bindery', run: () => openBindery() },
+  { id: 'courier', label: 'Carrier Gull', icon: 'courier', run: openCourier },
+  { id: 'phrasebook', label: 'Parrot', icon: 'phrasebook', run: () => openPhrasebook() },
+  { id: 'clipper', label: 'Dragnet', icon: 'clipper', run: openClipper },
 ]
 type Spots = Record<string, { x: number; y: number }>
 
@@ -68,10 +68,10 @@ const START: Entry[] = [
     { label: 'StartUp', icon: 'folder', items: [{ label: '(Empty)' }] },
     { label: 'MS-DOS Prompt', icon: 'terminal' },
     { label: 'Explorer', icon: 'explorer', run: () => openWindow('explorer', 'books') },
-    { label: 'Web Courier', icon: 'courier', run: openCourier },
-    { label: 'Phrasebook', icon: 'phrasebook', run: () => openPhrasebook() },
-    { label: 'The Bindery', icon: 'bindery', run: () => openBindery() },
-    { label: 'List Clipper', icon: 'clipper', run: openClipper },
+    { label: 'Carrier Gull', icon: 'courier', run: openCourier },
+    { label: 'Parrot', icon: 'phrasebook', run: () => openPhrasebook() },
+    { label: 'Chart Room', icon: 'bindery', run: () => openBindery() },
+    { label: 'Dragnet', icon: 'clipper', run: openClipper },
   ] },
   { label: 'Documents', icon: 'documents', items: [{ label: '(Empty)' }] },
   { label: 'Settings', icon: 'settings', items: [
@@ -88,12 +88,12 @@ const START: Entry[] = [
 const PROGRAMS = {
   network: { title: 'Network', icon: 'network' },
   backup: { title: 'Backup', icon: 'backup' },
-  courier: { title: 'Web Courier', icon: 'courier' },
-  setup: { title: 'Web Courier Setup', icon: 'courier' },
-  courierSettings: { title: 'Web Courier Settings', icon: 'courier' },
-  bindery: { title: 'The Bindery', icon: 'bindery' },
-  phrasebook: { title: 'Phrasebook', icon: 'phrasebook' },
-  clipper: { title: 'List Clipper', icon: 'clipper' },
+  courier: { title: 'Carrier Gull', icon: 'courier' },
+  setup: { title: 'Carrier Gull Setup', icon: 'courier' },
+  courierSettings: { title: 'Carrier Gull Settings', icon: 'courier' },
+  bindery: { title: 'Chart Room', icon: 'bindery' },
+  phrasebook: { title: 'Parrot', icon: 'phrasebook' },
+  clipper: { title: 'Dragnet', icon: 'clipper' },
 } as const
 const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, bindery: Bindery, phrasebook: Phrasebook, clipper: Clipper }
 
@@ -197,7 +197,7 @@ export function Desktop() {
       <Taskbar windows={windows} active={top?.key} />
       {file && <OpenWith name={file} onClose={() => setFile('')} />}
       {binned && (
-        <Dialog title="Recycle Bin" onClose={() => setBinned(null)}>
+        <Dialog title="Davy Jones' Locker" onClose={() => setBinned(null)}>
           <div className="body">
             <p>Restore {binned.name}?</p>
             <div className="buttons center">

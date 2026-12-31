@@ -75,7 +75,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
     // A click selects and a double click opens. Enter arrives as a click with no count.
     onClick: (e: { detail: number }) => (e.detail === 0 ? open(item) : setPicked(item.id)),
     onDoubleClick: () => open(item),
-    // Only a book file can be dragged, to The Bindery. One in the Recycle Bin has to be restored first.
+    // Only a book file can be dragged, to the Chart Room. One in the Recycle Bin has to be restored first.
     draggable: item.icon === 'bk' && !item.binned,
     onDragStart: (e: DragEvent) => {
       e.dataTransfer.setData(BOOK_DRAG, item.id)

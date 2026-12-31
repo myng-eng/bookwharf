@@ -60,15 +60,15 @@ export interface Award extends Titled, Stamped {
 }
 
 export const AVAILABILITY: { key: Availability; label: string; meaning: string }[] = [
-  { key: 'uncharted', label: 'Uncharted', meaning: 'Ebook not checked yet' },
-  { key: 'landlocked', label: 'Landlocked', meaning: 'No ebook to buy' },
-  { key: 'inharbor', label: 'In harbor', meaning: 'At least one ebook published' },
-  { key: 'sailed', label: 'Sailed', meaning: 'You have a copy' },
+  { key: 'uncharted', label: 'Uncharted', meaning: 'Ship not checked yet' },
+  { key: 'landlocked', label: 'No Ship', meaning: 'No ship carries it, or every ship evaded' },
+  { key: 'inharbor', label: 'Ship Sighted', meaning: 'At least one ship sighted' },
+  { key: 'sailed', label: 'Treasure Home', meaning: 'You have a copy' },
 ]
 export const EBOOK_STATUS: Record<EbookStatus, string> = {
-  unavailable: 'Unavailable',
-  published: 'Published',
-  sailed: 'Sailed',
+  unavailable: 'Evaded',
+  published: 'Sighted',
+  sailed: 'Captured',
 }
 /** An empty result means "Not set". */
 export const RESULTS: Record<Exclude<AwardResult, ''>, string> = {
@@ -77,9 +77,9 @@ export const RESULTS: Record<Exclude<AwardResult, ''>, string> = {
   longlisted: 'Longlisted',
 }
 export const VIA_TYPES: Record<Via['type'], string> = {
-  award: 'Award',
-  social: 'Social media',
-  personal: 'Personal interest',
+  award: 'Bounty List',
+  social: 'Tavern Rumour',
+  personal: "Captain's Hunch",
 }
 export const LANGUAGES: Record<string, string> = {
   en: 'English', vi: 'Vietnamese', ja: 'Japanese', 'zh-Hans': 'Chinese (Simplified)',

@@ -1,4 +1,4 @@
-// Web Courier: brings a page from the web into the catalog. Setup first, then the program and its settings.
+// Carrier Gull: brings a page from the web into the catalog. Setup first, then the program and its settings.
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { bookmarklet } from '../amazon'
 import { SOURCES } from '../courier'
@@ -34,9 +34,9 @@ function Bookmark() {
       <p>1. Show your bookmarks bar: <b>Ctrl+Shift+B</b> (Mac: <b>⌘+Shift+B</b>).</p>
       <p>2. Drag this button onto the bar:</p>
       <p className="center">
-        <a ref={link} className="button bookmarklet" draggable onClick={(e) => e.preventDefault()}><Icon name="courier" size={16} />Send to Courier (Amazon)</a>
+        <a ref={link} className="button bookmarklet" draggable onClick={(e) => e.preventDefault()}><Icon name="courier" size={16} />Send to Gull (Amazon)</a>
       </p>
-      <p>3. On an Amazon book page, click the bookmark. The desktop opens in a new tab with a package waiting in The Bindery.</p>
+      <p>3. On an Amazon book page, click the bookmark. The desktop opens in a new tab with a package waiting in the Chart Room.</p>
       <p>Cannot drag? Copy the address, make a new bookmark and paste it as its address.</p>
       <div className="buttons start-buttons">
         <button type="button" className="button" onClick={() => void copy()}>Copy</button>
@@ -57,7 +57,7 @@ function Message({ title, onClose, children }: { title: string; onClose: () => v
   )
 }
 
-const STEPS = ['Welcome to Web Courier', 'Add the bookmark', 'Ready']
+const STEPS = ['Welcome to Carrier Gull', 'Add the bookmark', 'Ready']
 
 export function Setup({ win, active }: { win: Win; active: boolean }) {
   const [step, setStep] = useState(0)
@@ -69,21 +69,21 @@ export function Setup({ win, active }: { win: Win; active: boolean }) {
     openWindow('courier')
   }
   return (
-    <Frame win={win} title="Web Courier Setup" icon="courier" active={active}>
+    <Frame win={win} title="Carrier Gull Setup" icon="courier" active={active}>
       <div className="wizard">
-        <div className="art" aria-hidden="true"><Icon name="courier" /><b>Web<br />Courier</b><span>Step {step + 1} of {STEPS.length}</span></div>
+        <div className="art" aria-hidden="true"><Icon name="courier" /><b>Carrier<br />Gull</b><span>Step {step + 1} of {STEPS.length}</span></div>
         <div className="steppage">
           <h2>{STEPS[step]}</h2>
           {step === 0 && <>
-            <p>Web Courier brings a page you are reading on the web into your files.</p>
+            <p>Carrier Gull brings a page you are reading on the web into your files.</p>
             <p>Setting up takes two steps:</p>
             <p>1. Add a bookmark to your browser.<br />2. Try it on a book page.</p>
           </>}
           {step === 1 && <Bookmark />}
           {step === 2 && <>
-            <p>Web Courier is set up.</p>
-            <Group title="Try it now"><p>Open any book page on Amazon and click <b>Send to Courier (Amazon)</b>.</p></Group>
-            <p>To get the bookmark again, open <b>Web Courier</b> from the desktop. To translate, highlight text and right-click.</p>
+            <p>Carrier Gull is set up.</p>
+            <Group title="Try it now"><p>Open any book page on Amazon and click <b>Send to Gull (Amazon)</b>.</p></Group>
+            <p>To get the bookmark again, open <b>Carrier Gull</b> from the desktop. To translate, highlight text and right-click.</p>
           </>}
         </div>
       </div>
@@ -126,14 +126,14 @@ function Boxes({ box, onClose }: { box: Box; onClose: () => void }) {
   if (box === 'bookmark') return <Message title="Amazon Bookmark" onClose={onClose}><Bookmark /></Message>
   if (box === 'use') {
     return (
-      <Message title="How to Use Web Courier" onClose={onClose}>
+      <Message title="How to Use Carrier Gull" onClose={onClose}>
         <p>1. Open a book page on Amazon.</p>
-        <p>2. Click <b>Send to Courier (Amazon)</b> on your bookmarks bar.</p>
-        <p>3. The desktop opens in a new tab. In The Bindery, choose where the package goes and unpack it.</p>
+        <p>2. Click <b>Send to Gull (Amazon)</b> on your bookmarks bar.</p>
+        <p>3. The desktop opens in a new tab. In the Chart Room, choose where the package goes and unpack it.</p>
       </Message>
     )
   }
-  if (box === 'about') return <Message title="About Web Courier" onClose={onClose}><p>Web Courier for Desktop 95.</p></Message>
+  if (box === 'about') return <Message title="About Carrier Gull" onClose={onClose}><p>Carrier Gull for Desktop 95.</p></Message>
   return null
 }
 
@@ -145,10 +145,10 @@ export function Courier({ win, active }: { win: Win; active: boolean }) {
       { label: 'Settings...', run: () => openWindow('courierSettings') },
       { label: 'Setup Wizard...', key: 6, run: () => openWindow('setup') },
     ] },
-    { label: 'Help', items: [{ label: 'How to Use', run: () => setBox('use') }, null, { label: 'About Web Courier', run: () => setBox('about') }] },
+    { label: 'Help', items: [{ label: 'How to Use', run: () => setBox('use') }, null, { label: 'About Carrier Gull', run: () => setBox('about') }] },
   ]
   return (
-    <Frame win={win} title="Web Courier" icon="courier" active={active}>
+    <Frame win={win} title="Carrier Gull" icon="courier" active={active}>
       <MenuBar menus={menus} />
       <div className="program">
         <div className="intro">
@@ -193,7 +193,7 @@ export function CourierSettings({ win, active }: { win: Win; active: boolean }) 
   const [box, setBox] = useState<Box>(null)
   const onClose = () => closeWindow(win.key)
   return (
-    <Frame win={win} title="Web Courier Settings" icon="courier" active={active}>
+    <Frame win={win} title="Carrier Gull Settings" icon="courier" active={active}>
       <form onSubmit={(e) => { e.preventDefault(); onClose() }}>
         <Tabs tabs={{ sources: 'Sources' }} value="sources" onChange={() => {}} />
         <div className="page" role="tabpanel">

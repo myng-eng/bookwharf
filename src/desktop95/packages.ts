@@ -1,4 +1,4 @@
-// A package is what Web Courier delivers: data about one book, not a file.
+// A package is what Carrier Gull delivers: data about one book, not a file.
 // Unpacking lays it onto a draft on the bench, marking what is new.
 import { newEbooks } from './amazon'
 import type { SourceId } from './courier'
@@ -38,7 +38,7 @@ export function contentsOf(book: Book): { key: 'title' | 'author' | Single | 'eb
     { key: 'language', label: 'Language', value: book.language && (LANGUAGES[book.language] ?? book.language) },
     { key: 'description', label: 'Description', value: book.description ?? '' },
     { key: 'cover', label: 'Cover link', value: book.cover ?? '' },
-    { key: 'ebook', label: 'Ebook', value: book.ebooks.map((e) => e.link || 'Kindle edition').join(', ') },
+    { key: 'ebook', label: 'Ship', value: book.ebooks.map((e) => e.link || 'Kindle edition').join(', ') },
   ] as const).filter((c) => c.value).map((c) => ({ ...c }))
 }
 

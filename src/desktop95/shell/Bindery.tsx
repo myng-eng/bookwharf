@@ -1,11 +1,11 @@
-// The Bindery: the workbench for .bk files.
+// The Chart Room: the workbench for .bk files.
 import { type DragEvent, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { type Draft, type View, activate, change, closeBook, draftOf, getBench, newOnBench, openOnBench, recordOf, revert, save, show, useBench } from '../bench'
 import { BOOK_DRAG, fileName } from '../files'
 import { Icon, type IconName } from '../icons'
 import {
-  type AwardResult, type Book, EBOOK_STATUS, type Ebook, type EbookStatus, LANGUAGES, RESULTS, type Via, availability, coverUrl,
-  languageName, newEbook, newVia, safeUrl, sameTitle,
+  AVAILABILITY, type AwardResult, type Book, EBOOK_STATUS, type Ebook, type EbookStatus, LANGUAGES, RESULTS, type Via, VIA_TYPES, availability, coverUrl,
+  languageFlag, languageName, newEbook, newVia, safeUrl, sameTitle,
 } from '../model'
 import { type Field, NAME_KINDS, type Row, shownName } from '../names'
 import { NOTHING, SINGLES, type Single } from '../packages'
@@ -27,13 +27,17 @@ export const openBindery = (id?: string) => {
   openWindow('bindery')
 }
 
-const STATUS = { uncharted: 'Ebook not checked', landlocked: 'No ebook', inharbor: 'Published', sailed: 'You have a copy' }
-const SECTIONS = ['Found via', 'Book', 'Ebooks', 'Notes']
+// Only the flags languageFlag can name, not the whole set.
+const FLAGS = import.meta.glob<string>(
+  '../../../node_modules/flag-icons/flags/4x3/{gb,vn,jp,cn,tw,kr,sa,bd,cz,dk,nl,fi,fr,de,gr,il,in,hu,is,id,it,no,ir,pl,pt,ro,ru,es,se,th,tr,ua,pk}.svg',
+  { eager: true, query: '?url', import: 'default' },
+)
+const SECTIONS = ['Intel', 'Book', 'Ships', "Captain's Log"]
 
 /** A message with its answers. The first is the default unless `cancel` is. */
 function Ask({ text, choices, onCancel }: { text: string; choices: [string, () => void][]; onCancel: () => void }) {
   return (
-    <Dialog title="The Bindery" onClose={onCancel}>
+    <Dialog title="Chart Room" onClose={onCancel}>
       <div className="body">
         <p>{text}</p>
         <div className="buttons center">
@@ -83,7 +87,7 @@ function ViaSlip({ via, onChange, onRemove }: { via: Via; onChange: (v: Via) => 
   const text = (label: string, value: string, set: (v: string) => void) => <Line label={label}><input value={value} onChange={(e) => set(e.target.value)} /></Line>
   return (
     <div className="slip">
-      <p><b>{via.type === 'award' ? 'Award' : via.type === 'social' ? 'Social' : 'Personal'}</b>
+      <p><b>{VIA_TYPES[via.type]}</b>
         <button type="button" className="button" onClick={onRemove}>Remove</button></p>
       {via.type === 'personal' && text('Note', via.note, (note) => onChange({ ...via, note }))}
       {via.type === 'social' && <>
@@ -107,16 +111,17 @@ function ViaSlip({ via, onChange, onRemove }: { via: Via; onChange: (v: Via) => 
 
 function EbookSlip({ ebook, fresh, onChange, onRemove }: { ebook: Ebook; fresh: boolean; onChange: (e: Ebook) => void; onRemove: () => void }) {
   const link = safeUrl(ebook.link)
+  const flag = languageFlag(ebook.language)
   return (
     <div className={fresh ? 'slip isnew' : 'slip'}>
-      <p><b>Ebook</b><button type="button" className="button" onClick={onRemove}>Remove</button></p>
+      <p><b className="ship"><Icon name="ship" size={16} />{flag && <img className="flag" src={FLAGS[`../../../node_modules/flag-icons/flags/4x3/${flag}.svg`]} alt="" />}{ebook.language && ebook.language !== 'other' ? `${languageName(ebook.language)} ship` : 'Ship'}</b><button type="button" className="button" onClick={onRemove}>Remove</button></p>
       <Line label="Title"><input value={ebook.title} onChange={(e) => onChange({ ...ebook, title: e.target.value })} /></Line>
       <Line label="Language">
         <Select value={ebook.language} onChange={(language) => onChange({ ...ebook, language })} options={[['', 'Not set'], ...Object.entries(LANGUAGES)]} />
       </Line>
       <Line label="Status">
         <Select value={ebook.status} onChange={(v) => onChange({ ...ebook, status: v as EbookStatus })}
-          options={Object.entries(EBOOK_STATUS).map(([k, t]) => [k, k === 'sailed' ? 'You have a copy' : t] as const)} />
+          options={Object.entries(EBOOK_STATUS)} />
       </Line>
       <Line label="Link"><input value={ebook.link} onChange={(e) => onChange({ ...ebook, link: e.target.value })} /></Line>
       {link && <p><a href={link} target="_blank" rel="noreferrer">Open link</a></p>}
@@ -171,7 +176,7 @@ function Worksheet({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => 
         ))}
         <div className="buttons start-buttons">
           {(['award', 'social', 'personal'] as const).map((t) => (
-            <button key={t} type="button" className="button" onClick={() => set({ vias: [...book.vias, newVia(t)] })}>+ {t[0].toUpperCase() + t.slice(1)}</button>
+            <button key={t} type="button" className="button" onClick={() => set({ vias: [...book.vias, newVia(t)] })}>+ {VIA_TYPES[t]}</button>
           ))}
         </div>
       </section>
@@ -184,7 +189,7 @@ function Worksheet({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => 
           <Select value={book.language} onChange={(language) => set({ language })} options={[['', 'Not set'], ...Object.entries(LANGUAGES)]} />
         </Line>)}
         {fromPackage('language')}
-        {arriving('cover', <Line label="Cover link"><input value={book.cover ?? ''} placeholder="Empty: the ebook link gives the cover" onChange={(e) => set({ cover: e.target.value })} /></Line>)}
+        {arriving('cover', <Line label="Cover link"><input value={book.cover ?? ''} placeholder="Empty: the ship link gives the cover" onChange={(e) => set({ cover: e.target.value })} /></Line>)}
         {fromPackage('cover')}
         {arriving('description', <label className="area"><span>Description:</span>
           <textarea lang={book.language || undefined} value={book.description ?? ''} onChange={(e) => set({ description: e.target.value })} />
@@ -196,8 +201,8 @@ function Worksheet({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => 
       </section>
       <section className="sec" data-section="2">
         {head(3)}
-        <div className="radios" role="radiogroup" aria-label="Is there an ebook?">
-          <b>Is there an ebook?</b>
+        <div className="radios" role="radiogroup" aria-label="Is there a ship?">
+          <b>Is there a ship?</b>
           <label className="check"><input type="radio" name={radios} checked={hasEbook === 'yes'} onChange={() => set({ noEbook: false, ebooks: [newEbook(preview)] })} />Yes</label>
           <label className="check"><input type="radio" name={radios} checked={hasEbook === 'no'} onChange={() => answer('no')} />No</label>
           <label className="check"><input type="radio" name={radios} checked={hasEbook === 'unchecked'} onChange={() => answer('unchecked')} />Not checked</label>
@@ -206,13 +211,13 @@ function Worksheet({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => 
           <EbookSlip key={e.id} ebook={e} fresh={fresh.ebooks.includes(e.id)} onChange={(next) => set({ ebooks: book.ebooks.map((o) => (o.id === next.id ? next : o)) })}
             onRemove={() => set({ ebooks: book.ebooks.filter((o) => o.id !== e.id) })} />
         ))}
-        {book.ebooks.length > 0 && <div className="buttons start-buttons"><button type="button" className="button" onClick={() => set({ ebooks: [...book.ebooks, newEbook(preview)] })}>+ Ebook</button></div>}
-        {asking && <Ask text="Remove the ebooks entered for this book?" onCancel={() => setAsking(null)}
+        {book.ebooks.length > 0 && <div className="buttons start-buttons"><button type="button" className="button" onClick={() => set({ ebooks: [...book.ebooks, newEbook(preview)] })}>+ Ship</button></div>}
+        {asking && <Ask text="Remove the ships entered for this book?" onCancel={() => setAsking(null)}
           choices={[['Remove', () => { set({ noEbook: asking === 'no', ebooks: [] }); setAsking(null) }]]} />}
       </section>
       <section className="sec" data-section="3">
         {head(4)}
-        <label className="area"><span className="sr">Notes</span><textarea value={book.notes} onChange={(e) => set({ notes: e.target.value })} /></label>
+        <label className="area"><span className="sr">Captain's Log</span><textarea value={book.notes} onChange={(e) => set({ notes: e.target.value })} /></label>
       </section>
     </>
   )
@@ -299,7 +304,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
     ] },
     { label: 'Book', items: SECTIONS.map((s, n) => ({ label: s, run: atBench && record ? () => jump(n) : undefined })) },
     { label: 'Window', items: open.length ? open.map((k) => ({ label: fileOf(recordFor(k)), dot: k === id, run: () => activate(k) })) : [{ label: '(Empty)' }] },
-    { label: 'Help', items: [{ label: 'About The Bindery', run: () => setAsking({ kind: 'about' }) }] },
+    { label: 'Help', items: [{ label: 'About the Chart Room', run: () => setAsking({ kind: 'about' }) }] },
   ]
   const onKeys = (e: KeyboardEvent) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
@@ -327,10 +332,10 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
 
   return (
     <>
-      <Frame win={win} title={view === 'home' ? 'The Bindery - Home' : view === 'packages' ? 'The Bindery - Packages' : record ? `The Bindery - ${fileOf(record)}` : 'The Bindery'} icon="bindery" active={active} onClose={exit}>
+      <Frame win={win} title={view === 'home' ? 'Chart Room - Home' : view === 'packages' ? 'Chart Room - Packages' : record ? `Chart Room - ${fileOf(record)}` : 'Chart Room'} icon="bindery" active={active} onClose={exit}>
         <div className="bindery" onKeyDown={onKeys} onDragOver={over} onDrop={drop}
           onFocus={(e) => { const box = textBox(e.target); if (box) setField(box) }}>
-          {splash && <div className="splash" role="status"><Icon name="bindery" /><div><h1>The Bindery</h1><p>A workbench for .bk files</p></div></div>}
+          {splash && <div className="splash" role="status"><Icon name="bindery" /><div><h1>Chart Room</h1><p>A workbench for .bk files</p></div></div>}
           <MenuBar menus={menus} />
           {tools && (
             <div className="tools">
@@ -358,7 +363,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
                 <p className="label">On the bench</p>
                 <div className="mat"><Cover book={record} title={shownName(record, 'title')} author={shownName(record, 'author')} /></div>
                 <p className="fname">{fileOf(record)}</p>
-                <p className="stampbox">{STATUS[availability(record)]}</p>
+                <p className="stampbox">{AVAILABILITY.find((a) => a.key === availability(record))!.label}</p>
               </div>
               <div className="worksheet" ref={sheet} key={id}>
                 <Worksheet draft={draft} onChange={change} />
@@ -400,15 +405,15 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
       {asking?.kind === 'window' && <Ask text="Save the changed books?" onCancel={shut} choices={[
         ['Yes', () => { shut(); if (open.filter(dirty).every((k) => commit(k))) closeWindow(win.key) }],
         ['No', () => { open.filter(dirty).forEach((k) => (stored(k) ? revert(k) : closeBook(k))); shut(); closeWindow(win.key) }]]} />}
-      {asking?.kind === 'delete' && <Ask text={`Move ${fileOf(record)} to the Recycle Bin?`} onCancel={shut}
+      {asking?.kind === 'delete' && <Ask text={`Move ${fileOf(record)} to Davy Jones' Locker?`} onCancel={shut}
         choices={[['Delete', () => { store.remove('books', id); closeBook(id); shut() }]]} />}
       {asking?.kind === 'stale' && <Ask text="This book was changed elsewhere since you started editing it." onCancel={shut}
         choices={[['Save Anyway', () => { shut(); commit(id, true) }], ['Use Theirs', () => { revert(id); shut() }]]} />}
       {(asking?.kind === 'title' || asking?.kind === 'twins' || asking?.kind === 'about') && (
-        <Dialog title="The Bindery" onClose={shut}>
+        <Dialog title="Chart Room" onClose={shut}>
           <div className="body">
             {asking.kind === 'title' && <p>This book needs a title before it can be saved.</p>}
-            {asking.kind === 'about' && <p>The Bindery, a workbench for .bk files.</p>}
+            {asking.kind === 'about' && <p>The Chart Room, a workbench for .bk files.</p>}
             {asking.kind === 'twins' && (twins.length === 0 ? <p>No other book has this title.</p> : <>
               <p>Books with the same title:</p>
               {twins.map((t) => <button key={t.id} type="button" className="button" onClick={() => { openOnBench(t.id); shut() }}>
