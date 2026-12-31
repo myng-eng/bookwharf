@@ -361,3 +361,18 @@ div.cover b { font-size: 13px; line-height: 16px; }
 @supports not selector(::-webkit-scrollbar) {
   * { scrollbar-color: var(--face) #dfdfdf; }
 }
+
+/* List Clipper: a wizard whose left panel says where you are. */
+.wizard .art.steps { justify-content: flex-start; gap: 8px; overflow: auto; }
+.wizard .art.steps ol { align-self: stretch; margin: 4px 0 0; padding: 0; list-style: none; text-align: left; }
+.wizard .art.steps li { padding: 2px 3px; overflow-wrap: anywhere; }
+.wizard .art.steps li[aria-current] { background: #fff; color: var(--navy); font-weight: 700; }
+.wizard .art.steps li.sub { padding-left: 14px; }
+.wizard .art.steps li.sub[aria-current] { background: none; color: #fff; }
+.steppage .listview { max-height: 118px; }
+.steppage .listview.tall { max-height: 150px; }
+.steppage .paste { min-height: 40px; padding: 8px; background: #fff; box-shadow: var(--sunken); }
+.adddetail { position: relative; }
+.adddetail .menu { position: absolute; bottom: 100%; left: 0; }
+.clipper .buttons.foot { flex: none; }
+.counts td:not(:first-child), .counts th:not(:first-child) { width: 52px; }

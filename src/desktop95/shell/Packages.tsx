@@ -9,6 +9,7 @@ import { shownName } from '../names'
 import { type Package, contentsOf, suggest, without } from '../packages'
 import { useStore } from '../store'
 import { Dialog } from './Dialog'
+import { LastUnpacked, ShipmentSheet } from './Shipment'
 
 const NEW = 'new'
 const fileOf = (b: Book) => fileName(shownName(b, 'title'), 'bk')
@@ -51,15 +52,39 @@ function Finder({ books, onPick, onClose }: { books: Book[]; onPick: (id: string
 }
 
 export function Packages({ onNothing }: { onNothing: () => void }) {
-  const { open, drafts, packages } = useBench()
+  const { open, drafts, packages, shipments, unpacked } = useBench()
   const { data } = useStore()
   const [at, setAt] = useState('')
   const [to, setTo] = useState<Record<string, string>>({})
   const [other, setOther] = useState<Record<string, string>>({})
   const [asking, setAsking] = useState<'find' | 'discard' | null>(null)
   const radios = useId()
-  const pack = packages.find((p) => p.id === at) ?? packages[0]
-  if (!pack) return <div className="floor empty"><p>No packages are waiting. Send a book page with Web Courier.</p></div>
+  // A list that has just arrived is shown ahead of single books.
+  const ship = shipments.find((s) => s.id === at) ?? (packages.some((p) => p.id === at) ? undefined : shipments.at(-1))
+  const pack = ship ? undefined : (packages.find((p) => p.id === at) ?? packages[0])
+  const list = (
+    <div className="waiting">
+      <p className="label">Waiting</p>
+      <div className="list">
+        {shipments.map((s) => (
+          <button key={s.id} type="button" aria-pressed={s.id === ship?.id} onClick={() => setAt(s.id)}>
+            <Icon name="clipper" size={16} /><span>{s.name}<br />{s.items.length} listed · List Clipper</span>
+          </button>
+        ))}
+        {packages.map((p) => (
+          <button key={p.id} type="button" aria-pressed={p.id === pack?.id} onClick={() => setAt(p.id)}>
+            <Icon name="package" size={16} /><span>{nameOf(p)}<br />{SOURCES.find((s) => s.id === p.source)?.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+  if (ship) return <div className="floor">{list}<ShipmentSheet key={ship.id} shipment={ship} /></div>
+  if (!pack) {
+    return unpacked
+      ? <div className="floor"><div className="worksheet"><LastUnpacked /></div></div>
+      : <div className="floor empty"><p>No packages are waiting. Send a book page with Web Courier, or a list with List Clipper.</p></div>
+  }
 
   const books = data.books.records
   // A new book still on the bench can take a package too.
@@ -90,16 +115,7 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
         const id = e.dataTransfer.getData(BOOK_DRAG)
         if (books.some((b) => b.id === id)) choose(id)
       }}>
-      <div className="waiting">
-        <p className="label">Waiting</p>
-        <div className="list">
-          {packages.map((p) => (
-            <button key={p.id} type="button" aria-pressed={p.id === pack.id} onClick={() => setAt(p.id)}>
-              <Icon name="package" size={16} /><span>{nameOf(p)}<br />{SOURCES.find((s) => s.id === p.source)?.name}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      {list}
       <div className="worksheet">
         <section className="sec">
           <h2 className="shead">Contents</h2>
@@ -119,6 +135,7 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
           ))}
           <div className="buttons start-buttons"><button type="button" className="button" disabled={!books.length} onClick={() => setAsking('find')}>Choose Another...</button></div>
         </section>
+        {unpacked && <LastUnpacked />}
         <div className="buttons">
           <button type="button" className="button default" disabled={!contents.length}
             onClick={() => { if (!unpackTo(pack.id, dest === NEW ? undefined : bookOf(dest))) onNothing() }}>Unpack to Bench</button>

@@ -294,7 +294,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
     Twins: atBench && record ? () => setAsking({ kind: 'twins' }) : undefined,
     Explorer: () => openWindow('explorer', 'books'),
   }
-  const count: Partial<Record<View, number>> = { bench: open.length, packages: bench.packages.length }
+  const count: Partial<Record<View, number>> = { bench: open.length, packages: bench.packages.length + bench.shipments.length }
   const named = (label: string, n = 0) => (n > 0 ? `${label} (${n})` : label)
   const toggle = (label: string, on: boolean, set: (v: boolean) => void): Entry => ({ label, checked: on, run: () => set(!on) })
   const menus = [
@@ -326,7 +326,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
   const drop = (e: DragEvent) => {
     if (!carriesBook(e)) return
     e.preventDefault()
-    if (view === 'packages' && bench.packages.length) return
+    if (view === 'packages' && bench.packages.length + bench.shipments.length) return
     const book = stored(e.dataTransfer.getData(BOOK_DRAG))
     if (!book) return
     openOnBench(book.id)

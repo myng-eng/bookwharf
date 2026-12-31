@@ -1,5 +1,6 @@
 // What is on The Bindery's bench: the open books, edits not yet saved, and packages waiting. Kept in the browser.
 import { useSyncExternalStore } from 'react'
+import { type Shipment, type Unpacked, plan, reverse } from './clipper'
 import { type Book, newBook, tidyNames } from './model'
 import { type Row, rowsOf, withRows } from './names'
 import { type Fresh, type Package, type Unpackable, isEmpty, unpack } from './packages'
@@ -19,9 +20,19 @@ export interface Draft {
   packages?: Package[]
 }
 export type View = 'home' | 'bench' | 'packages'
-export interface Bench { open: string[]; active: string; drafts: Record<string, Draft>; packages: Package[]; view: View }
+export interface Bench {
+  open: string[]
+  active: string
+  drafts: Record<string, Draft>
+  packages: Package[]
+  /** Lists from List Clipper, each one package of many books. */
+  shipments: Shipment[]
+  /** The last list unpacked, which can be taken back. */
+  unpacked?: Unpacked
+  view: View
+}
 
-const EMPTY: Bench = { open: [], active: '', drafts: {}, packages: [], view: 'home' }
+const EMPTY: Bench = { open: [], active: '', drafts: {}, packages: [], shipments: [], view: 'home' }
 const stored = (): Bench => ({ ...EMPTY, ...readPref<Partial<Bench>>('bench', {}) })
 let bench: Bench = typeof localStorage === 'undefined' ? EMPTY : stored()
 const listeners = new Set<() => void>()
@@ -100,4 +111,39 @@ export function save(id: string) {
   store.put('books', record)
   set({ ...bench, drafts: dropDraft(id) })
   return true
+}
+
+export const deliverShipment = (shipment: Shipment) => set({ ...bench, view: 'packages', shipments: [...bench.shipments, shipment] })
+export const discardShipment = (id: string) => set({ ...bench, shipments: bench.shipments.filter((s) => s.id !== id) })
+
+const writtenAt = (kind: 'books' | 'awards') => new Map(store.getSnapshot().data[kind].records.map((r) => [r.id, r.updatedAt]))
+
+/** Saves a whole list at once, without going by way of the bench. */
+export function unpackShipment(id: string) {
+  const shipment = bench.shipments.find((s) => s.id === id)
+  if (!shipment) return
+  const { created, changed, award } = plan(shipment, store.getSnapshot().data)
+  if (award) store.put('awards', award.record)
+  store.putAll('books', [...created, ...changed.map((c) => c.book)])
+  const books = writtenAt('books')
+  const unpacked: Unpacked = {
+    name: shipment.name,
+    created: created.map((b) => ({ id: b.id, at: books.get(b.id)! })),
+    changed: changed.map((c) => ({ id: c.book.id, vias: c.vias, at: books.get(c.book.id)! })),
+    ...(award && { award: { id: award.record.id, created: award.created, subPrizes: award.subPrizes, at: writtenAt('awards').get(award.record.id)! } }),
+  }
+  set({ ...bench, shipments: bench.shipments.filter((s) => s.id !== id), unpacked })
+}
+
+/** Takes the last unpacked list back. Returns how many records it left because they were edited since. */
+export function undoUnpack() {
+  if (!bench.unpacked) return 0
+  const undo = reverse(bench.unpacked, store.getSnapshot().data)
+  store.removeAll('books', undo.remove)
+  if (undo.books.length) store.putAll('books', undo.books)
+  if (undo.removeAward) store.remove('awards', undo.removeAward)
+  if (undo.award) store.put('awards', undo.award)
+  const gone = new Set(undo.remove)
+  set({ ...bench, unpacked: undefined, open: bench.open.filter((k) => !gone.has(k) || bench.drafts[k]) })
+  return undo.kept
 }

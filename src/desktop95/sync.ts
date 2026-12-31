@@ -155,6 +155,22 @@ export class Store {
       },
     })
   }
+  /** Several to the Recycle Bin in one change. */
+  removeAll(kind: Kind, ids: string[]) {
+    const { data } = this.snap
+    const records = data[kind].records as (Book | Award)[]
+    const gone = new Set(ids)
+    const old = records.filter((r) => gone.has(r.id))
+    if (!old.length) return
+    this.change({
+      ...data,
+      [kind]: {
+        records: records.filter((r) => !gone.has(r.id)),
+        deleted: { ...data[kind].deleted, ...Object.fromEntries(old.map((r) => [r.id, this.stamp(r.updatedAt)])) },
+        bin: { ...data[kind].bin, ...Object.fromEntries(old.map((r) => [r.id, r])) },
+      },
+    })
+  }
   restore(kind: Kind, id: string) {
     const record = this.snap.data[kind].bin?.[id]
     if (record) this.put(kind, record as Book)

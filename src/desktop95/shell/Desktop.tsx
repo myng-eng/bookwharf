@@ -7,6 +7,7 @@ import type { Status } from '../sync'
 import { type Win, area, focusWindow, minimize, openWindow, rescale, topOf, useWindows } from '../wm'
 import { Courier, CourierSettings, Setup, openCourier } from './Courier'
 import { Bindery, openBindery } from './Bindery'
+import { Clipper, openClipper } from './Clipper'
 import { Dialog } from './Dialog'
 import { Phrasebook, openPhrasebook } from './Phrasebook'
 import { TextMenu } from './TextMenu'
@@ -25,6 +26,7 @@ const ICONS: { id: string; label: string; icon: IconName; run: () => void }[] = 
   { id: 'bindery', label: 'The Bindery', icon: 'bindery', run: () => openBindery() },
   { id: 'courier', label: 'Web Courier', icon: 'courier', run: openCourier },
   { id: 'phrasebook', label: 'Phrasebook', icon: 'phrasebook', run: () => openPhrasebook() },
+  { id: 'clipper', label: 'List Clipper', icon: 'clipper', run: openClipper },
 ]
 type Spots = Record<string, { x: number; y: number }>
 
@@ -68,6 +70,7 @@ const START: Entry[] = [
     { label: 'Web Courier', icon: 'courier', run: openCourier },
     { label: 'Phrasebook', icon: 'phrasebook', run: () => openPhrasebook() },
     { label: 'The Bindery', icon: 'bindery', run: () => openBindery() },
+    { label: 'List Clipper', icon: 'clipper', run: openClipper },
   ] },
   { label: 'Documents', icon: 'documents', items: [{ label: '(Empty)' }] },
   { label: 'Settings', icon: 'settings', items: [
@@ -89,8 +92,9 @@ const PROGRAMS = {
   courierSettings: { title: 'Web Courier Settings', icon: 'courier' },
   bindery: { title: 'The Bindery', icon: 'bindery' },
   phrasebook: { title: 'Phrasebook', icon: 'phrasebook' },
+  clipper: { title: 'List Clipper', icon: 'clipper' },
 } as const
-const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, bindery: Bindery, phrasebook: Phrasebook }
+const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, bindery: Bindery, phrasebook: Phrasebook, clipper: Clipper }
 
 const titleOf = (w: Win) => {
   if (w.app !== 'folder' && w.app !== 'explorer') return PROGRAMS[w.app]
