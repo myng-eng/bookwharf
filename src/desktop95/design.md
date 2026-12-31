@@ -1,0 +1,38 @@
+# Desktop '95 design
+
+A mid-1990s desktop, reproduced at its own pixel sizes. The only trace of Bookwharf is the `.bk` and `.awd` files. What the main app has and this look leaves out is listed in [missing.md](missing.md).
+
+**Rule:** behave as the 1995 desktop did. Where a control of the period does nothing yet, grey it out. Do not add controls the period did not have.
+
+**Artwork:** all drawn for this app. No Microsoft icons, logos or banner.
+
+## Look
+
+- Tokens and bevels follow the [Retro UI kit](https://uicookies.com/retro-css/) by uiCookies, with a flat navy title bar and 16 by 14px caption buttons. Values are in `src/desktop95/win95.css`.
+- 11px pixel MS Sans Serif recreation from [98.css](https://github.com/jdan/98.css) (MIT).
+- The whole screen is enlarged by 2 or 1.5 when pixels stay square and at least 800 by 500 remains (`scaleFor` in `src/desktop95/wm.ts`).
+- Icons are on a 32px grid in `src/desktop95/icons.tsx`.
+
+## Screen
+
+- **Desktop:** teal. My Computer, Network Neighborhood, Recycle Bin, Books, Awards, Web Courier, Phrasebook. Icons drag; double click or Enter opens. A selected name is dithered blue with a dotted edge.
+- **Taskbar:** Start, one button per window, a tray with the clock.
+- **Start menu:** a grey side banner reading "Desktop 95"; Programs, Documents, Settings, Find, Help, Run, Shut Down.
+
+## Windows
+
+- **Folder window:** File, Edit, View, Help; files as large icons; status bar. A folder inside opens its own window. The toolbar is off until chosen from View.
+- **Explorer:** Start, Programs, Explorer. Folder tree, toolbar, details view; folders open in place.
+- **Views:** Large Icons, Small Icons, List, Details. Arrange Icons by name, type, size or date. Size and date come from the record.
+- Move by the title bar, resize from any side, double click the title bar to maximize. With the title bar focused, arrows move and Shift with arrows resizes.
+- **Control Panel:** Start, Settings, or inside My Computer. Network (repository, token, Sync Now) and Backup, each a property sheet with OK, Cancel and Apply: a window that moves and leaves the desktop usable, not a modal box. Removing the token asks first.
+- **Web Courier:** desktop or Start, Programs. A three step setup wizard on the first run; afterwards a program window with its sources and bookmark. Each website it reads is one entry in `SOURCES` (`src/desktop95/courier.ts`) with its own bookmark. A page that arrives opens a sheet (Book, Description, Found Via) to check and save.
+- **The Bindery:** the workbench for .bk files, opened maximized by a double click. A worksheet in the order Found via, Book, Ebooks, Notes; the book on a cutting mat; a list of work left; a tab for each open book. Nothing changes until Save.
+- **Names:** one title and one author, each written in several labelled ways. The star picks the one shown; until then the original is.
+- **Phrasebook:** all translation. Highlight text, right-click, Translate. It never changes the text.
+- **Failed save:** a message box with the reason and Open Network, shown once until a save succeeds.
+- **Open With:** shown for an `.awd` file until its program is built.
+
+## Data
+
+The desktop's files live in `desktop-95/` in the data repo: `Books/<id>.bk`, `Awards/<id>.awd`, `Recycle Bin/`. The first sync copies the main app's catalog once and never writes its files. A save is one commit. A file that cannot be read stops the save, so it is never overwritten.

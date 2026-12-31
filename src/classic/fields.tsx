@@ -198,7 +198,7 @@ export function NoLatin({ title, author, edit }: { title: Shown; author?: Shown;
 
 // Images, because Windows draws flag emoji as two letters. The list matches the countries in model.ts.
 const FLAGS = import.meta.glob<string>(
-  '../node_modules/flag-icons/flags/4x3/{gb,vn,jp,cn,tw,kr,sa,bd,cz,dk,nl,fi,fr,de,gr,il,in,hu,is,id,it,no,ir,pl,pt,ro,ru,es,se,th,tr,ua,pk}.svg',
+  '../../node_modules/flag-icons/flags/4x3/{gb,vn,jp,cn,tw,kr,sa,bd,cz,dk,nl,fi,fr,de,gr,il,in,hu,is,id,it,no,ir,pl,pt,ro,ru,es,se,th,tr,ua,pk}.svg',
   { eager: true, query: '?url', import: 'default' },
 )
 
@@ -207,7 +207,7 @@ const FLAGS = import.meta.glob<string>(
 export function Flag({ code, decorative }: { code: string; decorative?: boolean }) {
   const flag = languageFlag(code)
   const name = languageName(code)
-  return flag ? <img className="flag" src={FLAGS[`../node_modules/flag-icons/flags/4x3/${flag}.svg`]} alt={decorative ? '' : name} title={name} /> : decorative ? null : <>{name}</>
+  return flag ? <img className="flag" src={FLAGS[`../../node_modules/flag-icons/flags/4x3/${flag}.svg`]} alt={decorative ? '' : name} title={name} /> : decorative ? null : <>{name}</>
 }
 
 export function External({ href, children }: { href: string; children: ReactNode }) {

@@ -1,0 +1,35 @@
+# Missing from Desktop '95
+
+This look was restarted as a plain 1995 desktop, where the only trace of Bookwharf is the `.bk` and `.awd` files. What the main app does is to be rebuilt inside it, as programs and windows of the period. Each keeps its own data.
+
+## Books and awards
+
+The Bindery (double click a .bk file) reads and edits books, adds one by hand, and deletes to the Recycle Bin. Still missing:
+
+- Reading a book without opening it for editing.
+- Awards: an .awd file still shows "Open With".
+- Bulk adding.
+- Search, filters and extra columns in Explorer, and an "original title" view there.
+- Flags, and the availability colours and grouping.
+
+## Importing and translating
+
+Web Courier brings in a page from Amazon. Phrasebook translates highlighted text from the right-click menu. Still missing:
+
+- Adding what arrives to a book already there. A matching title only warns.
+- Creating a new award while saying where a book was found.
+- Automatic translation of imports.
+- A bookmarklet taken from the main app opens the main app, so take a new one from Web Courier.
+
+## The catalog
+
+The desktop keeps its own files. What is added or changed in the main app after the one-time copy does not appear here, and the other way round.
+
+## Screens
+
+- Phone and tablet layouts, and a dark theme.
+- A page address for each book, award and list, and browser Back and Forward.
+
+## In the desktop itself
+
+Greyed out or empty until built, in folder windows: New, Delete, Rename, Properties, Undo, Cut, Copy, Paste, Select All, Find, Help, Run, Shut Down, Documents, Taskbar settings, MS-DOS Prompt. Right-click menus on files, selecting several files and dragging files are also not there.

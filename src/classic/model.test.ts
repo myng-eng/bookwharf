@@ -180,8 +180,8 @@ describe('language flags', () => {
 
 describe('flag images', () => {
   it('bundles one for every flag country', () => {
-    const images = import.meta.glob('../node_modules/flag-icons/flags/4x3/*.svg')
-    const missing = Object.keys(LANGUAGES).map(languageFlag).filter((c) => c && !images[`../node_modules/flag-icons/flags/4x3/${c}.svg`])
+    const images = import.meta.glob('../../node_modules/flag-icons/flags/4x3/*.svg')
+    const missing = Object.keys(LANGUAGES).map(languageFlag).filter((c) => c && !images[`../../node_modules/flag-icons/flags/4x3/${c}.svg`])
     expect(missing).toEqual([])
   })
 })

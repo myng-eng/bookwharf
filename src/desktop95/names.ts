@@ -1,0 +1,53 @@
+// A book has one title and one author, each written in several ways.
+// The record keeps the first as `title` or `author`, the rest as alternatives, and labels beside them.
+import { type Book, type NameKind, isLatin } from './model'
+
+export const NAME_KINDS: Record<NameKind, string> = {
+  original: 'Original', vi: 'Vietnamese', en: 'English', roman: 'Romanized', other: 'Other', '': 'Unlabelled',
+}
+export type Field = 'title' | 'author'
+export interface Row { text: string; kind: NameKind; shown: boolean }
+
+const FIELDS = {
+  title: { alts: 'altTitles', kinds: 'titleKinds', shown: 'shownTitle' },
+  author: { alts: 'altAuthors', kinds: 'authorKinds', shown: 'shownAuthor' },
+} as const
+
+/** Letters that only Vietnamese uses. Unmarked names such as "Kim Dung" cannot be told apart. */
+const VIETNAMESE = /[ăđơưĂĐƠƯ\u1ea0-\u1ef9]/
+
+export function rowsOf(book: Book, field: Field): Row[] {
+  const { alts, kinds, shown } = FIELDS[field]
+  const texts = [book[field], ...book[alts]]
+  const labels = book[kinds] ?? {}
+  // A Latin main name beside one in another script: the other script is how it was published.
+  const script = isLatin(book[field]) ? texts.findIndex((t) => !isLatin(t)) : -1
+  const picked = Math.max(0, texts.indexOf(book[shown] ?? book[field]))
+  return texts.map((text, i) => ({
+    text,
+    kind: labels[text] ?? (VIETNAMESE.test(text) ? 'vi' : i === (script < 0 ? 0 : script) ? 'original' : ''),
+    shown: i === picked,
+  }))
+}
+
+/** The book with these names. The original leads, blank and repeated rows are dropped. */
+export function withRows(book: Book, field: Field, rows: Row[]): Book {
+  const { alts, kinds, shown } = FIELDS[field]
+  const kept = rows.map((r) => ({ ...r, text: r.text.trim() })).filter((r, i, all) => r.text && all.findIndex((o) => o.text === r.text) === i)
+  const main = kept.find((r) => r.kind === 'original') ?? kept[0]
+  const picked = rows.find((r) => r.shown)?.text.trim()
+  const next: Book = { ...book, [field]: main?.text ?? '', [alts]: kept.filter((r) => r !== main).map((r) => r.text) }
+  if (kept.length) next[kinds] = Object.fromEntries(kept.map((r) => [r.text, r.kind]))
+  else delete next[kinds]
+  if (picked && picked !== main?.text && kept.some((r) => r.text === picked)) next[shown] = picked
+  else delete next[shown]
+  return next
+}
+
+/** The name to show: the one picked, or else the first. */
+export function shownName(book: Book, field: Field): string {
+  const { alts, shown } = FIELDS[field]
+  const picked = book[shown]
+  if (picked && (picked === book[field] || book[alts].includes(picked))) return picked
+  return book[field] || book[alts].find((a) => a.trim()) || ''
+}
