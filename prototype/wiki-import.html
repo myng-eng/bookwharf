@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wikipedia award import (prototype)</title>
+<style>
+  :root { color-scheme: light dark; font: 14px/1.4 system-ui, sans-serif }
+  body { margin: 0 auto; padding: 16px; max-width: 1400px }
+  h2 { font-size: 15px; margin: 24px 0 8px }
+  input, select, button { font: inherit; padding: 3px 6px }
+  #url { width: min(640px, 100%) }
+  #paste { border: 2px dashed gray; padding: 16px; margin-top: 8px }
+  .scroll { overflow-x: auto }
+  table { border-collapse: collapse; width: 100% }
+  th, td { border: 1px solid #8886; padding: 2px 4px; text-align: left; vertical-align: top }
+  td input:not([type=checkbox]) { width: 100%; min-width: 9em; box-sizing: border-box }
+  td.source { min-width: 20em; opacity: .7; font-size: 12px }
+  fieldset { border: 1px solid #8886; margin: 0 0 8px }
+  label.col { display: inline-block; margin: 0 12px 4px 0 }
+</style>
+<h1>Wikipedia award import (prototype)</h1>
+<p>Nothing is saved. Load a page, check the tables and columns, then review the books.</p>
+
+<h2>1. Source</h2>
+<form id="form">
+  <input id="url" aria-label="Wikipedia link" value="https://en.wikipedia.org/wiki/Mystery_Writers_of_Japan_Award">
+  <button>Fetch</button>
+</form>
+<div id="paste" tabindex="0">Or click here and paste tables copied from Wikipedia (Ctrl+V or ⌘V).</div>
+<p id="status" role="status"></p>
+
+<h2>2. Tables and columns</h2>
+<div id="tables">Nothing loaded.</div>
+
+<h2>3. Books <span id="count"></span></h2>
+<button id="copy">Copy as JSON</button>
+<div class="scroll"><table id="books"></table></div>
+
+<script>
+const ROLES = { '': 'Ignore', year: 'Year', author: 'Author', title: 'Title', english: 'English title', result: 'Result', category: 'Category' }
+const FIELDS = ['year', 'category', 'result', 'author', 'title', 'romanised', 'english', 'note']
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
+let tables = [], books = []
+const $ = (id) => document.getElementById(id)
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
+const say = (text) => { $('status').textContent = text }
+
+// A cell's text, one line for each visual line.
+function cellText(cell) {
+  const c = cell.cloneNode(true)
+  c.querySelectorAll('style, sup.reference, .mw-editsection, .sortkey, [style*="display:none"], [style*="display: none"]').forEach((e) => e.remove())
+  c.querySelectorAll('br').forEach((e) => e.replaceWith('\n'))
+  c.querySelectorAll('li, p, div').forEach((e) => e.append('\n'))
+  return c.textContent
+    .replace(/[(（]\s*(ja|zh|ko|fr|de|es|it|sv|ru)\s*[)）]/g, '')
+    .replace(/\[\d+\]/g, '')
+    .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n')
+}
+
+// Spread cells over rows and columns, so a cell spanning several rows is repeated in each.
+function toGrid(table) {
+  const grid = []
+  ;[...table.rows].forEach((tr, y) => {
+    grid[y] ??= []
+    let x = 0
+    for (const cell of tr.cells) {
+      while (grid[y][x]) x++
+      const value = { text: cellText(cell), head: cell.tagName === 'TH' }
+      for (let i = 0; i < (cell.rowSpan || 1); i++)
+        for (let j = 0; j < cell.colSpan; j++) (grid[y + i] ??= [])[x + j] = value
+      x += cell.colSpan
+    }
+  })
+  return grid.filter((r) => r.length)
+}
+
+function guessRole(header) {
+  const h = header.toLowerCase()
+  if (/english/.test(h)) return 'english'
+  if (/^(award )?year|^年/.test(h)) return 'year'
+  if (/winning|title|work|book|novel/.test(h)) return 'title'
+  if (/author|winner|writer|nominee|recipient/.test(h)) return 'author'
+  if (/result|status/.test(h)) return 'result'
+  if (/categor/.test(h)) return 'category'
+  return ''
+}
+
+function readTables(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const headings = [...doc.querySelectorAll('h2, h3, h4, table')]
+  let heading = '', section = ''
+  const found = []
+  for (const node of headings) {
+    if (node.tagName !== 'TABLE') { heading = node.textContent.replace(/\[edit\]/g, '').trim()
+      if (node.tagName === 'H2') section = heading
+      continue
+    }
+    if (node.matches('.infobox, .navbox, .metadata, .sidebar') || node.closest('.navbox') || node.querySelector('table')) continue
+    const grid = toGrid(node)
+    if (!grid.length) continue
+    const hasHeader = grid[0].every((c) => c?.head)
+    const header = hasHeader ? grid[0].map((c) => c.text) : grid[0].map((_, i) => '')
+    const rows = (hasHeader ? grid.slice(1) : grid).map((r) => header.map((_, i) => r[i]?.text ?? ''))
+    const roles = header.map(guessRole)
+    // Only one column can be the title or the author.
+    for (const role of ['year', 'author', 'title', 'english'])
+      roles.forEach((r, i) => { if (r === role && roles.indexOf(role) !== i) roles[i] = '' })
+    // A column with no header that is not the row number is usually a category.
+    header.forEach((h, i) => { if (hasHeader && !h && rows.some((r) => /[a-z]{4}/i.test(r[i]))) roles[i] = 'category' })
+    // A heading that is only a year dates its table; the section above names the category.
+    const year = /^\d{4}$/.test(heading) ? heading : ''
+    const category = (year ? section : heading).replace(/\s*winners\b|\s*[(（]?\d{4}[–-][^)）]*[)）]?$|\s*\([^()]*\d{4}[^()]*\)$/g, '').trim()
+    found.push({ heading: heading || `Table ${found.length + 1}`, year, category, header, rows, roles, use: roles.includes('title') })
+  }
+  return found
+}
+
+// Split on commas and new lines that are outside brackets.
+function splitWorks(text) {
+  const parts = ['']
+  let depth = 0
+  for (const ch of text) {
+    if ('(（'.includes(ch)) depth++
+    if (')）'.includes(ch)) depth--
+    const last = parts.at(-1)
+    if (!depth && ',、'.includes(ch) && /[)）]\s*$/.test(last)) parts.push('')
+    else parts[parts.length - 1] += ch
+  }
+  return parts.map((p) => p.trim()).filter(Boolean)
+}
+
+// The bracketed groups at the end of a title, outermost only.
+function brackets(text) {
+  const groups = []
+  let depth = 0, start = 0, first = -1
+  ;[...text].forEach((ch, i, all) => {
+    if ('(（'.includes(ch)) { if (!depth++) start = i }
+    else if (')）'.includes(ch) && depth && !--depth) {
+      if (first < 0) first = start
+      groups.push(all.slice(start + 1, i).join(''))
+    }
+  })
+  return { base: first < 0 ? text : [...text].slice(0, first).join('').trim(), groups }
+}
+
+function readTitle(text) {
+  const [main, japanese] = text.replace(/\n/g, ' ').split(/\s*Japanese title\s*:\s*/)
+  const { base, groups } = brackets(japanese ?? main)
+  const notes = groups.filter((g) => !CJK.test(g))
+  const native = groups.find((g) => CJK.test(g))
+  if (japanese !== undefined) return { title: main.trim(), romanised: '', note: [`Japanese title: ${native ?? base}`, ...notes].join('; ') }
+  if (native) return { title: native, romanised: base, note: notes.join('; ') }
+  return { title: main.trim(), romanised: '', note: '' }
+}
+
+function toBooks(table) {
+  return table.rows.flatMap((row) => {
+    const get = (role) => row[table.roles.indexOf(role)] ?? ''
+    const raw = get('title')
+    // A row that is one cell across the table is a remark, not a book.
+    if (!raw || new Set(row).size === 1 || /no award|not awarded/i.test(row.join(' '))) return []
+    const works = splitWorks(raw)
+    const english = works.length === 1 ? get('english').replace(/\n/g, ' ') : ''
+    return works.map((work) => ({
+      keep: true,
+      year: get('year').match(/\d{4}/)?.[0] ?? table.year,
+      category: get('category') || table.category,
+      result: get('result') || (/nominee/i.test(table.heading) ? 'shortlisted' : 'winner'),
+      author: get('author').replace(/\n/g, ' '),
+      ...readTitle(work),
+      english,
+      source: row.filter(Boolean).join(' | '),
+    }))
+  })
+}
+
+function showTables() {
+  $('tables').replaceChildren(...(tables.length ? tables.map((t) => {
+    const use = el('input', { type: 'checkbox', checked: t.use, onchange: () => { t.use = use.checked; refresh() } })
+    const columns = t.header.map((h, i) => {
+      const select = el('select', { onchange: () => { t.roles[i] = select.value; refresh() } },
+        ...Object.entries(ROLES).map(([value, label]) => el('option', { value, selected: value === t.roles[i] }, label)))
+      return el('label', { className: 'col' }, `${h || `Column ${i + 1}`} → `, select)
+    })
+    return el('fieldset', {}, el('legend', {}, el('label', {}, use, ` ${t.heading} (${t.rows.length} rows)`)), ...columns)
+  }) : ['No tables found.']))
+}
+
+function refresh() {
+  books = tables.filter((t) => t.use).flatMap(toBooks)
+  $('count').textContent = `(${books.length})`
+  const head = el('tr', {}, ...['Keep', ...FIELDS, 'source row'].map((f) => el('th', {}, f)))
+  $('books').replaceChildren(head, ...books.map((b) => {
+    const keep = el('input', { type: 'checkbox', checked: b.keep, ariaLabel: 'Keep', onchange: () => { b.keep = keep.checked } })
+    return el('tr', {}, el('td', {}, keep), ...FIELDS.map((f) => {
+      const input = el('input', { value: b[f], ariaLabel: f, oninput: () => { b[f] = input.value } })
+      return el('td', {}, input)
+    }), el('td', { className: 'source' }, b.source))
+  }))
+}
+
+function load(html, from) {
+  tables = readTables(html)
+  showTables()
+  refresh()
+  say(`${from}: ${tables.length} tables, ${books.length} books.`)
+}
+
+$('form').onsubmit = async (event) => {
+  event.preventDefault()
+  try {
+    const url = new URL($('url').value.trim())
+    if (!/(^|\.)wikipedia\.org$/.test(url.hostname)) throw new Error('Not a Wikipedia link.')
+    const page = url.searchParams.get('title') ?? decodeURIComponent(url.pathname.replace(/^\/wiki\//, ''))
+    say('Fetching…')
+    const query = new URLSearchParams({ action: 'parse', page, prop: 'text', redirects: '1', format: 'json', formatversion: '2', origin: '*' })
+    const response = await fetch(`https://${url.hostname.replace('.m.', '.')}/w/api.php?${query}`)
+    if (!response.ok) throw new Error(`Wikipedia answered ${response.status}. Wait a minute, or paste the tables instead.`)
+    const body = await response.json()
+    if (body.error) throw new Error(body.error.info)
+    load(body.parse.text, 'Fetched')
+  } catch (error) {
+    say(`Could not fetch: ${error.message}`)
+  }
+}
+
+$('paste').onpaste = (event) => {
+  event.preventDefault()
+  const html = event.clipboardData.getData('text/html')
+  if (!/<table/i.test(html)) return say('The clipboard has no table. Select whole rows on the Wikipedia page and copy again.')
+  load(html, 'Pasted')
+}
+
+$('copy').onclick = async () => {
+  const kept = books.filter((b) => b.keep).map(({ keep, source, ...b }) => b)
+  await navigator.clipboard.writeText(JSON.stringify(kept, null, 2))
+  say(`Copied ${kept.length} books.`)
+}
+</script>
+</html>
