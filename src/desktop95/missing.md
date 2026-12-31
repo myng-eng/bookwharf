@@ -31,4 +31,4 @@ The desktop keeps its own files. What is added or changed in the main app after 
 
 ## In the desktop itself
 
-Greyed out or empty until built, in folder windows: New, Delete, Rename, Properties, Undo, Cut, Copy, Paste, Select All, Find, Help, Run, Shut Down, Documents, Taskbar settings, MS-DOS Prompt. Right-click menus on files, selecting several files and dragging files are also not there.
+Greyed out or empty until built, in folder windows: New, Delete, Rename, Properties, Undo, Cut, Copy, Paste, Select All, Find, Help, Run, Shut Down, Documents, Taskbar settings, MS-DOS Prompt. Right-click menus on files and selecting several files are also not there. A .bk file drags only onto The Bindery, not between folders.

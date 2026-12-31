@@ -31,6 +31,7 @@ A mid-1990s desktop, reproduced at its own pixel sizes. The only trace of Bookwh
 - **Home:** the Bindery's first screen. A chart of every book, one segment for each item of the work list; finished means none is missing.
 - **Home folder:** asked once on each device before the Bindery shows anything. Only Books holds .bk files. The indexing bar is for show: nothing is indexed or stored.
 - **Packages:** data about one book, waiting in the Bindery until unpacked or discarded. Deliver to a suggested book (same Amazon product, else same title), one on the bench, one found by name, or a new file. Unpacking replaces nothing: empty fields fill, different values are offered with Use and ✕, and what is new has an orange bar until saved. A draft dropped unsaved sends its package back.
+- **Drag and drop:** a .bk file from a folder or Explorer onto the Bindery opens it; in Packages it becomes the destination. Holding it over a taskbar button raises that window.
 - **Names:** one title and one author, each written in several labelled ways. The star picks the one shown; until then the original is.
 - **Phrasebook:** all translation. Highlight text, right-click, Translate. It never changes the text.
 - **Failed save:** a message box with the reason and Open Network, shown once until a save succeeds.

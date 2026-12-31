@@ -1,7 +1,7 @@
 // The Bindery: the workbench for .bk files.
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { type DragEvent, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { type Draft, activate, change, closeBook, draftOf, getBench, newOnBench, openOnBench, recordOf, revert, save, show, useBench } from '../bench'
-import { fileName } from '../files'
+import { BOOK_DRAG, fileName } from '../files'
 import { Icon, type IconName } from '../icons'
 import {
   type AwardResult, type Book, EBOOK_STATUS, type Ebook, type EbookStatus, LANGUAGES, RESULTS, type Via, availability, coverUrl,
@@ -11,7 +11,7 @@ import { type Field, NAME_KINDS, type Row, shownName } from '../names'
 import { NOTHING, SINGLES, type Single } from '../packages'
 import { usePref } from '../prefs'
 import { store, useStore } from '../store'
-import { type Win, closeWindow, openWindow } from '../wm'
+import { type Win, closeWindow, focusWindow, openWindow } from '../wm'
 import { work } from '../work'
 import { Dialog } from './Dialog'
 import { Frame } from './Frame'
@@ -303,6 +303,18 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
       if (atBench && id) commit(id)
     }
   }
+  // A book dragged in opens. In Packages it becomes the destination instead, which that view handles.
+  const carriesBook = (e: DragEvent) => e.dataTransfer.types.includes(BOOK_DRAG)
+  const over = (e: DragEvent) => { if (carriesBook(e)) e.preventDefault() }
+  const drop = (e: DragEvent) => {
+    if (!carriesBook(e)) return
+    e.preventDefault()
+    if (view === 'packages' && bench.packages.length) return
+    const book = stored(e.dataTransfer.getData(BOOK_DRAG))
+    if (!book) return
+    openOnBench(book.id)
+    focusWindow(win.key)
+  }
   const todo = record ? work(record) : []
   const next = todo.find((t) => !t.done)
   const twins = record ? sameTitle(record, data.books.records) : []
@@ -311,7 +323,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
   return (
     <>
       <Frame win={win} title={view === 'home' ? 'The Bindery - Home' : view === 'packages' ? 'The Bindery - Packages' : record ? `The Bindery - ${fileOf(record)}` : 'The Bindery'} icon="bindery" active={active} onClose={exit}>
-        <div className="bindery" onKeyDown={onKeys}>
+        <div className="bindery" onKeyDown={onKeys} onDragOver={over} onDrop={drop}>
           {splash && <div className="splash" role="status"><Icon name="bindery" /><div><h1>The Bindery</h1><p>A workbench for .bk files</p></div></div>}
           <MenuBar menus={menus} />
           <div className="tools">
@@ -348,7 +360,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
               </div>
             </div>
           ) : (
-            <div className="floor empty"><p>No book on the bench. Double-click a .bk file in Books, or choose New.</p></div>
+            <div className="floor empty"><p>The bench is empty. Drag a book here, or choose one from Home.</p></div>
           )}
           <div className="booktabs" role="tablist" aria-label="Books on the bench">
             {open.map((k) => (

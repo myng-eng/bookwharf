@@ -1,5 +1,5 @@
-import { type PointerEvent as ReactPointer, useEffect, useState } from 'react'
-import { FOLDERS, type FolderId, type Item, isFolder } from '../files'
+import { type PointerEvent as ReactPointer, useEffect, useRef, useState } from 'react'
+import { BOOK_DRAG, FOLDERS, type FolderId, type Item, isFolder } from '../files'
 import { Icon, type IconName } from '../icons'
 import { usePref } from '../prefs'
 import { store, useStore } from '../store'
@@ -106,6 +106,9 @@ function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
   const [start, setStart] = useState(false)
   const ref = useOutside(start, () => setStart(false))
   const { status } = useStore()
+  // A file held over a window's button brings that window up, so it can be dropped there.
+  const hover = useRef(0)
+  const stay = () => clearTimeout(hover.current)
   return (
     <nav className="taskbar" aria-label="Taskbar">
       <div ref={ref}>
@@ -124,7 +127,15 @@ function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
           const { title, icon } = titleOf(w)
           return (
             <button key={w.key} type="button" className="button task" aria-pressed={active === w.key} title={title}
-              onClick={() => (active === w.key ? minimize(w.key) : focusWindow(w.key))}>
+              onClick={() => (active === w.key ? minimize(w.key) : focusWindow(w.key))}
+              onDragEnter={(e) => {
+                // Moving between the icon and the text inside the button is not a new visit.
+                if (!e.dataTransfer.types.includes(BOOK_DRAG) || e.currentTarget.contains(e.relatedTarget as Node | null)) return
+                stay()
+                hover.current = window.setTimeout(() => focusWindow(w.key), 500)
+              }}
+              onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) stay() }}
+              onDrop={stay}>
               <Icon name={icon} size={16} /><span>{title}</span>
             </button>
           )

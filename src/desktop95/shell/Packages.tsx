@@ -2,7 +2,7 @@
 import { useId, useState } from 'react'
 import { discard, repack, unpackTo, useBench } from '../bench'
 import { SOURCES } from '../courier'
-import { fileName } from '../files'
+import { BOOK_DRAG, fileName } from '../files'
 import { Icon } from '../icons'
 import { type Book, fold } from '../model'
 import { shownName } from '../names'
@@ -79,8 +79,17 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
   ]
   const dest = choices.some(([id]) => id === to[pack.id]) ? to[pack.id] : (match?.id ?? NEW)
   const contents = contentsOf(pack.book)
+  const choose = (id: string) => {
+    setOther({ ...other, [pack.id]: id })
+    setTo({ ...to, [pack.id]: id })
+  }
   return (
-    <div className="floor">
+    <div className="floor"
+      onDragOver={(e) => { if (e.dataTransfer.types.includes(BOOK_DRAG)) e.preventDefault() }}
+      onDrop={(e) => {
+        const id = e.dataTransfer.getData(BOOK_DRAG)
+        if (books.some((b) => b.id === id)) choose(id)
+      }}>
       <div className="waiting">
         <p className="label">Waiting</p>
         <div className="list">
@@ -95,7 +104,7 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
         <section className="sec">
           <h2 className="shead">Contents</h2>
           {contents.map((c) => (
-            <div className="item" key={c.key}>
+            <div className="pitem" key={c.key}>
               <span>{c.label}:</span>
               <input readOnly aria-label={c.label} value={c.value} />
               <button type="button" className="button x" aria-label={`Leave out ${c.label.toLowerCase()}`} onClick={() => repack({ ...pack, book: without(pack.book, c.key) })}>✕</button>
@@ -117,7 +126,7 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
         </div>
       </div>
       {asking === 'find' && <Finder books={books} onClose={() => setAsking(null)}
-        onPick={(id) => { setOther({ ...other, [pack.id]: id }); setTo({ ...to, [pack.id]: id }); setAsking(null) }} />}
+        onPick={(id) => { choose(id); setAsking(null) }} />}
       {asking === 'discard' && (
         <Dialog title="The Bindery" onClose={() => setAsking(null)}>
           <div className="body">

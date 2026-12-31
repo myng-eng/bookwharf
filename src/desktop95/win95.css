@@ -319,8 +319,8 @@ div.cover b { font-size: 13px; line-height: 16px; }
 .waiting .list { flex: 1; min-height: 0; overflow: auto; padding: 2px; background: #fff; box-shadow: var(--sunken); }
 .waiting .list button { display: flex; gap: 5px; width: 100%; padding: 3px 4px; text-align: left; overflow-wrap: anywhere; }
 .waiting .list button[aria-pressed='true'] { background: var(--navy); color: #fff; }
-.item { display: grid; grid-template-columns: 92px 1fr 23px; gap: 4px; align-items: center; }
-.item input { min-width: 0; height: 21px; padding: 2px 5px; border: 0; background: #fff; box-shadow: var(--sunken); }
+.pitem { display: grid; grid-template-columns: 92px 1fr 23px; gap: 4px; align-items: center; }
+.pitem input { min-width: 0; height: 21px; padding: 2px 5px; border: 0; background: #fff; box-shadow: var(--sunken); }
 .worksheet > .buttons { justify-content: flex-end; }
 .dialog .listview { height: 132px; }
 .listview tr.on td, .listview tr.on td button { background: var(--navy); color: #fff; }

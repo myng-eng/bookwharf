@@ -1,6 +1,6 @@
 // A folder window, and Explorer, which adds the tree and shows one folder after another in place.
-import { type KeyboardEvent, useState } from 'react'
-import { FOLDERS, type FolderId, type Item, type Order, childFolders, contents, isFolder, kilobytes, sorted, stamp } from '../files'
+import { type DragEvent, type KeyboardEvent, useState } from 'react'
+import { BOOK_DRAG, FOLDERS, type FolderId, type Item, type Order, childFolders, contents, isFolder, kilobytes, sorted, stamp } from '../files'
 import { Icon, TOOLS } from '../icons'
 import { usePref } from '../prefs'
 import { useStore } from '../store'
@@ -74,6 +74,12 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
     // A click selects and a double click opens. Enter arrives as a click with no count.
     onClick: (e: { detail: number }) => (e.detail === 0 ? open(item) : setPicked(item.id)),
     onDoubleClick: () => open(item),
+    // Only a book file can be dragged, to The Bindery. One in the Recycle Bin has to be restored first.
+    draggable: item.icon === 'bk' && !item.binned,
+    onDragStart: (e: DragEvent) => {
+      e.dataTransfer.setData(BOOK_DRAG, item.id)
+      e.dataTransfer.effectAllowed = 'copy'
+    },
   })
 
   const bytes = (selected ? [selected] : items).reduce((n, i) => n + (i.bytes ?? 0), 0)

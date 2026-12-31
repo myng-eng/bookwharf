@@ -37,6 +37,9 @@ export const FOLDERS = {
 export type FolderId = keyof typeof FOLDERS
 export const isFolder = (id: string): id is FolderId => id in FOLDERS
 
+/** What a dragged .bk file carries: the book's id. Nothing from outside the desktop has this type. */
+export const BOOK_DRAG = 'application/x-bookwharf-bk'
+
 export const childFolders = (id: FolderId) => (Object.keys(FOLDERS) as FolderId[]).filter((k) => FOLDERS[k].parent === id)
 
 const folderItem = (id: FolderId): Item => ({
