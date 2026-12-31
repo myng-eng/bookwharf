@@ -12,9 +12,14 @@ const pair = (language: string, to: Target = 'en'): Pair => ({ sourceLanguage: l
 export const hasTranslator = () => !!api()
 /** A language that could be translated into English. */
 export const isForeign = (language: string) => !['', 'en', 'other'].includes(language)
+/** What a language's parrot carries: into English, and for Vietnamese the way back, which is a target too. */
+const pairs = (language: string) => (language === 'vi' ? [pair(language), pair('en', 'vi')] : [pair(language)])
+/** Furthest from ready first. */
+const WORST: Model[] = ['unavailable', 'downloading', 'downloadable', 'available']
 export async function modelFor(language: string): Promise<Model> {
   try {
-    return await api()!.availability(pair(language))
+    const models = await Promise.all(pairs(language).map((p) => api()!.availability(p)))
+    return WORST.find((m) => models.includes(m)) ?? 'unavailable'
   } catch {
     return 'unavailable'
   }
@@ -22,10 +27,16 @@ export async function modelFor(language: string): Promise<Model> {
 
 /** Call straight from a click: Chrome needs one to download a language model. */
 export async function downloadModel(language: string, onProgress: (share: number) => void) {
-  await api()!.create({
-    ...pair(language),
-    monitor: (m) => m.addEventListener('downloadprogress', (e) => onProgress((e as ProgressEvent).loaded)),
-  })
+  const all = pairs(language)
+  const shares = all.map(() => 0)
+  // All are started before the first wait, while the click still counts.
+  await Promise.all(all.map((p, i) => api()!.create({
+    ...p,
+    monitor: (m) => m.addEventListener('downloadprogress', (e) => {
+      shares[i] = (e as ProgressEvent).loaded
+      onProgress(shares.reduce((a, b) => a + b) / shares.length)
+    }),
+  })))
 }
 
 type Monitor = (share: number) => void

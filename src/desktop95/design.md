@@ -59,7 +59,7 @@ Only the wording changes: code, saved files and this document's Data section kee
 - **Names:** one title and one author, each written in several labelled ways. The star picks the one shown; until then the original is.
 - **Parrot:** all translation. Highlight text, right-click, Translate. It never changes the text. Each language but English has a parrot (`src/desktop95/parrots.ts`): a pun for a name, its flag for an origin, and one 32px base bird with its own tail, crest, beak and colour spots. Nothing is an image file.
 - **Translating:** the parrot of the side that is not English says the result in its bubble; two languages that are neither go by way of English, with both birds.
-- **The Roost:** the Parrots tab. Adopting a parrot downloads its language: Ship located, Boarding, Aboard. Ships are located for Japanese, Chinese (Simplified), Korean, French, German and the original languages of the books; the others are Somewhere in the sea, where Locate Ship opens Carrier Gull.
+- **The Roost:** the Parrots tab. Adopting a parrot downloads its language: Ship located, Boarding, Aboard. Ships are located from the start for Japanese, Chinese (Simplified), Korean, French, German and the original languages of the books; the others are Somewhere in the sea until Locate Ship is pressed, which shows the parrot and is remembered on the device. The Vietnamese parrot downloads both directions.
 - **Drawn controls:** drop-down lists (`shell/Select.tsx`) and tips (`data-tip`, `shell/Tooltip.tsx`) are drawn here, not left to the browser. Highlighted text is navy.
 - **Failed save:** a message box with the reason and Open Network, shown once until a save succeeds.
 - **Open With:** shown for a `.bty` file until its program is built.

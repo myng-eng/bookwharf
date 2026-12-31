@@ -1,10 +1,10 @@
-// The roost: every parrot, and adopting one, which downloads its language into the browser's translator.
+// The roost: every parrot, finding one still at sea, and adopting it, which downloads its language into the browser's translator.
 import { useEffect, useState } from 'react'
 import { languageName } from '../model'
 import { PARROTS } from '../parrots'
+import { usePref } from '../prefs'
 import { useStore } from '../store'
 import { type Model, downloadModel, hasTranslator, isForeign, modelFor } from '../translate'
-import { openCourier } from './Courier'
 import { Flag } from './Flag'
 import { Parrot } from './Parrot'
 
@@ -14,13 +14,13 @@ const STATUS: Record<Model, string> = {
 /** Offered even before the catalog holds a book in them. */
 const USUAL = ['ja', 'zh-Hans', 'ko', 'fr', 'de']
 
-/** The languages whose ship is located: the usual ones and those of the books. */
+/** The languages whose ship is located from the start: the usual ones and those of the books. */
 export function useLanguages() {
   const { data } = useStore()
   return [...new Set([...USUAL, ...data.books.records.map((b) => b.language).filter(isForeign)])]
 }
 
-function Bird({ code, located }: { code: string; located: boolean }) {
+function Bird({ code, located, onLocate }: { code: string; located: boolean; onLocate: () => void }) {
   const [model, setModel] = useState<Model | null>(null)
   const [share, setShare] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
@@ -47,8 +47,7 @@ function Bird({ code, located }: { code: string; located: boolean }) {
       {share !== null
         ? <span className="meter" aria-hidden="true"><i style={{ width: `${share * 100}%` }} /></span>
         : atSea
-          // A ship is an ebook, which Carrier Gull brings in.
-          ? <button type="button" className="button" onClick={openCourier}>Locate Ship<span className="sr"> for {languageName(code)}</span></button>
+          ? <button type="button" className="button" onClick={onLocate}>Locate Ship<span className="sr"> for {languageName(code)}</span></button>
           : model && model !== 'available' && model !== 'unavailable' && (
             <button type="button" className="button" onClick={() => void adopt()}>Adopt<span className="sr"> {name}</span></button>
           )}
@@ -59,11 +58,13 @@ function Bird({ code, located }: { code: string; located: boolean }) {
 export const NO_TRANSLATOR = 'Parrots cannot live in this browser. Recent Chrome on a computer has built-in translation.'
 
 export function Roost() {
-  const located = useLanguages()
+  const listed = useLanguages()
+  // Ships located by hand, kept on this device.
+  const [found, setFound] = usePref<string[]>('found', [])
   if (!hasTranslator()) return <p>{NO_TRANSLATOR}</p>
-  const codes = Object.keys(PARROTS).sort((a, b) => Number(!located.includes(a)) - Number(!located.includes(b)) || languageName(a).localeCompare(languageName(b)))
+  const codes = Object.keys(PARROTS).sort((a, b) => Number(!listed.includes(a)) - Number(!listed.includes(b)) || languageName(a).localeCompare(languageName(b)))
   return <>
     <p>Adopt a parrot once and it stays aboard this browser.</p>
-    <ul className="roost">{codes.map((c) => <Bird key={c} code={c} located={located.includes(c)} />)}</ul>
+    <ul className="roost">{codes.map((c) => <Bird key={c} code={c} located={listed.includes(c) || found.includes(c)} onLocate={() => setFound([...found, c])} />)}</ul>
   </>
 }
