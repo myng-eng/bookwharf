@@ -5,6 +5,7 @@ import {
   type AwardFacts, DETAILS, type Detail, type Entry, type Fix, type ListType, type Page, ROLES, type Role, SOURCES, type Setup, type SourceId,
   type Table, awardNamed, build, plan, readRows, setupFor, standing,
 } from '../clipper'
+import { CASTING, HAULED, TRAWLING } from '../net'
 import { LANGUAGES, RESULTS } from '../model'
 import { readPref, writePref } from '../prefs'
 import { useStore } from '../store'
@@ -12,6 +13,7 @@ import { type Win, closeWindow, openWindow } from '../wm'
 import { fetchWikipedia, readPage } from '../wikitable'
 import { openBindery } from './Bindery'
 import { Dialog } from './Dialog'
+import { Art } from './Art'
 import { Frame } from './Frame'
 import { Group } from './Group'
 import { List, useOutside } from './Menu'
@@ -70,6 +72,9 @@ function Preview({ table, rows }: { table: Table; rows: number }) {
     </div>
   )
 }
+
+/** A wide picture of how the haul is going. */
+const Haul = ({ art }: { art: string }) => <div className="scene haul" aria-hidden="true"><Art art={art} grid={[300, 90]} width="100%" height="100%" /></div>
 
 function Columns({ table, setup, change }: { table: Table; setup: Setup; change: (s: Partial<Setup>) => void }) {
   const sample = readRows(table, setup).entries[0]
@@ -342,7 +347,13 @@ export function Clipper({ win, active }: { win: Win; active: boolean }) {
         </nav>
         <div className="steppage" key={at}>
           <h2>{title}</h2>
-          {step.kind === 'source' && <>
+          {step.kind === 'source' && busy && <>
+            <Haul art={CASTING} />
+            <p role="status"><b>Casting the net...</b></p>
+            <div className="meter casting-meter" aria-hidden="true"><i /></div>
+          </>}
+          {step.kind === 'source' && !busy && <>
+            <Haul art={TRAWLING} />
             <Group title="Source">
               {SOURCES.map((s) => (
                 <label key={s.id} className="check"><input type="radio" name={radios} checked={job.source === s.id} disabled={'later' in s}
@@ -357,7 +368,6 @@ export function Clipper({ win, active }: { win: Win; active: boolean }) {
               <p>Copy the table, then press Ctrl+V.</p>
               <div className="paste" tabIndex={0} role="textbox" aria-label="Paste tables here" onPaste={paste} />
             </>}
-            {busy && <p role="status">Reading page...</p>}
             {problem && <p role="alert">{problem}</p>}
           </>}
           {step.kind === 'tables' && page && <>
@@ -388,6 +398,8 @@ export function Clipper({ win, active }: { win: Win; active: boolean }) {
           {step.kind === 'award' && award && <AwardStep award={award} onChange={(a) => save({ ...job, award: a })}
             subPrizes={[...new Set(used.flatMap((u) => readRows(u.table, u.setup).entries.map((e) => e.subPrize)).filter(Boolean))]} />}
           {shipment && summary && <>
+            <Haul art={HAULED} />
+            <p><b>Haul: {summary.created.length + summary.changed.length} books</b> from {shipment.tables.length === 1 ? '1 table' : `${shipment.tables.length} tables`}.</p>
             {shipment.award && <p>Award: {shipment.award.title} ({summary.award?.created ? 'new' : 'existing'})</p>}
             <Counts names={shipment.tables.map((t) => t.name)} counts={summary.tables} />
             <p role="status">{unchecked > 0 ? `To check: ${unchecked}` : `Click Finish to send ${summary.created.length + summary.changed.length} books to the Chart Room.`}</p>

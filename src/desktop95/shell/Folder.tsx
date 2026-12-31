@@ -2,6 +2,7 @@
 import { type DragEvent, type KeyboardEvent, type MouseEvent, useState } from 'react'
 import { BOOK_DRAG, FOLDERS, type FolderId, type Item, type Order, childFolders, contents, isFolder, kilobytes, sorted, stamp } from '../files'
 import { Icon, TOOLS } from '../icons'
+import { HOLDING, RESTING, SEABED } from '../locker'
 import { AVAILABILITY } from '../model'
 import { usePref } from '../prefs'
 import { NONE, type Selection, choose } from '../select'
@@ -150,9 +151,13 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
     </ul>
   )
 
+  // The Locker's files lie under water. Its table of details stays plain, to be read.
+  const under = id === 'bin' && (look !== 'details' || !items.length)
   const files = (
-    <div className="pane files" onKeyDown={onKeys} tabIndex={items.length ? undefined : 0}
+    <div className={under ? `pane files locker${items.length ? '' : ' empty'}` : 'pane files'}
+      style={under ? { backgroundImage: `${items.length ? HOLDING : RESTING}, ${SEABED}` } : undefined} onKeyDown={onKeys} tabIndex={items.length ? undefined : 0}
       onPointerDown={(e) => { if (!(e.target as Element).closest('button')) setSelection(NONE) }}>
+      {under && !items.length && <p>Nothing lies below.</p>}
       {view}
     </div>
   )

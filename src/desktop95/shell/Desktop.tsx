@@ -13,6 +13,7 @@ import { Bindery, openBindery } from './Bindery'
 import { Clipper, openClipper } from './Clipper'
 import { Dialog } from './Dialog'
 import { Phrasebook, openPhrasebook } from './Phrasebook'
+import { Sink } from './Locker'
 import { TextMenu } from './TextMenu'
 import { Tooltip } from './Tooltip'
 import { Find } from './Find'
@@ -97,13 +98,14 @@ const PROGRAMS = {
   setup: { title: 'Carrier Gull Setup', icon: 'courier' },
   courierSettings: { title: 'Carrier Gull Settings', icon: 'courier' },
   flight: { title: 'Receiving Crate', icon: 'courier' },
+  sink: { title: 'Deleting...', icon: 'bin' },
   bindery: { title: 'Chart Room', icon: 'bindery' },
   phrasebook: { title: 'Parrot', icon: 'phrasebook' },
   clipper: { title: 'Dragnet', icon: 'clipper' },
   find: { title: 'Find: All Files', icon: 'find' },
   properties: { title: 'Properties', icon: 'bk' },
 } as const
-const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, bindery: Bindery, phrasebook: Phrasebook, clipper: Clipper, find: Find, properties: Properties, flight: Flight }
+const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, bindery: Bindery, phrasebook: Phrasebook, clipper: Clipper, find: Find, properties: Properties, flight: Flight, sink: Sink }
 
 const titleOf = (w: Win, books: Book[]) => {
   if (w.app === 'properties') return { title: propertiesTitle(books.find((b) => b.id === w.arg)), icon: 'bk' as const }

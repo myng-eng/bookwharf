@@ -8,6 +8,7 @@ import { store } from '../store'
 import { openWindow, scale } from '../wm'
 import { ViaSlip, openBindery } from './Bindery'
 import { Dialog } from './Dialog'
+import { ToTheLocker, sendDown } from './Locker'
 import { type Entry, List, useOutside } from './Menu'
 
 const isBook = (i: Item) => i.icon === 'bk' && !i.binned
@@ -85,10 +86,12 @@ function ConfirmDelete({ items, onClose }: { items: Item[]; onClose: () => void 
   return (
     <Dialog title={items.length === 1 ? 'Confirm File Delete' : 'Confirm Multiple File Delete'} onClose={onClose}>
       <div className="body">
-        <p>Send {items.length === 1 ? items[0].name : `these ${items.length} files`} to Davy Jones' Locker?</p>
-        {unsaved && <p>Unsaved changes will be lost.</p>}
+        <ToTheLocker>
+          <p>Send {items.length === 1 ? items[0].name : `these ${items.length} files`} to Davy Jones' Locker?</p>
+          {unsaved && <p>Unsaved changes will be lost.</p>}
+        </ToTheLocker>
         <div className="buttons center">
-          <button type="button" className="button default" onClick={() => { deleteBooks(items.map((i) => i.id)); onClose() }}>Yes</button>
+          <button type="button" className="button default" onClick={() => { deleteBooks(items.map((i) => i.id)); onClose(); sendDown(items.length === 1 ? items[0].name : `${items.length} files`) }}>Yes</button>
           <button type="button" className="button" onClick={onClose}>No</button>
         </div>
       </div>

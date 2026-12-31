@@ -1,5 +1,9 @@
 // Every icon is drawn for this app on a 32px grid. None is taken from Microsoft.
+import { contents } from './files'
 import { at, box, flying, p, r } from './gull'
+import { chest } from './locker'
+import { net } from './net'
+import { useStore } from './store'
 const K = '#000', W = '#fff', G = '#c0c0c0', D = '#808080', Y = '#ffff00', O = '#808000', N = '#000080', B = '#0000ff', R = '#ff0000', T = '#008080', Gn = '#008000'
 const page = p('6.5,1.5 20.5,1.5 26.5,7.5 26.5,30.5 6.5,30.5', W) + p('20.5,1.5 20.5,7.5 26.5,7.5', G) + r(27, 9, 1, 23, D) + r(8, 31, 20, 1, D)
 const folder = p('2.5,27.5 2.5,8.5 4.5,6.5 12.5,6.5 14.5,9.5 28.5,9.5 28.5,27.5', '#f0e070', O) + r(3, 11, 25, 1, W) + r(3, 11, 1, 16, W) + r(3, 27, 27, 1, K) + r(29, 10, 1, 18, K)
@@ -8,7 +12,9 @@ const ICONS = {
   computer: box(5, 2, 22, 18, G) + box(8, 5, 16, 12, T) + r(9, 6, 14, 1, K) + box(11, 20, 10, 3, G) + box(2, 23, 28, 7, G) + r(5, 26, 10, 1, D) + r(23, 26, 3, 2, Gn),
   folder,
   up: folder + p('15.5,13.5 21.5,19.5 17.5,19.5 17.5,24.5 13.5,24.5 13.5,19.5 9.5,19.5', W),
-  bin: p('7.5,9.5 25.5,9.5 22.5,29.5 10.5,29.5', W) + box(5, 6, 22, 4, G) + r(12, 12, 1, 15, D) + r(16, 12, 1, 15, D) + r(20, 12, 1, 15, D),
+  // Davy Jones' Locker, closed when empty. `chest` is the same one holding something.
+  bin: chest(false),
+  chest: chest(true),
   bk: page + box(10, 9, 13, 17, N) + r(12, 10, 1, 15, B) + r(14, 13, 7, 2, Y) + r(14, 17, 5, 1, W) + r(11, 24, 11, 1, W),
   awd: page + p('16.5,8.5 18.5,12.5 23.5,13.5 19.5,16.5 20.5,21.5 16.5,18.5 12.5,21.5 13.5,16.5 9.5,13.5 14.5,12.5', Y, O) + p('12.5,21.5 15.5,20.5 14.5,28.5 13.5,26.5 11.5,27.5', R) + p('17.5,20.5 20.5,21.5 21.5,27.5 19.5,26.5 18.5,28.5', R),
   programs: folder + box(12, 13, 18, 15, W) + r(13, 14, 16, 3, N) + r(15, 20, 3, 3, R) + r(20, 20, 3, 3, Gn) + r(25, 20, 3, 3, B),
@@ -34,15 +40,24 @@ const ICONS = {
   phrasebook: p('2.5,31.5 2.5,15.5 4.5,9.5 9.5,6.5 15.5,6.5 19.5,10.5 19.5,18.5 15.5,22.5 17.5,31.5', R) + p('2.5,31.5 2.5,21.5 8.5,23.5 10.5,31.5', B) + `<circle cx="13" cy="13" r="4" fill="#fff"/>` + r(13, 11, 2, 3, K) + p('17.5,10.5 23.5,11.5 26.5,15.5 25.5,22.5 22.5,18.5 17.5,18.5', '#f0a020') + p('18.5,1.5 30.5,1.5 30.5,8.5 24.5,8.5 21.5,11.5 22.5,8.5 18.5,8.5', W) + r(21, 4, 2, 2, K) + r(24, 4, 2, 2, K) + r(27, 4, 2, 2, K),
   home: p('16,3 30,16 2,16', R) + box(6, 15, 20, 15, W) + box(13, 20, 6, 10, O) + box(8, 18, 4, 4, T) + box(20, 18, 4, 4, T),
   package: p('3.5,10.5 16,4.5 28.5,10.5 16,16.5', '#e0b060') + p('3.5,10.5 16,16.5 16,29.5 3.5,23.5', '#b08040') + p('28.5,10.5 16,16.5 16,29.5 28.5,23.5', '#c89850') + p('8.5,8 21,14 21,19 18,17.5 18,15.5 6,9.5', Y),
-  clipper: box(5, 5, 21, 26, W) + box(10, 2, 11, 6, G) + r(12, 12, 11, 2, N) + r(12, 17, 11, 2, N) + r(12, 22, 11, 2, N) + r(8, 11, 3, 3, Gn) + r(8, 16, 3, 3, Gn) + r(8, 21, 3, 3, Gn) + p('19.5,22.5 25.5,22.5 25.5,19.5 31.5,25.5 25.5,31.5 25.5,28.5 19.5,28.5', Y),
+  clipper: net(true),
   ship: r(15, 3, 2, 19, K) + p('17.5,5.5 27.5,18.5 17.5,18.5', W) + p('14.5,7.5 6.5,18.5 14.5,18.5', W) + p('2.5,22.5 29.5,22.5 25.5,28.5 7.5,28.5', '#800000') + r(2, 30, 28, 1, B),
   volume: p('4.5,12.5 10.5,12.5 18.5,5.5 18.5,27.5 10.5,20.5 4.5,20.5', Y) + r(22, 12, 2, 9, K) + r(26, 9, 2, 15, K),
 }
 export type IconName = keyof typeof ICONS
 
-export const Icon = ({ name, size = 32 }: { name: IconName; size?: 16 | 32 }) => (
+const Drawn = ({ name, size }: { name: IconName; size: 16 | 32 }) => (
   <svg className="ico" width={size} height={size} viewBox="0 0 32 32" shapeRendering="crispEdges" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[name] }} />
 )
+
+/** The Locker's chest opens when it holds something. */
+function Locker({ size }: { size: 16 | 32 }) {
+  const { data } = useStore()
+  return <Drawn name={contents('bin', data).length ? 'chest' : 'bin'} size={size} />
+}
+
+export const Icon = ({ name, size = 32 }: { name: IconName; size?: 16 | 32 }) =>
+  (name === 'bin' ? <Locker size={size} /> : <Drawn name={name} size={size} />)
 
 // Toolbar and title bar symbols, on their own smaller grids.
 const t = (d: string) => <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true" dangerouslySetInnerHTML={{ __html: d }} />
