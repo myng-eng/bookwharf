@@ -97,7 +97,7 @@ export function ViaSlip({ via, onChange, onRemove }: { via: Via; onChange: (v: V
       {via.type === 'award' && <>
         <Line label="Award">
           <Select value={via.awardId} onChange={(awardId) => onChange({ ...via, awardId })}
-            options={[['', data.awards.records.length ? 'Choose an award' : 'No award files yet'], ...[...data.awards.records].sort((a, b) => a.title.localeCompare(b.title)).map((a) => [a.id, a.title] as const)]} />
+            options={[['', data.awards.records.length ? 'Choose an award' : 'No awards yet'], ...[...data.awards.records].sort((a, b) => a.title.localeCompare(b.title)).map((a) => [a.id, a.title] as const)]} />
         </Line>
         {text('Year', via.year, (year) => onChange({ ...via, year }))}
         {text('Sub prize', via.subPrize, (subPrize) => onChange({ ...via, subPrize }))}
@@ -291,7 +291,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
   const toggle = (label: string, on: boolean, set: (v: boolean) => void): Entry => ({ label, checked: on, run: () => set(!on) })
   const menus = [
     { label: 'File', items: [
-      { label: 'New Book File', run: newOnBench }, { label: 'Open...', run: actions.Open }, null,
+      { label: 'New Book', run: newOnBench }, { label: 'Open...', run: actions.Open }, null,
       { label: 'Save', run: actions.Save }, { label: 'Revert', run: id && dirty(id) && stored(id) ? () => revert(id) : undefined },
       { label: 'Delete...', run: stored(id) ? () => setAsking({ kind: 'delete' }) : undefined }, null,
       { label: 'Close Book', run: id ? () => close(id) : undefined }, { label: 'Exit', key: 1, run: exit },
@@ -335,7 +335,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
       <Frame win={win} title={view === 'home' ? 'Chart Room - Home' : view === 'packages' ? 'Chart Room - Crates' : record ? `Chart Room - ${fileOf(record)}` : 'Chart Room'} icon="bindery" active={active} onClose={exit}>
         <div className="bindery" onKeyDown={onKeys} onDragOver={over} onDrop={drop}
           onFocus={(e) => { const box = textBox(e.target); if (box) setField(box) }}>
-          {splash && <div className="splash" role="status"><Icon name="bindery" /><div><h1>Chart Room</h1><p>Where .bk files are charted</p></div></div>}
+          {splash && <div className="splash" role="status"><Icon name="bindery" /><div><h1>Chart Room</h1><p>Where books are charted</p></div></div>}
           <MenuBar menus={menus} />
           {tools && (
             <div className="tools">
@@ -413,7 +413,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
         <Dialog title="Chart Room" onClose={shut}>
           <div className="body">
             {asking.kind === 'title' && <p>This book needs a title before it can be saved.</p>}
-            {asking.kind === 'about' && <p>The Chart Room, where .bk files are charted.</p>}
+            {asking.kind === 'about' && <p>The Chart Room, where books are charted.</p>}
             {asking.kind === 'twins' && (twins.length === 0 ? <p>No other book has this title.</p> : <>
               <p>Books with the same title:</p>
               {twins.map((t) => <button key={t.id} type="button" className="button" onClick={() => { openOnBench(t.id); shut() }}>

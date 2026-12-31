@@ -97,7 +97,7 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
     ...(match ? [[match.id, `${fileOf(match)} (suggested)`]] : []),
     ...onBench.map((id) => [id, `${nameFor(id)} (on deck)`]),
     ...(extra && bookOf(extra) && extra !== match?.id && !onBench.includes(extra) ? [[extra, fileOf(bookOf(extra)!)]] : []),
-    [NEW, 'A new .bk file'],
+    [NEW, 'A new book'],
   ]
   const dest = choices.some(([id]) => id === to[pack.id]) ? to[pack.id] : (match?.id ?? NEW)
   const contents = contentsOf(pack.book)

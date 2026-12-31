@@ -101,7 +101,7 @@ function AddIntel({ items, onClose }: { items: Item[]; onClose: () => void }) {
   return (
     <Dialog title="Add Intel" onClose={onClose}>
       <form className="body" onSubmit={(e) => { e.preventDefault(); addIntel(items.map((i) => i.id), via); onClose() }}>
-        <p>Add to {items.length === 1 ? items[0].name : `${items.length} files`}:</p>
+        <p>Add to {items.length === 1 ? items[0].name : `${items.length} books`}:</p>
         <div className="radios" role="radiogroup" aria-label="Kind of Intel">
           {(Object.keys(VIA_TYPES) as Via['type'][]).map((t) => (
             <label key={t} className="check"><input type="radio" name="intel" checked={via.type === t} onChange={() => setVia(newVia(t))} />{VIA_TYPES[t]}</label>

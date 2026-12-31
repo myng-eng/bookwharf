@@ -1,12 +1,12 @@
 # Missing from Desktop '95
 
-This look was restarted as a plain 1995 desktop, where the only trace of Bookwharf is the `.bk` and `.awd` files. What the main app does is to be rebuilt inside it, as programs and windows of the period. Each keeps its own data.
+This look was restarted as a plain 1995 desktop, where the only trace of Bookwharf is the `.map` and `.bty` files. What the main app does is to be rebuilt inside it, as programs and windows of the period. Each keeps its own data.
 
 ## Books and awards
 
-The Chart Room (double click a .bk file) reads and edits books, adds one by hand or from a Carrier Gull crate, and deletes to the Davy Jones' Locker. Still missing:
+The Chart Room (double click a .map file) reads and edits books, adds one by hand or from a Carrier Gull crate, and deletes to the Davy Jones' Locker. Still missing:
 
-- Awards: an .awd file still shows "Open With".
+- Awards: a .bty file still shows "Open With".
 - Bulk adding.
 - Filters in Explorer, and an "original title" view there.
 - Flags, and the availability colours and grouping.
@@ -30,4 +30,4 @@ The desktop keeps its own files. What is added or changed in the main app after 
 
 ## In the desktop itself
 
-Greyed out or empty until built, in folder windows: New, Rename, Undo, Cut, Copy, Paste, Help, Run, Shut Down, Tile, Taskbar settings, MS-DOS Prompt. Dragging a box around files to select them is also not there, and neither is deleting an award. A .bk file drags only onto The Chart Room, not between folders.
+Greyed out or empty until built, in folder windows: New, Rename, Undo, Cut, Copy, Paste, Help, Run, Shut Down, Tile, Taskbar settings, MS-DOS Prompt. Dragging a box around files to select them is also not there, and neither is deleting an award. A .map file drags only onto The Chart Room, not between folders.
