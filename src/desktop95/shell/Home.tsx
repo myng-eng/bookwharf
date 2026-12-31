@@ -84,7 +84,7 @@ export function HomeFolder({ file, onDone, onCancel }: { file: string; onDone: (
             <button key={f} type="button" role="option" aria-selected={picked === f} onClick={() => setPicked(f)}><Icon name="folder" size={16} />{FOLDERS[f].name}</button>
           ))}
         </div>
-        <p>{picked === 'books' ? 'Folder for .bk files.' : 'No .bk files can be kept there.'}</p>
+        <p>{picked === 'books' ? 'Your books are kept here.' : 'No books can be kept there.'}</p>
         <div className="buttons center">
           <button type="button" className="button default" disabled={picked !== 'books'} onClick={() => setStep(1)}>OK</button>
           <button type="button" className="button" onClick={onCancel}>Cancel</button>

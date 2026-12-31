@@ -53,11 +53,13 @@ const folderItem = (id: FolderId): Item => ({
   type: id === 'a' ? '3½ Inch Floppy Disk' : id === 'c' ? 'Local Disk' : 'File Folder',
 })
 
+/** The extension on screen. Saved files keep the stored one. */
+export const SHOWN = { bk: 'map', awd: 'bty' } as const
 /** A name a disk would accept. */
-export const fileName = (title: string, extension: string) => `${title.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled'}.${extension}`
+export const fileName = (title: string, kind: keyof typeof SHOWN) => `${title.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled'}.${SHOWN[kind]}`
 
 const record = (r: Book | Award, extension: 'bk' | 'awd'): Item => ({
-  id: r.id, name: fileName(extension === 'bk' ? shownName(r as Book, 'title') : r.title || r.altTitles[0] || '', extension), icon: extension, type: `${extension.toUpperCase()} File`,
+  id: r.id, name: fileName(extension === 'bk' ? shownName(r as Book, 'title') : r.title || r.altTitles[0] || '', extension), icon: extension, type: `${SHOWN[extension].toUpperCase()} File`,
   bytes: new TextEncoder().encode(JSON.stringify(r)).length, modified: r.updatedAt,
   ...(extension === 'bk' && bookColumns(r as Book)),
 })

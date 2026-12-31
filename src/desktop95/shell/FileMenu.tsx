@@ -24,8 +24,8 @@ function shipLink(item: Item | undefined): Entry {
     return url ? [{ url, label: `${e.language ? languageName(e.language) : 'Ship'}, ${EBOOK_STATUS[e.status]}` }] : []
   })
   const go = (url: string) => () => void window.open(url, '_blank', 'noopener,noreferrer')
-  if (links.length > 1) return { label: 'Open Ship Link', items: links.map((l) => ({ label: l.label, run: go(l.url) })) }
-  return { label: 'Open Ship Link', run: links[0] && go(links[0].url) }
+  if (links.length > 1) return { label: 'Open Ship Link', key: 5, items: links.map((l) => ({ label: l.label, run: go(l.url) })) }
+  return { label: 'Open Ship Link', key: 5, run: links[0] && go(links[0].url) }
 }
 
 interface Shown { x: number; y: number; items: Item[]; from: HTMLElement }
@@ -83,13 +83,13 @@ export function useFileMenu(open: (item: Item) => void) {
 function ConfirmDelete({ items, onClose }: { items: Item[]; onClose: () => void }) {
   const unsaved = items.some((i) => getBench().drafts[i.id])
   return (
-    <Dialog title="Confirm File Delete" onClose={onClose}>
+    <Dialog title={items.length === 1 ? 'Confirm File Delete' : 'Confirm Multiple File Delete'} onClose={onClose}>
       <div className="body">
-        <p>Move {items.length === 1 ? items[0].name : `these ${items.length} files`} to Davy Jones' Locker?</p>
-        {unsaved && <p>Changes not saved in the Chart Room will be lost.</p>}
+        <p>Send {items.length === 1 ? items[0].name : `these ${items.length} files`} to Davy Jones' Locker?</p>
+        {unsaved && <p>Unsaved changes will be lost.</p>}
         <div className="buttons center">
-          <button type="button" className="button default" onClick={() => { deleteBooks(items.map((i) => i.id)); onClose() }}>Delete</button>
-          <button type="button" className="button" onClick={onClose}>Cancel</button>
+          <button type="button" className="button default" onClick={() => { deleteBooks(items.map((i) => i.id)); onClose() }}>Yes</button>
+          <button type="button" className="button" onClick={onClose}>No</button>
         </div>
       </div>
     </Dialog>
@@ -109,7 +109,7 @@ function AddIntel({ items, onClose }: { items: Item[]; onClose: () => void }) {
         </div>
         <ViaSlip via={via} onChange={setVia} />
         <div className="buttons center">
-          <button type="submit" className="button default" disabled={via.type === 'award' && !via.awardId}>Add</button>
+          <button type="submit" className="button default" disabled={via.type === 'award' && !via.awardId}>OK</button>
           <button type="button" className="button" onClick={onClose}>Cancel</button>
         </div>
       </form>

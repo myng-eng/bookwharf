@@ -4,12 +4,12 @@ import { contents, fileName, kilobytes, sorted } from './files'
 import { newAward, newBook } from './model'
 
 describe('files', () => {
-  it('lists the catalog as .bk and .awd files', () => {
+  it('lists the catalog as .map and .bty files', () => {
     const data = emptyData()
     data.books.records = [{ ...newBook(), title: 'A/B: "C"' }]
     data.awards.records = [{ ...newAward(), title: '' }]
-    expect(contents('books', data).map((i) => i.name)).toEqual(['A B C.bk'])
-    expect(contents('awards', data).map((i) => i.name)).toEqual(['Untitled.awd'])
+    expect(contents('books', data).map((i) => i.name)).toEqual(['A B C.map'])
+    expect(contents('awards', data).map((i) => i.name)).toEqual(['Untitled.bty'])
     expect(contents('c', data).map((i) => i.name)).toEqual(['Awards', 'Books', 'Program Files', 'Windows'])
   })
   it('holds the settings in Control Panel, under My Computer', () => {
@@ -26,6 +26,6 @@ describe('files', () => {
     expect(sorted([...items], 'name', true).map((i) => i.id)).toEqual(['2', '1', '3'])
   })
   it('rounds sizes up to whole kilobytes', () => {
-    expect([kilobytes(1), kilobytes(1025), fileName('  ', 'bk')]).toEqual(['1KB', '2KB', 'Untitled.bk'])
+    expect([kilobytes(1), kilobytes(1025), fileName('  ', 'bk')]).toEqual(['1KB', '2KB', 'Untitled.map'])
   })
 })
