@@ -5,6 +5,9 @@ import type { Award, Book } from './model'
 export const ROOT = 'desktop-95'
 /** Its presence says the main app's catalog has been copied, which happens once. */
 export const MARK = `${ROOT}/About.txt`
+/** Its presence says books added to the old app after that copy have been picked up, which also happens once. */
+export const PICKED = `${ROOT}/PickedUp.txt`
+export const PICKED_NOTE = 'Books and awards added to the old app after the first copy were added here once.\n'
 export const ABOUT = 'Files of the Desktop 95 version. Its catalog was copied once from the main app and is separate from it.\n'
 
 const EXT: Record<Kind, string> = { books: 'bk', awards: 'awd' }

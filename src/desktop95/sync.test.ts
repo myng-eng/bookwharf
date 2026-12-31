@@ -98,7 +98,7 @@ describe('Store', () => {
   it('keeps one file per book, and commits only what changed', async () => {
     const repo = new FakeRepo()
     const s = await device(repo)
-    expect(Object.keys(repo.files)).toEqual(['desktop-95/About.txt'])
+    expect(Object.keys(repo.files).sort()).toEqual(['desktop-95/About.txt', 'desktop-95/PickedUp.txt'])
     const a = { ...book('A'), id: 'a' }, b = { ...book('B'), id: 'b' }
     s.putAll('books', [a, b])
     expect(s.getSnapshot().status.state).toBe('pending')
@@ -128,6 +128,28 @@ describe('Store', () => {
     s.remove('books', 'old')
     await s.sync()
     expect(titles(await device(repo))).toEqual([])
+    expect(repo.commits.flat().every((path) => path.startsWith('desktop-95/'))).toBe(true)
+  })
+
+  it('picks up once what the old app added since the copy, and nothing else', async () => {
+    const repo = new FakeRepo()
+    const kept = { ...book('kept'), id: 'kept' }, gone = { ...book('gone'), id: 'gone' }
+    await repo.seed('books.json', serialize('books', { records: [kept, gone], deleted: {} }))
+    const s = await device(repo)
+    s.remove('books', 'gone')
+    s.put('books', { ...kept, title: 'edited here' })
+    await s.sync()
+    // As a catalog copied before there was a pick up.
+    delete repo.files['desktop-95/PickedUp.txt']
+    const later = { ...book('later'), id: 'later' }
+    const newer = { ...kept, title: 'edited there', updatedAt: new Date(Date.now() + 1e6).toISOString() }
+    await repo.seed('books.json', serialize('books', { records: [newer, gone, later], deleted: {} }))
+    await s.sync()
+    expect(titles(s)).toEqual(['edited here', 'later'])
+    expect(repo.text(file('later'))).toContain('later')
+    await repo.seed('books.json', serialize('books', { records: [{ ...book('too late'), id: 'z' }], deleted: {} }))
+    await s.sync()
+    expect(titles(s)).toEqual(['edited here', 'later'])
     expect(repo.commits.flat().every((path) => path.startsWith('desktop-95/'))).toBe(true)
   })
 

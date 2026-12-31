@@ -2,8 +2,8 @@
   A 1995 desktop, at its own pixel sizes. Tokens and bevels follow the Retro UI kit by uiCookies
   (https://uicookies.com/retro-css/). The pixel font comes from 98.css (MIT).
 */
-@font-face { font-family: 'Pixel Sans'; src: url('../node_modules/98.css/dist/ms_sans_serif.woff2') format('woff2'); }
-@font-face { font-family: 'Pixel Sans'; font-weight: 700; src: url('../node_modules/98.css/dist/ms_sans_serif_bold.woff2') format('woff2'); }
+@font-face { font-family: 'Pixel Sans'; src: url('../../node_modules/98.css/dist/ms_sans_serif.woff2') format('woff2'); }
+@font-face { font-family: 'Pixel Sans'; font-weight: 700; src: url('../../node_modules/98.css/dist/ms_sans_serif_bold.woff2') format('woff2'); }
 :root {
   color-scheme: light;
   --desk: #008080; --face: #c0c0c0; --shadow: #808080; --navy: #000080;

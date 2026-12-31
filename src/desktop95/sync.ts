@@ -1,6 +1,6 @@
 import { type Data, FILES, type Kind, emptyData, merge, mergeData, parse, serialize } from './data'
 import { GitHubError, type Remote, github } from './github'
-import { ABOUT, MARK, ROOT, blobSha, fromDisk, managed, toDisk } from './library'
+import { ABOUT, MARK, PICKED, PICKED_NOTE, ROOT, blobSha, fromDisk, managed, toDisk } from './library'
 import type { Award, Book } from './model'
 
 export interface Connection {
@@ -223,21 +223,30 @@ export class Store {
     }
   }
 
+  /** The old app's files, merged as it would merge them, so what it deleted stays out. */
+  private async oldCatalog(remote: Remote, files: Record<string, string>) {
+    let data = emptyData()
+    for (const { name, kind } of FILES) {
+      if (!files[name]) continue
+      const incoming = parse(kind, await remote.read(files[name]), name)
+      data = { ...data, [kind]: merge<Book | Award>(data[kind], incoming) }
+    }
+    return data
+  }
+
   private async exchange(remote: Remote, current: () => boolean) {
     const { head, files } = await remote.snapshot()
     const take = <K extends Kind>(kind: K, incoming: Data[K]) => {
       const { data } = this.snap
       this.persist({ ...data, [kind]: merge<Book | Award>(data[kind], incoming) })
     }
-    // The first time only, the main app's catalog is copied. Its files are never written.
+    // The first time only, the old app's catalog is copied. Its files are never written.
     const fresh = !files[MARK]
     if (fresh) {
-      for (const { name, kind } of FILES) {
-        if (!files[name]) continue
-        const incoming = parse(kind, await remote.read(files[name]), name)
-        if (!current()) return
-        take(kind, incoming)
-      }
+      const old = await this.oldCatalog(remote, files)
+      if (!current()) return
+      take('books', old.books)
+      take('awards', old.awards)
     }
     // Read and check every file that differs before writing any, so a broken file stops the whole save.
     const mine = toDisk(this.snap.data)
@@ -253,8 +262,22 @@ export class Store {
       if (!current()) return
       take(kind, data[kind])
     }
+    // Once more when this version takes over: what the old app added since. Only new records, so
+    // nothing edited or deleted here is undone. It waits until this disk has been read, to know what is new.
+    const pickUp = !files[PICKED]
+    if (pickUp && !fresh) {
+      const old = await this.oldCatalog(remote, files)
+      if (!current()) return
+      const added = <K extends Kind>(kind: K) => {
+        const { records, deleted } = this.snap.data[kind]
+        const have = new Set([...records.map((r) => r.id), ...Object.keys(deleted)])
+        return { records: (old[kind].records as (Book | Award)[]).filter((r) => !have.has(r.id)), deleted: {} } as unknown as Data[K]
+      }
+      take('books', added('books'))
+      take('awards', added('awards'))
+    }
     const wanted = toDisk(this.snap.data)
-    const changes: Record<string, string | null> = fresh ? { [MARK]: ABOUT } : {}
+    const changes: Record<string, string | null> = { ...(fresh && { [MARK]: ABOUT }), ...(pickUp && { [PICKED]: PICKED_NOTE }) }
     for (const [path, text] of Object.entries(wanted)) if (theirs[path] !== text) changes[path] = text
     for (const path of Object.keys(theirs)) if (!(path in wanted)) changes[path] = null
     if (!current()) return
