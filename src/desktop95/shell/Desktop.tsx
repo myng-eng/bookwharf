@@ -2,6 +2,7 @@ import { type PointerEvent as ReactPointer, useEffect, useRef, useState } from '
 import { recentBooks } from '../bench'
 import { BOOK_DRAG, FOLDERS, type FolderId, type Item, fileName, isFolder } from '../files'
 import { Icon, type IconName } from '../icons'
+import type { Book } from '../model'
 import { shownName } from '../names'
 import { usePref } from '../prefs'
 import { store, useStore } from '../store'
@@ -19,6 +20,7 @@ import { FolderWindow } from './Folder'
 import { drag } from './Frame'
 import { type Entry, List, useOutside } from './Menu'
 import { OpenWith } from './OpenWith'
+import { Properties, propertiesTitle } from './Properties'
 import { Backup, Network, SaveFailed } from './Settings'
 
 const ICONS: { id: string; label: string; icon: IconName; run: () => void }[] = [
@@ -98,10 +100,12 @@ const PROGRAMS = {
   phrasebook: { title: 'Parrot', icon: 'phrasebook' },
   clipper: { title: 'Dragnet', icon: 'clipper' },
   find: { title: 'Find: All Files', icon: 'find' },
+  properties: { title: 'Properties', icon: 'bk' },
 } as const
-const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, bindery: Bindery, phrasebook: Phrasebook, clipper: Clipper, find: Find }
+const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, bindery: Bindery, phrasebook: Phrasebook, clipper: Clipper, find: Find, properties: Properties }
 
-const titleOf = (w: Win) => {
+const titleOf = (w: Win, books: Book[]) => {
+  if (w.app === 'properties') return { title: propertiesTitle(books.find((b) => b.id === w.arg)), icon: 'bk' as const }
   if (w.app !== 'folder' && w.app !== 'explorer') return PROGRAMS[w.app]
   const id: FolderId = isFolder(w.arg) ? w.arg : 'c'
   return w.app === 'explorer' ? { title: `Exploring - ${FOLDERS[id].name}`, icon: 'explorer' as const } : { title: FOLDERS[id].name, icon: FOLDERS[id].icon }
@@ -148,7 +152,7 @@ function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
       </div>
       <div className="tasks">
         {windows.map((w) => {
-          const { title, icon } = titleOf(w)
+          const { title, icon } = titleOf(w, data.books.records)
           return (
             <button key={w.key} type="button" className="button task" aria-pressed={active === w.key} data-tip={title}
               onClick={() => (active === w.key ? minimize(w.key) : focusWindow(w.key))}

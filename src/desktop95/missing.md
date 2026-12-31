@@ -6,10 +6,9 @@ This look was restarted as a plain 1995 desktop, where the only trace of Bookwha
 
 The Chart Room (double click a .bk file) reads and edits books, adds one by hand or from a Carrier Gull package, and deletes to the Davy Jones' Locker. Still missing:
 
-- Reading a book without opening it for editing.
 - Awards: an .awd file still shows "Open With".
 - Bulk adding.
-- Filters and extra columns in Explorer, and an "original title" view there.
+- Filters in Explorer, and an "original title" view there.
 - Flags, and the availability colours and grouping.
 
 ## Importing and translating
@@ -31,4 +30,4 @@ The desktop keeps its own files. What is added or changed in the main app after 
 
 ## In the desktop itself
 
-Greyed out or empty until built, in folder windows: New, Delete, Rename, Properties, Undo, Cut, Copy, Paste, Select All, Help, Run, Shut Down, Tile, Taskbar settings, MS-DOS Prompt. Right-click menus on files and selecting several files are also not there. A .bk file drags only onto The Chart Room, not between folders.
+Greyed out or empty until built, in folder windows: New, Rename, Undo, Cut, Copy, Paste, Help, Run, Shut Down, Tile, Taskbar settings, MS-DOS Prompt. Dragging a box around files to select them is also not there, and neither is deleting an award. A .bk file drags only onto The Chart Room, not between folders.

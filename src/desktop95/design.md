@@ -39,6 +39,9 @@ Only the wording changes: code, saved files and this document's Data section kee
 
 - **Folder window:** File, Edit, View, Help; files as large icons; status bar. A folder inside opens its own window. The toolbar is off until chosen from View.
 - **Explorer:** Start, Programs, Explorer. Folder tree, toolbar, details view; folders open in place.
+- **Files:** Ctrl or Cmd click adds to the selection, Shift click or Shift with arrows takes a run, Ctrl+A takes all. Right-click a .bk file: Open, Open Ship Link, Add Intel, Delete, Properties. Delete and Alt+Enter work from the keyboard. Add Intel puts one entry on every selected book that lacks it.
+- **Properties:** a sheet for one book with General, Ships, Intel and Captain's Log. It only reads; the Chart Room edits.
+- **Book columns:** Details view of Books also shows Author, Treasure and Work left.
 - **Views:** Large Icons, Small Icons, List, Details. Arrange Icons by name, type, size or date. Size and date come from the record.
 - Move by the title bar, resize from any side, double click the title bar to maximize. With the title bar focused, arrows move and Shift with arrows resizes.
 - **Control Panel:** Start, Settings, or inside My Computer. Network (repository, token, Sync Now) and Backup, each a property sheet with OK, Cancel and Apply: a window that moves and leaves the desktop usable, not a modal box. Removing the token asks first.

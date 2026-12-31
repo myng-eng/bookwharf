@@ -1,17 +1,23 @@
 // A folder window, and Explorer, which adds the tree and shows one folder after another in place.
-import { type DragEvent, type KeyboardEvent, useState } from 'react'
+import { type DragEvent, type KeyboardEvent, type MouseEvent, useState } from 'react'
 import { BOOK_DRAG, FOLDERS, type FolderId, type Item, type Order, childFolders, contents, isFolder, kilobytes, sorted, stamp } from '../files'
 import { Icon, TOOLS } from '../icons'
+import { AVAILABILITY } from '../model'
 import { usePref } from '../prefs'
+import { NONE, type Selection, choose } from '../select'
 import { useStore } from '../store'
 import { type Win, closeWindow, openWindow, setArg } from '../wm'
+import { fileCommands, useFileMenu } from './FileMenu'
 import { Frame } from './Frame'
 import { Select } from './Select'
 import { type Entry, MenuBar } from './Menu'
 
 type Look = 'large' | 'small' | 'list' | 'details'
 const LOOKS: Record<Look, string> = { large: 'Large Icons', small: 'Small Icons', list: 'List', details: 'Details' }
-const ORDERS: Record<Order, string> = { name: 'by Name', type: 'by Type', size: 'by Size', date: 'by Date' }
+const ORDERS: Record<Order, string> = { name: 'by Name', author: 'by Author', treasure: 'by Treasure', left: 'by Work Left', type: 'by Type', size: 'by Size', date: 'by Date' }
+const COLUMNS: Record<Order, string> = { name: 'Name', author: 'Author', treasure: 'Treasure', left: 'Work left', size: 'Size', type: 'Type', date: 'Modified' }
+/** Only book files have these. */
+const BOOK_ONLY: Order[] = ['author', 'treasure', 'left']
 const EDITS = ['cut', 'copy', 'paste', 'undo', 'delete', 'properties'] as const
 
 export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolean; onOpen: (item: Item) => void }) {
@@ -23,58 +29,82 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
   const [toolbar, setToolbar] = usePref(explorer ? 'toolbar:explorer' : 'toolbar:folder', explorer)
   const [statusbar, setStatusbar] = usePref('statusbar', true)
   const [order, setOrder] = useState<{ by: Order; reverse: boolean }>({ by: 'name', reverse: false })
-  const [picked, setPicked] = useState('')
+  const [selection, setSelection] = useState<Selection>(NONE)
 
   const items = sorted(contents(id, data), order.by, order.reverse)
-  const selected = items.find((i) => i.id === picked)
+  const ids = items.map((i) => i.id)
+  const selected = items.filter((i) => selection.ids.includes(i.id))
+  const isPicked = (item: Item) => selection.ids.includes(item.id)
+  const pick = (item: Item, keys?: { toggle?: boolean; range?: boolean }) => setSelection((was) => choose(was, ids, item.id, keys))
+  const columns = (Object.keys(COLUMNS) as Order[]).filter((o) => id === 'books' || !BOOK_ONLY.includes(o))
+  const orders = (Object.keys(ORDERS) as Order[]).filter((o) => id === 'books' || !BOOK_ONLY.includes(o))
   const go = (next: FolderId) => {
-    setPicked('')
+    setSelection(NONE)
     if (explorer) setArg(win.key, next)
     else openWindow('folder', next)
   }
   const open = (item: Item) => (item.folder ? go(item.folder) : onOpen(item))
+  const file = useFileMenu(open)
+  const { books, one } = fileCommands(selected)
+  const openSelected = selected.length === 1 ? () => open(selected[0]) : books.length ? () => books.forEach(open) : undefined
+  const remove = books.length ? () => file.remove(books) : undefined
+  const properties = one && (() => file.properties(selected))
+  const selectAll = items.length ? () => setSelection({ ids, anchor: ids[0] }) : undefined
   const up = folder.parent && (() => go(folder.parent!))
   const sortBy = (by: Order) => setOrder({ by, reverse: order.by === by && !order.reverse })
 
   const menus: { label: string; items: Entry[] }[] = [
     { label: 'File', items: [
-      { label: 'Open', run: selected && (() => open(selected)) },
+      { label: 'Open', run: openSelected },
+      { label: 'Add Intel...', run: books.length ? () => file.intel(books) : undefined },
       null,
-      { label: 'New', key: 2 }, { label: 'Delete', key: 0 }, { label: 'Rename', key: 4 }, { label: 'Properties', key: 1 },
+      { label: 'New', key: 2 }, { label: 'Delete', key: 0, run: remove }, { label: 'Rename', key: 4 }, { label: 'Properties', key: 1, run: properties },
       null,
       { label: 'Close', run: () => closeWindow(win.key) },
     ] },
-    { label: 'Edit', items: [{ label: 'Undo' }, null, { label: 'Cut', key: 2 }, { label: 'Copy' }, { label: 'Paste' }, null, { label: 'Select All', key: 7 }] },
+    { label: 'Edit', items: [{ label: 'Undo' }, null, { label: 'Cut', key: 2 }, { label: 'Copy' }, { label: 'Paste' }, null, { label: 'Select All', key: 7, run: selectAll }] },
     { label: 'View', items: [
       { label: 'Toolbar', checked: toolbar, run: () => setToolbar(!toolbar) },
       { label: 'Status Bar', key: 7, checked: statusbar, run: () => setStatusbar(!statusbar) },
       null,
       ...(Object.keys(LOOKS) as Look[]).map((l): Entry => ({ label: LOOKS[l], dot: look === l, run: () => setLook(l) })),
       null,
-      { label: 'Arrange Icons', key: 8, items: (Object.keys(ORDERS) as Order[]).map((o): Entry => ({ label: ORDERS[o], key: 3, dot: order.by === o, run: () => setOrder({ by: o, reverse: false }) })) },
+      { label: 'Arrange Icons', key: 8, items: orders.map((o): Entry => ({ label: ORDERS[o], key: 3, dot: order.by === o, run: () => setOrder({ by: o, reverse: false }) })) },
       { label: 'Options...' },
     ] },
     ...(explorer ? [{ label: 'Tools', items: [{ label: 'Find', run: () => openWindow('find') }, { label: 'Go to...' }] as Entry[] }] : []),
     { label: 'Help', items: [{ label: 'Help Topics' }, null, { label: 'About' }] },
   ]
 
-  // Arrows walk the files, Enter opens, Backspace goes up.
+  // Arrows walk the files and Shift extends. Enter opens, Backspace goes up.
   const onKeys = (e: KeyboardEvent) => {
     if (e.key === 'Backspace' && up) return up()
+    if (e.key === 'Delete' && remove) return remove()
+    if (e.key === 'Enter' && e.altKey && properties) { e.preventDefault(); return properties() }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && selectAll) { e.preventDefault(); return selectAll() }
     const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key]
     if (!step) return
     const all = [...e.currentTarget.querySelectorAll<HTMLElement>('[data-item]')]
-    const next = all[all.indexOf(document.activeElement as HTMLElement) + step]
-    if (!next) return
+    const at = all.indexOf(document.activeElement as HTMLElement) + step
+    if (!all[at]) return
     e.preventDefault()
-    next.focus()
+    all[at].focus()
+    pick(items[at], { range: e.shiftKey })
   }
   const press = (item: Item) => ({
     'data-item': true,
-    onFocus: () => setPicked(item.id),
+    'aria-pressed': isPicked(item),
+    // Tab into the files selects, as the arrows do. A pointer selects in onClick, with its modifiers.
+    onFocus: (e: { target: Element }) => { if (e.target.matches(':focus-visible') && !isPicked(item)) pick(item) },
     // A click selects and a double click opens. Enter arrives as a click with no count.
-    onClick: (e: { detail: number }) => (e.detail === 0 ? open(item) : setPicked(item.id)),
-    onDoubleClick: () => open(item),
+    onClick: (e: { detail: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) =>
+      (e.detail === 0 ? open(item) : pick(item, { toggle: e.ctrlKey || e.metaKey, range: e.shiftKey })),
+    onDoubleClick: (e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) open(item) },
+    // A right click on a file outside the selection moves the selection to it.
+    onContextMenu: (e: MouseEvent) => {
+      if (!isPicked(item)) pick(item)
+      file.show(e, isPicked(item) ? selected : [item])
+    },
     // Only a book file can be dragged, to the Chart Room. One in the Recycle Bin has to be restored first.
     draggable: item.icon === 'bk' && !item.binned,
     onDragStart: (e: DragEvent) => {
@@ -82,23 +112,29 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
       e.dataTransfer.effectAllowed = 'copy'
     },
   })
+  const cell = (item: Item, column: Order) => {
+    if (column === 'author') return item.author
+    if (column === 'treasure') return item.treasure === undefined ? '' : AVAILABILITY[item.treasure].label
+    if (column === 'left') return item.left === undefined ? '' : item.left || 'Finished'
+    if (column === 'size') return item.bytes ? kilobytes(item.bytes) : ''
+    if (column === 'type') return item.type
+    return item.modified ? stamp(item.modified) : ''
+  }
 
-  const bytes = (selected ? [selected] : items).reduce((n, i) => n + (i.bytes ?? 0), 0)
+  const bytes = (selected.length ? selected : items).reduce((n, i) => n + (i.bytes ?? 0), 0)
   const view = items.length === 0 ? null : look === 'details' ? (
-    <table className="details">
+    <table className={id === 'books' ? 'details books' : 'details'}>
       <thead><tr>
-        {(['name', 'size', 'type', 'date'] as const).map((o) => (
+        {columns.map((o) => (
           <th key={o} scope="col" className={o} aria-sort={order.by === o ? (order.reverse ? 'descending' : 'ascending') : undefined}>
-            <button type="button" onClick={() => sortBy(o)}>{o === 'date' ? 'Modified' : o[0].toUpperCase() + o.slice(1)}</button>
+            <button type="button" onClick={() => sortBy(o)}>{COLUMNS[o]}</button>
           </th>
         ))}
       </tr></thead>
       <tbody>{items.map((i) => (
         <tr key={i.id}>
-          <td><button type="button" className={picked === i.id ? 'item picked' : 'item'} {...press(i)}><Icon name={i.icon} size={16} /><span>{i.name}</span></button></td>
-          <td className="size">{i.bytes ? kilobytes(i.bytes) : ''}</td>
-          <td>{i.type}</td>
-          <td>{i.modified ? stamp(i.modified) : ''}</td>
+          <td><button type="button" className={isPicked(i) ? 'item picked' : 'item'} {...press(i)}><Icon name={i.icon} size={16} /><span>{i.name}</span></button></td>
+          {columns.slice(1).map((o) => <td key={o} className={o}>{cell(i, o)}</td>)}
         </tr>
       ))}</tbody>
     </table>
@@ -106,7 +142,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
     <ul className={`icons ${look}`}>
       {items.map((i) => (
         <li key={i.id}>
-          <button type="button" className={picked === i.id ? 'item picked' : 'item'} {...press(i)}>
+          <button type="button" className={isPicked(i) ? 'item picked' : 'item'} {...press(i)}>
             <Icon name={i.icon} size={look === 'large' ? 32 : 16} /><span>{i.name}</span>
           </button>
         </li>
@@ -116,11 +152,12 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
 
   const files = (
     <div className="pane files" onKeyDown={onKeys} tabIndex={items.length ? undefined : 0}
-      onPointerDown={(e) => { if (!(e.target as Element).closest('button')) setPicked('') }}>
+      onPointerDown={(e) => { if (!(e.target as Element).closest('button')) setSelection(NONE) }}>
       {view}
     </div>
   )
   return (
+    <>
     <Frame win={win} active={active} icon={explorer ? 'explorer' : folder.icon} title={explorer ? `Exploring - ${folder.name}` : folder.name}>
       <MenuBar menus={menus} />
       {toolbar && (
@@ -129,7 +166,10 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
             <Select label="Folder" value={id} onChange={(v) => go(v as FolderId)} options={(Object.keys(FOLDERS) as FolderId[]).map((k) => [k, FOLDERS[k].name] as const)} />
           </div>
           <button type="button" className="tool gap" data-tip="Up One Level" aria-label="Up One Level" disabled={!up} onClick={() => up && up()}><Icon name="up" size={16} /></button>
-          {EDITS.map((t, n) => <button key={t} type="button" className={n === 0 || n === 3 || n === 4 ? 'tool gap' : 'tool'} data-tip={t} aria-label={t} disabled>{TOOLS[t]}</button>)}
+          {EDITS.map((t, n) => {
+            const run = t === 'delete' ? remove : t === 'properties' ? properties : undefined
+            return <button key={t} type="button" className={n === 0 || n === 3 || n === 4 ? 'tool gap' : 'tool'} data-tip={t} aria-label={t} disabled={!run} onClick={run}>{TOOLS[t]}</button>
+          })}
           {(Object.keys(LOOKS) as Look[]).map((l, n) => (
             <button key={l} type="button" className={n === 0 ? 'tool gap' : 'tool'} data-tip={LOOKS[l]} aria-label={LOOKS[l]} aria-pressed={look === l} onClick={() => setLook(l)}>{TOOLS[l]}</button>
           ))}
@@ -143,11 +183,13 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
       ) : files}
       {statusbar && (
         <p className="statusbar">
-          <span>{selected ? '1 object(s) selected' : `${items.length} object(s)`}</span>
-          <span>{selected?.note ?? (bytes > 0 && kilobytes(bytes))}</span>
+          <span>{selected.length ? `${selected.length} object(s) selected` : `${items.length} object(s)`}</span>
+          <span>{(selected.length === 1 && selected[0].note) || (bytes > 0 && kilobytes(bytes))}</span>
         </p>
       )}
     </Frame>
+    {file.element}
+    </>
   )
 }
 

@@ -119,6 +119,14 @@ u { text-underline-offset: 1px; }
 .details th.name { width: 46%; }
 .details th.size { width: 56px; }
 .details th.date { width: 118px; }
+.details.books { min-width: 700px; }
+.details.books th.name { width: auto; }
+.details.books th.author { width: 110px; }
+.details.books th.treasure { width: 90px; }
+.details.books th.left { width: 62px; }
+.details.books th.type { width: 56px; }
+.details td.left { text-align: right; }
+.details td { text-overflow: ellipsis; }
 .details td { height: 17px; padding: 0 6px; overflow: hidden; white-space: nowrap; }
 .details td:first-child { padding-left: 2px; }
 .details td.size { text-align: right; }
@@ -242,6 +250,10 @@ u { text-underline-offset: 1px; }
 .find { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 6px; }
 .find .line { flex: 1; margin: 0; }
 .listview.results { flex: 1; min-height: 0; max-height: none; margin: 0 2px 2px; }
+.props { height: 270px; overflow: auto; }
+.props > * { flex: none; }
+.fact { display: grid; grid-template-columns: 72px 1fr; gap: 4px; overflow-wrap: anywhere; user-select: text; }
+.props .log { white-space: pre-wrap; user-select: text; }
 .textmenu { position: fixed; z-index: 90; }
 .textmenu .menu { position: relative; }
 .textmenu .menu .menu.sub { position: absolute; }

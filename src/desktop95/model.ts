@@ -210,6 +210,11 @@ export function newVia(type: Via['type']): Via {
   return { id, type, note: '' }
 }
 
+export const sameVia = (a: Via, b: Via) => JSON.stringify({ ...a, id: '' }) === JSON.stringify({ ...b, id: '' })
+/** The books that lack this Intel, each with its own copy of it. */
+export const withIntel = (books: Book[], via: Via): Book[] =>
+  books.filter((b) => !b.vias.some((v) => sameVia(v, via))).map((b) => ({ ...b, vias: [...b.vias, { ...via, id: newId() }] }))
+
 const lines = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean)
 /** One new book per non-blank line, each with its own copy of the vias. The first line counts as newest. */
 export function bulkBooks(titles: string, language: string, vias: Via[], now = Date.now()): Book[] {

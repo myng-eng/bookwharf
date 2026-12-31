@@ -1,7 +1,7 @@
 // What is on the Chart Room's bench: the open books, edits not yet saved, and packages waiting. Kept in the browser.
 import { useSyncExternalStore } from 'react'
 import { type Shipment, type Unpacked, plan, reverse } from './clipper'
-import { type Book, newBook, tidyNames } from './model'
+import { type Book, type Via, newBook, tidyNames, withIntel } from './model'
 import { type Row, rowsOf, withRows } from './names'
 import { type Fresh, type Package, type Unpackable, isEmpty, unpack } from './packages'
 import type { SourceId } from './courier'
@@ -117,6 +117,33 @@ export function save(id: string) {
   remember(id)
   set({ ...bench, drafts: dropDraft(id) })
   return true
+}
+
+/** Moves books to the Recycle Bin, taking them off the bench first. */
+export function deleteBooks(ids: string[]) {
+  ids.filter((id) => bench.open.includes(id)).forEach(closeBook)
+  store.removeAll('books', ids)
+}
+
+/** Saves the same Intel on each book. A book with edits waiting gets it in those too, so saving keeps it. */
+export function addIntel(ids: string[], via: Via) {
+  const records = store.getSnapshot().data.books.records.filter((b) => ids.includes(b.id))
+  const changed = withIntel(records, via)
+  if (!changed.length) return
+  const before = writtenAt('books')
+  store.putAll('books', changed)
+  const after = writtenAt('books')
+  const drafts = { ...bench.drafts }
+  for (const book of changed) {
+    const d = drafts[book.id]
+    if (!d) continue
+    const added = book.vias[book.vias.length - 1]
+    // A draft already behind the saved book stays behind, so saving it still asks first.
+    const current = d.base === before.get(book.id)
+    const at = current ? after.get(book.id)! : d.base
+    drafts[book.id] = { ...d, base: at, book: { ...d.book, vias: [...d.book.vias, added], ...(current && { updatedAt: at }) } }
+  }
+  set({ ...bench, drafts })
 }
 
 export const deliverShipment = (shipment: Shipment) => set({ ...bench, view: 'packages', shipments: [...bench.shipments, shipment] })

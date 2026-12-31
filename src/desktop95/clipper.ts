@@ -1,7 +1,7 @@
 // Dragnet's rules, apart from its window: what a list's rows become, and what unpacking them would change.
 // A source only has to give tables of text. Everything here works the same for all of them.
 import type { Data } from './data'
-import { type AwardResult, type Award, type Book, type Via, isLatin, newAward, newBook, newVia } from './model'
+import { type AwardResult, type Award, type Book, type Via, isLatin, newAward, newBook, newVia, sameVia } from './model'
 
 export const SOURCES = [
   { id: 'wikipedia', name: 'Wikipedia Page' },
@@ -279,7 +279,6 @@ function viaFrom(shipment: Shipment, item: Item, awardId: string): Via {
   if (via.type === 'social') return { ...via, source: item.note || shipment.name, link: shipment.link }
   return { ...via, note: item.note || shipment.name }
 }
-const sameVia = (a: Via, b: Via) => JSON.stringify({ ...a, id: '' }) === JSON.stringify({ ...b, id: '' })
 
 export interface Count { listed: number; fresh: number; yours: number; out: number }
 export interface Plan {

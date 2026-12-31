@@ -3,6 +3,8 @@ import type { Data } from './data'
 import type { IconName } from './icons'
 import type { Award, Book } from './model'
 import { shownName } from './names'
+import { AVAILABILITY, availability } from './model'
+import { work } from './work'
 
 export interface Item {
   id: string
@@ -13,6 +15,10 @@ export interface Item {
   folder?: FolderId
   bytes?: number
   modified?: string
+  /** Set on book files. `treasure` is a place in AVAILABILITY, `left` the number of things missing. */
+  author?: string
+  treasure?: number
+  left?: number
   /** Set on Control Panel items, which open a settings window. */
   applet?: Applet
   /** A file in the Recycle Bin, which opens by being put back. */
@@ -53,6 +59,13 @@ export const fileName = (title: string, extension: string) => `${title.replace(/
 const record = (r: Book | Award, extension: 'bk' | 'awd'): Item => ({
   id: r.id, name: fileName(extension === 'bk' ? shownName(r as Book, 'title') : r.title || r.altTitles[0] || '', extension), icon: extension, type: `${extension.toUpperCase()} File`,
   bytes: new TextEncoder().encode(JSON.stringify(r)).length, modified: r.updatedAt,
+  ...(extension === 'bk' && bookColumns(r as Book)),
+})
+
+const bookColumns = (b: Book) => ({
+  author: shownName(b, 'author'),
+  treasure: AVAILABILITY.findIndex((a) => a.key === availability(b)),
+  left: work(b).filter((w) => !w.done).length,
 })
 
 const APPLETS: Item[] = [
@@ -72,11 +85,14 @@ export function contents(id: FolderId, data: Data): Item[] {
   return childFolders(id).map(folderItem)
 }
 
-export type Order = 'name' | 'type' | 'size' | 'date'
+export type Order = 'name' | 'author' | 'treasure' | 'left' | 'type' | 'size' | 'date'
 export function sorted(items: Item[], by: Order, reverse = false): Item[] {
   const name = (a: Item, b: Item) => a.name.localeCompare(b.name, undefined, { numeric: true })
   const compare: Record<Order, (a: Item, b: Item) => number> = {
     name,
+    author: (a, b) => (a.author ?? '').localeCompare(b.author ?? '') || name(a, b),
+    treasure: (a, b) => (a.treasure ?? 0) - (b.treasure ?? 0) || name(a, b),
+    left: (a, b) => (a.left ?? 0) - (b.left ?? 0) || name(a, b),
     type: (a, b) => a.type.localeCompare(b.type) || name(a, b),
     size: (a, b) => (a.bytes ?? 0) - (b.bytes ?? 0) || name(a, b),
     date: (a, b) => (a.modified ?? '').localeCompare(b.modified ?? '') || name(a, b),

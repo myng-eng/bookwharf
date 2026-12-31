@@ -82,13 +82,13 @@ function Names({ field, rows, language, fresh, onChange }: { field: Field; rows:
   )
 }
 
-function ViaSlip({ via, onChange, onRemove }: { via: Via; onChange: (v: Via) => void; onRemove: () => void }) {
+export function ViaSlip({ via, onChange, onRemove }: { via: Via; onChange: (v: Via) => void; onRemove?: () => void }) {
   const { data } = useStore()
   const text = (label: string, value: string, set: (v: string) => void) => <Line label={label}><input value={value} onChange={(e) => set(e.target.value)} /></Line>
   return (
     <div className="slip">
       <p><b>{VIA_TYPES[via.type]}</b>
-        <button type="button" className="button" onClick={onRemove}>Remove</button></p>
+        {onRemove && <button type="button" className="button" onClick={onRemove}>Remove</button>}</p>
       {via.type === 'personal' && text('Note', via.note, (note) => onChange({ ...via, note }))}
       {via.type === 'social' && <>
         {text('Where', via.source, (source) => onChange({ ...via, source }))}
