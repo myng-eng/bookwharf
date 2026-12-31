@@ -16,8 +16,9 @@
   td input:not([type=checkbox]) { width: 100%; min-width: 9em; box-sizing: border-box }
   td.source { min-width: 20em; opacity: .7; font-size: 12px }
   fieldset { border: 1px solid #8886; margin: 0 0 8px }
-  label.col { display: inline-block; margin: 0 12px 4px 0 }
+  .col { display: inline-block; margin: 0 12px 4px 0 }
   .all { border-top: 1px dashed #8886; padding-top: 6px; margin-top: 4px }
+  .all > select { width: 11em }
 </style>
 <h1>Wikipedia award import (prototype)</h1>
 <p>Nothing is saved. Load a page, check the tables and columns, then review the books.</p>
@@ -41,6 +42,7 @@
 <script>
 const ROLES = { '': 'Ignore', year: 'Year', author: 'Author', title: 'Title', english: 'English title', result: 'Result', category: 'Category' }
 const FIELDS = ['year', 'category', 'result', 'author', 'title', 'romanised', 'english', 'note']
+const NAMES = { year: 'Year', category: 'Category', result: 'Result', author: 'Author', title: 'Title', romanised: 'Romanised title', english: 'English title', note: 'Note' }
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
 let tables = [], books = []
 const $ = (id) => document.getElementById(id)
@@ -113,7 +115,7 @@ function readTables(html) {
     const year = /^\d{4}$/.test(heading) ? heading : ''
     const category = (year ? section : heading).replace(/\s*winners\b|\s*[(（]?\d{4}[–-][^)）]*[)）]?$|\s*\([^()]*\d{4}[^()]*\)$/g, '').trim()
     const name = heading || `Table ${found.length + 1}`
-    found.push({ heading: name, label: year && section !== heading ? `${section} › ${name}` : name, set: {}, edits: {}, year, category, header, rows, roles, use: roles.includes('title') })
+    found.push({ heading: name, set: {}, edits: {}, year, category, header, rows, roles, use: roles.includes('title') })
   }
   return found
 }
@@ -166,17 +168,18 @@ function toBooks(table) {
     if (!raw || get('author') === raw || /no award|not awarded/i.test(row.join(' '))) return []
     const works = splitWorks(raw)
     const english = works.length === 1 ? get('english').replace(/\n/g, ' ') : ''
-    // What is typed for the whole table wins over what was read.
     return works.map((work, w) => ({
       id: `${y}.${w}`,
       keep: true,
-      year: table.set.year || (get('year').match(/\d{4}/)?.[0] ?? table.year),
-      category: table.set.category || get('category') || table.category,
-      result: table.set.result || get('result') || defaultResult(table),
+      year: get('year').match(/\d{4}/)?.[0] ?? table.year,
+      category: get('category') || table.category,
+      result: get('result') || defaultResult(table),
       author: get('author').replace(/\n/g, ' '),
       ...readTitle(work),
       english,
       source: row.filter(Boolean).join(' | '),
+      // An added attribute wins over what was read, once it has a value.
+      ...Object.fromEntries(Object.entries(table.set).filter(([, value]) => value)),
     }))
   })
 }
@@ -185,20 +188,43 @@ function showTables() {
   $('tables').replaceChildren(...(tables.length ? tables.map((t) => {
     const use = el('input', { type: 'checkbox', checked: t.use, onchange: () => { t.use = use.checked; refresh() } })
     const columns = t.header.map((h, i) => {
-      const select = el('select', { onchange: () => { t.roles[i] = select.value; refresh() } },
+      const select = el('select', { onchange: () => { t.roles[i] = select.value; showTables(); refresh() } },
         ...Object.entries(ROLES).map(([value, label]) => el('option', { value, selected: value === t.roles[i] }, label)))
       return el('label', { className: 'col' }, `${h || `Column ${i + 1}`} → `, select)
     })
-    const whole = [['year', 'Year', t.year], ['category', 'Category', t.category], ['result', 'Result', defaultResult(t)]].map(([field, label, read]) => {
-      const input = el('input', { value: t.set[field] ?? '', size: field === 'category' ? 48 : 14,
-        placeholder: t.roles.includes(field) ? 'from its column' : read || 'not found',
-        onchange: () => { t.set[field] = input.value.trim(); refresh() } })
-      if (field === 'result') input.setAttribute('list', 'results')
-      return el('label', { className: 'col' }, `${label} `, input)
-    })
-    return el('fieldset', {}, el('legend', {}, el('label', {}, use, ` ${t.label} (${t.rows.length} rows)`)),
-      ...columns, el('div', { className: 'all' }, 'For every row: ', ...whole))
+    return el('fieldset', {}, el('legend', {}, el('label', {}, use, ` ${t.heading} (${t.rows.length} rows)`)),
+      ...columns, attributes(t))
   }) : ['No tables found.']))
+}
+
+// The value an attribute already has without any help, or '' when nothing was detected.
+function detected(table, field) {
+  const found = toBooks({ ...table, set: {} }).map((b) => b[field]).filter(Boolean)
+  // "winner" is only a default, so Result counts as detected when it was read from the page.
+  if (field === 'result' && !table.roles.includes('result') && found.every((v) => v === 'winner')) return ''
+  const values = [...new Set(found)]
+  if (!values.length) return table.roles.includes(field) ? 'from its column' : ''
+  return values.length === 1 ? values[0] : 'differs by row'
+}
+
+// The attributes added to a table, and the list to add more from.
+function attributes(table) {
+  const add = el('select', { ariaLabel: `Add attribute to ${table.heading}`, onchange: () => { table.set[add.value] = ''; showTables() } },
+    el('option', { value: '' }, '+ Add attribute'),
+    ...FIELDS.filter((f) => !(f in table.set)).map((field) => {
+      const value = detected(table, field)
+      const short = value.length > 60 ? `${value.slice(0, 60)}…` : value
+      return el('option', { value: field, disabled: !!value }, value ? `${NAMES[field]} (detected: ${short})` : NAMES[field])
+    }))
+  const added = Object.keys(table.set).map((field) => {
+    const input = el('input', { value: table.set[field], size: field === 'category' ? 40 : 16,
+      onchange: () => { table.set[field] = input.value.trim(); refresh() } })
+    if (field === 'result') input.setAttribute('list', 'results')
+    const remove = el('button', { type: 'button', ariaLabel: `Remove ${NAMES[field]}`,
+      onclick: () => { delete table.set[field]; showTables(); refresh() } }, '✕')
+    return el('span', { className: 'col' }, el('label', {}, `${NAMES[field]} `, input), remove)
+  })
+  return el('div', { className: 'all' }, ...added, add)
 }
 
 function refresh() {
