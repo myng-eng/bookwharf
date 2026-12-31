@@ -15,6 +15,7 @@ import { Dialog } from './Dialog'
 import { Frame } from './Frame'
 import { Group } from './Group'
 import { List, useOutside } from './Menu'
+import { Select } from './Select'
 import { Counts } from './Shipment'
 
 export const openClipper = () => openWindow('clipper')
@@ -54,7 +55,7 @@ function stepsOf({ page, setups, type }: Job): Step[] {
 const Line = ({ label, children }: { label: string; children: ReactNode }) => <label className="line"><span>{label}</span>{children}</label>
 
 function Choices({ value, options, onChange }: { value: string; options: Record<string, string>; onChange: (v: string) => void }) {
-  return <select value={value} onChange={(e) => onChange(e.target.value)}>{Object.entries(options).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
+  return <Select value={value} options={Object.entries(options)} onChange={onChange} />
 }
 const languages = { '': 'Not set', ...LANGUAGES }
 const results = { '': 'Not set', ...RESULTS }
@@ -199,7 +200,7 @@ function AwardStep({ award, subPrizes, onChange }: { award: AwardFacts; subPrize
       <label className="check"><input type="radio" name={radios} checked={!!have} disabled={!awards.length}
         onChange={() => onChange({ ...award, id: awards[0].id })} />Existing award</label>
       {have && <Line label="Award:">
-        <select value={have.id} onChange={(e) => onChange({ ...award, id: e.target.value })}>{awards.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select>
+        <Select value={have.id} onChange={(id) => onChange({ ...award, id })} options={awards.map((a) => [a.id, a.title] as const)} />
       </Line>}
     </Group>
     {!have && (

@@ -29,7 +29,7 @@ export function Home() {
                 onKeyDown={(e) => { if (e.key === 'Enter') openOnBench(r.id) }}>
                 <td>{r.name}</td>
                 <td>{r.author}</td>
-                {r.checks.map((c) => <td key={c.label}><i className={c.done ? 'y' : ''} title={`${c.label}: ${c.done ? 'done' : 'missing'}`} /><span className="sr">{c.done ? 'done' : 'missing'}</span></td>)}
+                {r.checks.map((c) => <td key={c.label}><i className={c.done ? 'y' : ''} data-tip={`${c.label}: ${c.done ? 'done' : 'missing'}`} /><span className="sr">{c.done ? 'done' : 'missing'}</span></td>)}
                 <td>{r.done === PARTS.length ? '✓ Finished' : `${r.done} of ${PARTS.length}`}</td>
               </tr>
             ))}

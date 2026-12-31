@@ -6,6 +6,7 @@ import { usePref } from '../prefs'
 import { useStore } from '../store'
 import { type Win, closeWindow, openWindow, setArg } from '../wm'
 import { Frame } from './Frame'
+import { Select } from './Select'
 import { type Entry, MenuBar } from './Menu'
 
 type Look = 'large' | 'small' | 'list' | 'details'
@@ -124,15 +125,13 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
       <MenuBar menus={menus} />
       {toolbar && (
         <div className="toolbar">
-          <label className="combo"><Icon name={folder.icon} size={16} />
-            <select aria-label="Folder" value={id} onChange={(e) => go(e.target.value as FolderId)}>
-              {(Object.keys(FOLDERS) as FolderId[]).map((k) => <option key={k} value={k}>{FOLDERS[k].name}</option>)}
-            </select>
-          </label>
-          <button type="button" className="tool gap" title="Up One Level" aria-label="Up One Level" disabled={!up} onClick={() => up && up()}><Icon name="up" size={16} /></button>
-          {EDITS.map((t, n) => <button key={t} type="button" className={n === 0 || n === 3 || n === 4 ? 'tool gap' : 'tool'} title={t} aria-label={t} disabled>{TOOLS[t]}</button>)}
+          <div className="combo"><Icon name={folder.icon} size={16} />
+            <Select label="Folder" value={id} onChange={(v) => go(v as FolderId)} options={(Object.keys(FOLDERS) as FolderId[]).map((k) => [k, FOLDERS[k].name] as const)} />
+          </div>
+          <button type="button" className="tool gap" data-tip="Up One Level" aria-label="Up One Level" disabled={!up} onClick={() => up && up()}><Icon name="up" size={16} /></button>
+          {EDITS.map((t, n) => <button key={t} type="button" className={n === 0 || n === 3 || n === 4 ? 'tool gap' : 'tool'} data-tip={t} aria-label={t} disabled>{TOOLS[t]}</button>)}
           {(Object.keys(LOOKS) as Look[]).map((l, n) => (
-            <button key={l} type="button" className={n === 0 ? 'tool gap' : 'tool'} title={LOOKS[l]} aria-label={LOOKS[l]} aria-pressed={look === l} onClick={() => setLook(l)}>{TOOLS[l]}</button>
+            <button key={l} type="button" className={n === 0 ? 'tool gap' : 'tool'} data-tip={LOOKS[l]} aria-label={LOOKS[l]} aria-pressed={look === l} onClick={() => setLook(l)}>{TOOLS[l]}</button>
           ))}
         </div>
       )}

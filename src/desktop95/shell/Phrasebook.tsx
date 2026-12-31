@@ -5,6 +5,7 @@ import { type Target, detect, hasTranslator, translate } from '../translate'
 import { type Win, closeWindow, openWindow } from '../wm'
 import { Tabs } from './Courier'
 import { Frame } from './Frame'
+import { Select } from './Select'
 import { Languages, NO_TRANSLATOR } from './Translation'
 
 interface Asked { text: string; to: Target; n: number }
@@ -76,19 +77,13 @@ function Book({ win, active }: { win: Win; active: boolean }) {
             <Languages />
           </> : !hasTranslator() ? <p>{NO_TRANSLATOR}</p> : <>
             <label className="line"><span>From:</span>
-              <select value={from} onChange={(e) => { setFrom(e.target.value); setResult('') }}>
-                <option value="">Choose a language</option>
-                {languages.map((c) => <option key={c} value={c}>{languageName(c)}</option>)}
-              </select>
+              <Select value={from} onChange={(v) => { setFrom(v); setResult('') }} options={[['', 'Choose a language'], ...languages.map((c) => [c, languageName(c)] as const)]} />
             </label>
             <label className="area"><span className="sr">Text</span>
               <textarea data-first value={text} lang={isLatin(text) ? undefined : from || undefined} onChange={(e) => { setText(e.target.value); setResult('') }} />
             </label>
             <label className="line"><span>To:</span>
-              <select value={to} onChange={(e) => { setTo(e.target.value as Target); setResult('') }}>
-                <option value="en">English</option>
-                <option value="vi">Vietnamese</option>
-              </select>
+              <Select value={to} onChange={(v) => { setTo(v as Target); setResult('') }} options={[['en', 'English'], ['vi', 'Vietnamese']]} />
             </label>
             <label className="area"><span className="sr">Translation</span><textarea readOnly value={result} /></label>
             <p role="status">{note}</p>

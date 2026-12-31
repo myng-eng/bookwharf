@@ -83,7 +83,7 @@ u { text-underline-offset: 1px; }
 /* Toolbar, panes and status bar. */
 .toolbar { flex: none; display: flex; flex-wrap: wrap; align-items: center; min-height: 28px; padding: 2px; }
 .combo { display: flex; align-items: center; gap: 3px; width: 150px; height: 22px; padding-left: 4px; background: #fff; box-shadow: var(--sunken); }
-.combo select { flex: 1; min-width: 0; height: 18px; border: 0; background: #fff; }
+.combo .dropdown { flex: 1; height: 18px; box-shadow: none; }
 .tool { display: grid; place-items: center; width: 23px; height: 22px; box-shadow: var(--out); }
 .tool.gap { margin-left: 8px; }
 .tool:active:not(:disabled) { box-shadow: var(--in); }
@@ -176,10 +176,6 @@ u { text-underline-offset: 1px; }
 .buttons.center { justify-content: center; }
 .buttons .button { min-width: 75px; min-height: 23px; }
 .startmenu .menu.sub .row > button { min-height: 22px; }
-.combo select {
-  appearance: none; padding-right: 18px; background: #fff right 1px center / 16px 18px no-repeat;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='18' shape-rendering='crispEdges'%3E%3Cpath fill='%23c0c0c0' d='M0 0h16v18H0z'/%3E%3Cpath fill='%23fff' d='M0 0h15v1H1v16H0z'/%3E%3Cpath fill='%23808080' d='M14 1h1v16H1v-1h13z'/%3E%3Cpath d='M15 0h1v18H0v-1h15zM4 7h7v1h-1v1H9v1H8v1H7v-1H6V9H5V8H4z'/%3E%3C/svg%3E");
-}
 
 /* Property sheets: tabs over a raised page, OK, Cancel and Apply under it. */
 .frame.sheet > form { min-height: 0; overflow: auto; }
@@ -194,8 +190,7 @@ u { text-underline-offset: 1px; }
 /* Centred on the top line, as the period's group boxes were. */
 .group > .caption { position: absolute; top: -7px; left: 6px; padding: 0 3px; line-height: 13px; background: var(--face); }
 .line { display: grid; grid-template-columns: 92px 1fr; align-items: center; }
-.line input, .line select, .area textarea, .nrow input, .nrow select { min-width: 0; height: 21px; padding: 2px 5px; border: 0; border-radius: 0; background: #fff; box-shadow: var(--sunken); user-select: text; }
-.line select { padding: 1px 3px; }
+.line input, .area textarea, .nrow input { min-width: 0; height: 21px; padding: 2px 5px; border: 0; border-radius: 0; background: #fff; box-shadow: var(--sunken); user-select: text; }
 .line input:read-only { background: var(--face); }
 .page .buttons { justify-content: flex-start; }
 .sheet > form > .buttons { padding: 8px 6px 4px; }
@@ -273,7 +268,6 @@ div.cover b { font-size: 13px; line-height: 16px; }
 .nhead { display: flex; gap: 8px; font-weight: 700; margin-top: 4px; }
 .nhead span { width: 28px; font-weight: 400; color: #444; }
 .nrow { display: grid; grid-template-columns: 28px 96px 1fr 23px; gap: 4px; align-items: center; }
-.nrow select { padding: 1px 2px; }
 .star { height: 21px; font: 15px/1 sans-serif; color: var(--navy); }
 .button.x { padding: 0; min-height: 21px; }
 .nadd { display: flex; margin-left: 32px; }
@@ -383,3 +377,22 @@ div.cover b { font-size: 13px; line-height: 16px; }
 .adddetail .menu { position: absolute; bottom: 100%; left: 0; }
 .clipper .buttons.foot { flex: none; }
 .counts td:not(:first-child), .counts th:not(:first-child) { width: 52px; }
+
+/* The drop-down list: a sunken box with a raised arrow button, and a flat list under it. */
+.dropdown { display: flex; min-width: 0; height: 21px; background: #fff; box-shadow: var(--sunken); }
+.dropdown > button { display: flex; flex: 1; min-width: 0; align-items: center; padding: 2px; border: 0; background: none; text-align: left; }
+.dropdown > button > span { flex: 1; min-width: 0; padding: 0 2px; overflow: hidden; white-space: nowrap; line-height: 13px; }
+.dropdown > button::after { content: ''; flex: none; align-self: stretch; width: 16px; box-shadow: var(--window); background: var(--face) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z'/%3E%3C/svg%3E") center no-repeat; }
+.dropdown > button:active::after { box-shadow: inset 0 0 0 1px var(--shadow); }
+.dropdown > button:focus-visible { outline: none; }
+.dropdown > button:focus-visible > span { background: var(--navy); color: #fff; outline: 1px dotted #ff0; outline-offset: -1px; }
+.droplist { position: fixed; inset: auto; z-index: 10000; display: block; max-height: 130px; margin: 0; padding: 0; overflow: hidden auto; border: 1px solid #000; background: #fff; color: #000; text-align: left; user-select: none; }
+.droplist [role='option'] { display: block; padding: 0 3px; line-height: 16px; white-space: nowrap; }
+.droplist [aria-selected='true'] { background: var(--navy); color: #fff; }
+/* Fingers need a taller row than a mouse does. */
+@media (pointer: coarse) {
+  .droplist { max-height: 256px; }
+  .droplist [role='option'] { line-height: 32px; }
+}
+.tooltip { position: fixed; z-index: 10001; max-width: 220px; padding: 1px 4px; border: 1px solid #000; background: #ffffe1; color: #000; line-height: 13px; pointer-events: none; }
+::selection { background: var(--navy); color: #fff; }

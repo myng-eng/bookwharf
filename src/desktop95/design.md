@@ -36,6 +36,7 @@ A mid-1990s desktop, reproduced at its own pixel sizes. The only trace of Bookwh
 - **Drag and drop:** a .bk file from a folder or Explorer onto the Bindery opens it; in Packages it becomes the destination. Holding it over a taskbar button raises that window.
 - **Names:** one title and one author, each written in several labelled ways. The star picks the one shown; until then the original is.
 - **Phrasebook:** all translation. Highlight text, right-click, Translate. It never changes the text.
+- **Drawn controls:** drop-down lists (`shell/Select.tsx`) and tips (`data-tip`, `shell/Tooltip.tsx`) are drawn here, not left to the browser. Highlighted text is navy.
 - **Failed save:** a message box with the reason and Open Network, shown once until a save succeeds.
 - **Open With:** shown for an `.awd` file until its program is built.
 

@@ -11,6 +11,7 @@ import { Clipper, openClipper } from './Clipper'
 import { Dialog } from './Dialog'
 import { Phrasebook, openPhrasebook } from './Phrasebook'
 import { TextMenu } from './TextMenu'
+import { Tooltip } from './Tooltip'
 import { FolderWindow } from './Folder'
 import { drag } from './Frame'
 import { type Entry, List, useOutside } from './Menu'
@@ -130,7 +131,7 @@ function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
         {windows.map((w) => {
           const { title, icon } = titleOf(w)
           return (
-            <button key={w.key} type="button" className="button task" aria-pressed={active === w.key} title={title}
+            <button key={w.key} type="button" className="button task" aria-pressed={active === w.key} data-tip={title}
               onClick={() => (active === w.key ? minimize(w.key) : focusWindow(w.key))}
               onDragEnter={(e) => {
                 // Moving between the icon and the text inside the button is not a new visit.
@@ -158,7 +159,7 @@ function Tray({ note }: { note: string }) {
     return () => clearInterval(tick)
   }, [])
   return (
-    <p className="tray" title={note}>
+    <p className="tray" data-tip={note}>
       <Icon name="volume" size={16} /><span>{time}</span><span className="sr">. {note}</span>
     </p>
   )
@@ -207,6 +208,7 @@ export function Desktop() {
         </Dialog>
       )}
       <TextMenu />
+      <Tooltip />
       {!networkShown && !file && <SaveFailed onNetwork={() => openWindow('network')} />}
     </div>
   )

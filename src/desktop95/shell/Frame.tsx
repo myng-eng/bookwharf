@@ -62,7 +62,7 @@ export function Frame({ win, title, icon, active, onClose, children }: {
       onKeyDown={(e) => {
         // A message box or a menu inside handles its own Escape first.
         // Escape is a property sheet's Cancel, even from inside a field.
-        const busy = sheet ? 'dialog, [role=menu]' : 'dialog, [role=menu], input, textarea, select'
+        const busy = sheet ? 'dialog, [role=menu]' : 'dialog, [role=menu], input, textarea, [role=combobox]'
         if (e.key !== 'Escape' || e.defaultPrevented || (e.target as Element).closest(busy)) return
         e.preventDefault()
         close()
@@ -73,11 +73,11 @@ export function Frame({ win, title, icon, active, onClose, children }: {
         <p>{title}</p>
         {hasHelp(win.app) && <button type="button" className="icon" aria-label="Help" disabled><span>?</span></button>}
         {!sheet && <>
-          <button type="button" className="icon" aria-label="Minimize" title="Minimize" onClick={() => minimize(win.key)}><span>{GLYPHS.min}</span></button>
-          <button type="button" className="icon" aria-label={win.max ? 'Restore' : 'Maximize'} title={win.max ? 'Restore' : 'Maximize'}
+          <button type="button" className="icon" aria-label="Minimize" data-tip="Minimize" onClick={() => minimize(win.key)}><span>{GLYPHS.min}</span></button>
+          <button type="button" className="icon" aria-label={win.max ? 'Restore' : 'Maximize'} data-tip={win.max ? 'Restore' : 'Maximize'}
             onClick={() => toggleMax(win.key)}><span>{win.max ? GLYPHS.restore : GLYPHS.max}</span></button>
         </>}
-        <button type="button" className="icon close" aria-label="Close" title="Close" onClick={close}><span>{GLYPHS.close}</span></button>
+        <button type="button" className="icon close" aria-label="Close" data-tip="Close" onClick={close}><span>{GLYPHS.close}</span></button>
       </div>
       {children}
       {!win.max && !sheet && EDGES.map((edge) => <div key={edge} className={`edge ${edge}`} aria-hidden="true" onPointerDown={size(edge)} />)}

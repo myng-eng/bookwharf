@@ -18,6 +18,7 @@ import { Frame } from './Frame'
 import { type Entry, MenuBar } from './Menu'
 import { Home, HomeFolder } from './Home'
 import { Packages } from './Packages'
+import { Select } from './Select'
 import { editEntries, textBox } from './TextMenu'
 
 export const openBindery = (id?: string) => {
@@ -63,11 +64,9 @@ function Names({ field, rows, language, fresh, onChange }: { field: Field; rows:
       <p className="nhead"><span>Show</span>{label}</p>
       {rows.map((r, i) => (
         <div className={fresh.includes(r.text) ? 'nrow isnew' : 'nrow'} key={i}>
-          <button type="button" className="star" aria-pressed={r.shown} aria-label={`Show ${label.toLowerCase()} ${i + 1}`} title="Show this one"
+          <button type="button" className="star" aria-pressed={r.shown} aria-label={`Show ${label.toLowerCase()} ${i + 1}`} data-tip="Show this one"
             onClick={() => onChange(rows.map((o, n) => ({ ...o, shown: n === i })))}>{r.shown ? '★' : '☆'}</button>
-          <select aria-label={`${label} ${i + 1} is`} value={r.kind} onChange={(e) => patch(i, { kind: e.target.value as Row['kind'] })}>
-            {Object.entries(NAME_KINDS).map(([k, text]) => <option key={k} value={k}>{text}</option>)}
-          </select>
+          <Select label={`${label} ${i + 1} is`} value={r.kind} options={Object.entries(NAME_KINDS)} onChange={(v) => patch(i, { kind: v as Row['kind'] })} />
           <input aria-label={`${label} ${i + 1}`} value={r.text} lang={r.kind === 'original' ? language || undefined : undefined}
             data-first={(field === 'title' && i === 0) || undefined} onChange={(e) => patch(i, { text: e.target.value })} />
           <button type="button" className="button x" aria-label={`Remove ${label.toLowerCase()} ${i + 1}`} disabled={rows.length === 1}
@@ -93,18 +92,13 @@ function ViaSlip({ via, onChange, onRemove }: { via: Via; onChange: (v: Via) => 
       </>}
       {via.type === 'award' && <>
         <Line label="Award">
-          <select value={via.awardId} onChange={(e) => onChange({ ...via, awardId: e.target.value })}>
-            <option value="">{data.awards.records.length ? 'Choose an award' : 'No award files yet'}</option>
-            {[...data.awards.records].sort((a, b) => a.title.localeCompare(b.title)).map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
-          </select>
+          <Select value={via.awardId} onChange={(awardId) => onChange({ ...via, awardId })}
+            options={[['', data.awards.records.length ? 'Choose an award' : 'No award files yet'], ...[...data.awards.records].sort((a, b) => a.title.localeCompare(b.title)).map((a) => [a.id, a.title] as const)]} />
         </Line>
         {text('Year', via.year, (year) => onChange({ ...via, year }))}
         {text('Sub prize', via.subPrize, (subPrize) => onChange({ ...via, subPrize }))}
         <Line label="Result">
-          <select value={via.result} onChange={(e) => onChange({ ...via, result: e.target.value as AwardResult })}>
-            <option value="">Not set</option>
-            {Object.entries(RESULTS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-          </select>
+          <Select value={via.result} onChange={(v) => onChange({ ...via, result: v as AwardResult })} options={[['', 'Not set'], ...Object.entries(RESULTS)]} />
         </Line>
       </>}
     </div>
@@ -118,15 +112,11 @@ function EbookSlip({ ebook, fresh, onChange, onRemove }: { ebook: Ebook; fresh: 
       <p><b>Ebook</b><button type="button" className="button" onClick={onRemove}>Remove</button></p>
       <Line label="Title"><input value={ebook.title} onChange={(e) => onChange({ ...ebook, title: e.target.value })} /></Line>
       <Line label="Language">
-        <select value={ebook.language} onChange={(e) => onChange({ ...ebook, language: e.target.value })}>
-          <option value="">Not set</option>
-          {Object.entries(LANGUAGES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-        </select>
+        <Select value={ebook.language} onChange={(language) => onChange({ ...ebook, language })} options={[['', 'Not set'], ...Object.entries(LANGUAGES)]} />
       </Line>
       <Line label="Status">
-        <select value={ebook.status} onChange={(e) => onChange({ ...ebook, status: e.target.value as EbookStatus })}>
-          {Object.entries(EBOOK_STATUS).map(([k, t]) => <option key={k} value={k}>{k === 'sailed' ? 'You have a copy' : t}</option>)}
-        </select>
+        <Select value={ebook.status} onChange={(v) => onChange({ ...ebook, status: v as EbookStatus })}
+          options={Object.entries(EBOOK_STATUS).map(([k, t]) => [k, k === 'sailed' ? 'You have a copy' : t] as const)} />
       </Line>
       <Line label="Link"><input value={ebook.link} onChange={(e) => onChange({ ...ebook, link: e.target.value })} /></Line>
       {link && <p><a href={link} target="_blank" rel="noreferrer">Open link</a></p>}
@@ -191,10 +181,7 @@ function Worksheet({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => 
         <Names field="title" rows={draft.titles} language={book.language} fresh={fresh.title} onChange={(titles) => onChange({ ...draft, titles })} />
         <Names field="author" rows={draft.authors} language={book.language} fresh={fresh.author} onChange={(authors) => onChange({ ...draft, authors })} />
         {arriving('language', <Line label="Original language">
-          <select value={book.language} onChange={(e) => set({ language: e.target.value })}>
-            <option value="">Not set</option>
-            {Object.entries(LANGUAGES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-          </select>
+          <Select value={book.language} onChange={(language) => set({ language })} options={[['', 'Not set'], ...Object.entries(LANGUAGES)]} />
         </Line>)}
         {fromPackage('language')}
         {arriving('cover', <Line label="Cover link"><input value={book.cover ?? ''} placeholder="Empty: the ebook link gives the cover" onChange={(e) => set({ cover: e.target.value })} /></Line>)}
@@ -351,7 +338,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
                 if (!tool) return <i key={i} className="sep" aria-hidden="true" />
                 const [label, icon] = tool
                 return (
-                  <button key={label} type="button" className="button" title={label === 'Explorer' ? 'Show in Explorer' : undefined} disabled={!actions[label]} onClick={actions[label]}>
+                  <button key={label} type="button" className="button" data-tip={label === 'Explorer' ? 'Show in Explorer' : undefined} disabled={!actions[label]} onClick={actions[label]}>
                     <Icon name={icon} size={16} />{named(label, matches[label])}
                   </button>
                 )
