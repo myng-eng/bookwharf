@@ -32,7 +32,7 @@ The data repo holds `awards.json` and up to 16 book files, `books-0.json` to `bo
 
 ## Desktop '95
 
-This branch is a plain 1995 desktop over the same catalog, served beside the app at `/desktop-95/`. Books and awards are `.bk` and `.awd` files. It cannot yet open, add or edit them, or connect to GitHub; see [missing.md](missing.md) and [design.md](design.md). It keeps its own browser storage (`bookwharf95:`), and a browser already connected keeps syncing with the same data repo. To take it down, delete the branch and run the deploy workflow on `main`.
+This branch is a plain 1995 desktop over the same catalog, served beside the app at `/desktop-95/`. Books and awards are `.bk` and `.awd` files. It cannot yet open, add or edit them. Connect it to GitHub under Start, Settings, Control Panel, Network; see [missing.md](missing.md) and [design.md](design.md). It keeps its own browser storage (`bookwharf95:`), and saves to the same data repo. To take it down, delete the branch and run the deploy workflow on `main`.
 
 ## Develop
 

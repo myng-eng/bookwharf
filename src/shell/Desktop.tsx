@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointer, useEffect, useState } from 'react'
-import { FOLDERS, type FolderId, isFolder } from '../files'
+import { type Applet, FOLDERS, type FolderId, type Item, isFolder } from '../files'
 import { Icon, type IconName } from '../icons'
 import { usePref } from '../prefs'
 import { useStore } from '../store'
@@ -9,6 +9,7 @@ import { FolderWindow } from './Folder'
 import { drag } from './Frame'
 import { type Entry, List, useOutside } from './Menu'
 import { OpenWith } from './OpenWith'
+import { Backup, Network, SaveFailed } from './Settings'
 
 const ICONS: { id: FolderId; label: string; icon: IconName }[] = [
   { id: 'computer', label: 'My Computer', icon: 'computer' },
@@ -56,7 +57,10 @@ const START: Entry[] = [
     { label: 'Explorer', icon: 'explorer', run: () => openWindow('explorer', 'books') },
   ] },
   { label: 'Documents', icon: 'documents', items: [{ label: '(Empty)' }] },
-  { label: 'Settings', icon: 'settings', items: [{ label: '(Empty)' }] },
+  { label: 'Settings', icon: 'settings', items: [
+    { label: 'Control Panel', icon: 'cpanel', run: () => openWindow('folder', 'cpanel') },
+    { label: 'Taskbar...', icon: 'app' },
+  ] },
   { label: 'Find', icon: 'find', items: [{ label: '(Empty)' }] },
   { label: 'Help', icon: 'help' },
   { label: 'Run...', icon: 'run' },
@@ -123,6 +127,8 @@ function Tray({ note }: { note: string }) {
 export function Desktop() {
   const windows = useWindows()
   const [file, setFile] = useState('')
+  const [applet, setApplet] = useState<Applet | null>(null)
+  const open = (item: Item) => (item.applet ? setApplet(item.applet) : setFile(item.name))
   const top = topOf(windows)
   useEffect(() => {
     addEventListener('resize', rescale)
@@ -132,10 +138,13 @@ export function Desktop() {
     <div className="screen">
       <main className="workspace">
         <Icons />
-        {windows.map((w) => <FolderWindow key={w.key} win={w} active={top?.key === w.key} onFile={setFile} />)}
+        {windows.map((w) => <FolderWindow key={w.key} win={w} active={top?.key === w.key} onOpen={open} />)}
       </main>
       <Taskbar windows={windows} active={top?.key} />
       {file && <OpenWith name={file} onClose={() => setFile('')} />}
+      {applet === 'network' && <Network onClose={() => setApplet(null)} />}
+      {applet === 'backup' && <Backup onClose={() => setApplet(null)} />}
+      {!applet && !file && <SaveFailed onNetwork={() => setApplet('network')} />}
     </div>
   )
 }

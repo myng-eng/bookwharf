@@ -179,3 +179,20 @@ u { text-underline-offset: 1px; }
   appearance: none; padding-right: 18px; background: #fff right 1px center / 16px 18px no-repeat;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='18' shape-rendering='crispEdges'%3E%3Cpath fill='%23c0c0c0' d='M0 0h16v18H0z'/%3E%3Cpath fill='%23fff' d='M0 0h15v1H1v16H0z'/%3E%3Cpath fill='%23808080' d='M14 1h1v16H1v-1h13z'/%3E%3Cpath d='M15 0h1v18H0v-1h15zM4 7h7v1h-1v1H9v1H8v1H7v-1H6V9H5V8H4z'/%3E%3C/svg%3E");
 }
+
+/* Property sheets: tabs over a raised page, OK, Cancel and Apply under it. */
+.dialog.sheet { width: 366px; }
+.titlebar .cap:disabled { color: #000; font-weight: 700; }
+.titlebar p + .cap:disabled + .cap { margin-left: 0; }
+.tabs { display: flex; padding: 6px 6px 0; position: relative; z-index: 1; }
+.tabs span { padding: 4px 9px 5px; margin-bottom: -2px; background: var(--face); box-shadow: inset 1px 1px #fff, inset -1px 0 #0a0a0a, inset -2px 0 #808080; }
+.page { display: flex; flex-direction: column; gap: 10px; min-height: 250px; margin: 0 6px; padding: 10px; box-shadow: var(--window); }
+.intro { display: flex; align-items: center; gap: 10px; }
+.page fieldset { min-width: 0; display: grid; gap: 7px; padding: 6px 9px 9px; border: 1px solid var(--shadow); box-shadow: inset 1px 1px #fff, 1px 1px #fff; }
+.page legend { padding: 0 3px; }
+.line { display: grid; grid-template-columns: 92px 1fr; align-items: center; }
+.line input { min-width: 0; height: 21px; padding: 2px 5px; border: 0; background: #fff; box-shadow: var(--sunken); user-select: text; }
+.line input:read-only { background: var(--face); }
+.page .buttons { justify-content: flex-start; }
+.sheet > form > .buttons { padding: 8px 6px 4px; }
+.problem { color: #800000; }

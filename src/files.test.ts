@@ -12,6 +12,10 @@ describe('files', () => {
     expect(contents('awards', data).map((i) => i.name)).toEqual(['Untitled.awd'])
     expect(contents('c', data).map((i) => i.name)).toEqual(['Awards', 'Books', 'Program Files', 'Windows'])
   })
+  it('holds the settings in Control Panel, under My Computer', () => {
+    expect(contents('cpanel', emptyData()).map((i) => i.applet)).toEqual(['network', 'backup'])
+    expect(contents('computer', emptyData()).map((i) => i.name)).toContain('Control Panel')
+  })
   it('keeps folders first in either direction', () => {
     const items = [
       { id: '1', name: 'b.bk', icon: 'bk', type: 'BK File' },

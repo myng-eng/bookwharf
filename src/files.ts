@@ -12,12 +12,18 @@ export interface Item {
   folder?: FolderId
   bytes?: number
   modified?: string
+  /** Set on Control Panel items, which open a settings window. */
+  applet?: Applet
+  /** Shown in the status bar while selected. */
+  note?: string
 }
+export type Applet = 'network' | 'backup'
 export const FOLDERS = {
   desktop: { name: 'Desktop', icon: 'folder', parent: null },
   computer: { name: 'My Computer', icon: 'computer', parent: 'desktop' },
   a: { name: '3½ Floppy (A:)', icon: 'drive', parent: 'computer' },
   c: { name: '(C:)', icon: 'drive', parent: 'computer' },
+  cpanel: { name: 'Control Panel', icon: 'cpanel', parent: 'computer' },
   awards: { name: 'Awards', icon: 'folder', parent: 'c' },
   books: { name: 'Books', icon: 'folder', parent: 'c' },
   programs: { name: 'Program Files', icon: 'folder', parent: 'c' },
@@ -43,7 +49,13 @@ const record = (r: Book | Award, extension: 'bk' | 'awd'): Item => ({
   bytes: new TextEncoder().encode(JSON.stringify(r)).length, modified: r.updatedAt,
 })
 
+const APPLETS: Item[] = [
+  { id: 'network', applet: 'network', name: 'Network', icon: 'network', type: 'Control Panel', note: 'Where your catalog is saved.' },
+  { id: 'backup', applet: 'backup', name: 'Backup', icon: 'backup', type: 'Control Panel', note: 'A copy you keep yourself.' },
+]
+
 export function contents(id: FolderId, data: Data): Item[] {
+  if (id === 'cpanel') return APPLETS
   if (id === 'books') return data.books.records.map((b) => record(b, 'bk'))
   if (id === 'awards') return data.awards.records.map((a) => record(a, 'awd'))
   return childFolders(id).map(folderItem)

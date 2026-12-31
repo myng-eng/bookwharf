@@ -12,13 +12,10 @@ This look was restarted as a plain 1995 desktop, where the only trace of Bookwha
 - Original or Latin names, covers, flags, and the missing Latin name mark.
 - Duplicate title warnings.
 
-## Importing and settings
+## Importing and translating
 
 - The Amazon bookmarklet. Its link opens the desktop and adds nothing.
 - Translation to English.
-- Connecting, syncing by hand, replacing or removing the GitHub token. A browser already connected keeps syncing; a new one cannot connect.
-- The JSON backup.
-- A warning when saving fails. The save state shows only as the clock's tooltip.
 
 A half-filled book or award draft stays in the browser, unused until its form is rebuilt.
 
@@ -29,4 +26,4 @@ A half-filled book or award draft stays in the browser, unused until its form is
 
 ## In the desktop itself
 
-Greyed out or empty until built: New, Delete, Rename, Properties, Undo, Cut, Copy, Paste, Select All, Find, Help, Run, Shut Down, Documents, Settings, MS-DOS Prompt. Right-click menus, selecting several files and dragging files are also not there.
+Greyed out or empty until built: New, Delete, Rename, Properties, Undo, Cut, Copy, Paste, Select All, Find, Help, Run, Shut Down, Documents, Taskbar settings, MS-DOS Prompt. Right-click menus, selecting several files and dragging files are also not there.

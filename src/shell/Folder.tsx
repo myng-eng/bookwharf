@@ -13,7 +13,7 @@ const LOOKS: Record<Look, string> = { large: 'Large Icons', small: 'Small Icons'
 const ORDERS: Record<Order, string> = { name: 'by Name', type: 'by Type', size: 'by Size', date: 'by Date' }
 const EDITS = ['cut', 'copy', 'paste', 'undo', 'delete', 'properties'] as const
 
-export function FolderWindow({ win, active, onFile }: { win: Win; active: boolean; onFile: (name: string) => void }) {
+export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolean; onOpen: (item: Item) => void }) {
   const { data } = useStore()
   const explorer = win.app === 'explorer'
   const id: FolderId = isFolder(win.arg) ? win.arg : 'c'
@@ -31,7 +31,7 @@ export function FolderWindow({ win, active, onFile }: { win: Win; active: boolea
     if (explorer) setArg(win.key, next)
     else openWindow('folder', next)
   }
-  const open = (item: Item) => (item.folder ? go(item.folder) : onFile(item.name))
+  const open = (item: Item) => (item.folder ? go(item.folder) : onOpen(item))
   const up = folder.parent && (() => go(folder.parent!))
   const sortBy = (by: Order) => setOrder({ by, reverse: order.by === by && !order.reverse })
 
@@ -139,7 +139,7 @@ export function FolderWindow({ win, active, onFile }: { win: Win; active: boolea
       {statusbar && (
         <p className="statusbar">
           <span>{selected ? '1 object(s) selected' : `${items.length} object(s)`}</span>
-          <span>{bytes > 0 && kilobytes(bytes)}</span>
+          <span>{selected?.note ?? (bytes > 0 && kilobytes(bytes))}</span>
         </p>
       )}
     </Frame>
