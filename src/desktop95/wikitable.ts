@@ -77,15 +77,15 @@ export async function fetchWikipedia(link: string): Promise<Page> {
   try {
     url = new URL(link.trim())
   } catch {
-    throw new Error('That is not a link.')
+    throw new Error('The address is not a Wikipedia page.')
   }
-  if (!/(^|\.)wikipedia\.org$/.test(url.hostname)) throw new Error('That is not a Wikipedia link.')
+  if (!/(^|\.)wikipedia\.org$/.test(url.hostname)) throw new Error('The address is not a Wikipedia page.')
   const page = url.searchParams.get('title') ?? decodeURIComponent(url.pathname.replace(/^\/wiki\//, ''))
   const query = new URLSearchParams({ action: 'parse', page, prop: 'text', redirects: '1', format: 'json', formatversion: '2', origin: '*' })
   const response = await fetch(`https://${url.hostname.replace('.m.', '.')}/w/api.php?${query}`).catch(() => {
-    throw new Error('Wikipedia could not be reached.')
+    throw new Error('Cannot connect to Wikipedia.')
   })
-  if (!response.ok) throw new Error(`Wikipedia answered ${response.status}. Wait a minute, or paste the tables instead.`)
+  if (!response.ok) throw new Error(`Wikipedia returned error ${response.status}. Try again later.`)
   const body = await response.json()
   if (body.error) throw new Error(body.error.info)
   return readPage(body.parse.text, body.parse.title, url.href)

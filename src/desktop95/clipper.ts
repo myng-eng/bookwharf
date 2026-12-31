@@ -4,10 +4,10 @@ import type { Data } from './data'
 import { type AwardResult, type Award, type Book, type Via, isLatin, newAward, newBook, newVia } from './model'
 
 export const SOURCES = [
-  { id: 'wikipedia', name: 'Wikipedia page' },
-  { id: 'paste', name: 'Tables pasted from a web page' },
-  { id: 'goodreads', name: 'Goodreads list (not yet)', later: true },
-  { id: 'sheet', name: 'Spreadsheet file (not yet)', later: true },
+  { id: 'wikipedia', name: 'Wikipedia Page' },
+  { id: 'paste', name: 'Clipboard' },
+  { id: 'goodreads', name: 'Goodreads', later: true },
+  { id: 'sheet', name: 'Text File', later: true },
 ] as const
 export type SourceId = (typeof SOURCES)[number]['id']
 
@@ -210,12 +210,12 @@ export function standing(entry: Entry, books: Book[]): Standing {
   if (entry.leftOut) return { kind: 'out' }
   if (!entry.title.trim()) return { kind: 'check', why: 'No title' }
   if (!entry.author.trim()) return { kind: 'check', why: 'No author' }
-  if (entry.split && !entry.ok) return { kind: 'check', why: 'Split from one cell' }
+  if (entry.split && !entry.ok) return { kind: 'check', why: 'Split entry' }
   if (entry.same === 'new') return { kind: 'new' }
   if (entry.same && books.some((b) => b.id === entry.same)) return { kind: 'yours', id: entry.same }
   const { titled, own } = match(entry, books)
   if (own) return { kind: 'yours', id: own.id }
-  if (titled.length) return { kind: 'check', why: 'Same title as yours', twin: titled[0] }
+  if (titled.length) return { kind: 'check', why: 'Title in library', twin: titled[0] }
   return { kind: 'new' }
 }
 

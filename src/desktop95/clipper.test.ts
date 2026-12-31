@@ -35,7 +35,7 @@ describe('reading rows', () => {
       const at = standing(e, [book('Dune', 'Herbert')])
       return at.kind === 'check' ? at.why : at.kind
     })
-    expect(why).toEqual(['No author', 'Split from one cell', 'Split from one cell', 'Same title as yours'])
+    expect(why).toEqual(['No author', 'Split entry', 'Split entry', 'Title in library'])
   })
   it('knows your own book by its title and author', () => {
     const mine = book('Dune', 'Frank Herbert')

@@ -68,7 +68,7 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
       <div className="list">
         {shipments.map((s) => (
           <button key={s.id} type="button" aria-pressed={s.id === ship?.id} onClick={() => setAt(s.id)}>
-            <Icon name="clipper" size={16} /><span>{s.name}<br />{s.items.length} listed · List Clipper</span>
+            <Icon name="clipper" size={16} /><span>{s.name}<br />{s.items.length} books · List Clipper</span>
           </button>
         ))}
         {packages.map((p) => (

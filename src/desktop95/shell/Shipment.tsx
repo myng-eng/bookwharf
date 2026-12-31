@@ -13,7 +13,7 @@ export function Counts({ names, counts }: { names: string[]; counts: Count[] }) 
   return (
     <div className="listview counts">
       <table>
-        <thead><tr><th>Table</th><th>Listed</th><th>New</th><th>Yours</th><th>Left out</th></tr></thead>
+        <thead><tr><th>Table</th><th>Total</th><th>New</th><th>In Library</th><th>Skipped</th></tr></thead>
         <tbody>
           {counts.map((c, i) => <tr key={i}><td>{names[i]}</td>{cells(c)}</tr>)}
           <tr><td><b>Total</b></td>{cells(total)}</tr>
@@ -30,15 +30,15 @@ export function LastUnpacked() {
   return (
     <section className="sec">
       <h2 className="shead">Last unpacked</h2>
-      <p>{unpacked.name}: {many(unpacked.created.length, 'new book')}, {many(unpacked.changed.length, 'book')} of yours added to.</p>
+      <p className="tally"><span>{unpacked.name}</span><span>New: {unpacked.created.length}</span><span>Updated: {unpacked.changed.length}</span></p>
       <div className="buttons start-buttons"><button type="button" className="button" onClick={() => setAsking(true)}>Undo Unpack...</button></div>
       {asking && (
         <Dialog title="Undo Unpack" onClose={() => setAsking(false)}>
           <div className="body">
-            <p>Take back {unpacked.name}? The new files go to the Recycle Bin and what was added is removed. Anything edited since stays.</p>
+            <p>Undo unpacking "{unpacked.name}"? Edited books are kept.</p>
             <div className="buttons center">
-              <button type="button" className="button" onClick={() => { setAsking(false); undoUnpack() }}>Undo Unpack</button>
-              <button type="button" className="button default" onClick={() => setAsking(false)}>Cancel</button>
+              <button type="button" className="button" onClick={() => { setAsking(false); undoUnpack() }}>Yes</button>
+              <button type="button" className="button default" onClick={() => setAsking(false)}>No</button>
             </div>
           </div>
         </Dialog>
@@ -57,23 +57,17 @@ export function ShipmentSheet({ shipment }: { shipment: Shipment }) {
       <section className="sec">
         <h2 className="shead">Contents</h2>
         <p><b>{shipment.name}</b></p>
-        {shipment.award && <p>Award: {award?.created ? 'a new award file' : 'one you have'}</p>}
+        {shipment.award && <p>Award: {award?.created ? 'New' : 'Existing'}</p>}
         <Counts names={shipment.tables.map((t) => t.name)} counts={tables} />
-        <p>Unpacking saves at once. Books you have only get the Found via entry added.</p>
       </section>
       <div className="buttons">
         <button type="button" className="button default" disabled={!created.length && !changed.length && !award} onClick={() => setAsking('unpack')}>Unpack All...</button>
-        <button type="button" className="button" onClick={() => setAsking('discard')}>Discard Package</button>
+        <button type="button" className="button" onClick={() => setAsking('discard')}>Delete</button>
       </div>
       {asking === 'unpack' && (
         <Dialog title="Unpack All" onClose={shut}>
           <div className="body">
-            <p>Save this list now?</p>
-            <p>
-              {many(created.length, 'new .bk file')}<br />
-              {many(changed.length, 'book')} of yours added to
-              {award && <><br />{award.created ? '1 new award file' : `${many(award.subPrizes.length, 'sub prize')} added to the award`}</>}
-            </p>
+            <p>Unpack and save {many(created.length, 'new book')} and update {changed.length}?</p>
             <div className="buttons center">
               <button type="button" className="button default" onClick={() => { shut(); unpackShipment(shipment.id) }}>Unpack</button>
               <button type="button" className="button" onClick={shut}>Cancel</button>
@@ -84,10 +78,10 @@ export function ShipmentSheet({ shipment }: { shipment: Shipment }) {
       {asking === 'discard' && (
         <Dialog title="The Bindery" onClose={shut}>
           <div className="body">
-            <p>Discard the package for {shipment.name}?</p>
+            <p>Delete package "{shipment.name}"?</p>
             <div className="buttons center">
-              <button type="button" className="button" onClick={() => { shut(); discardShipment(shipment.id) }}>Discard</button>
-              <button type="button" className="button default" onClick={shut}>Cancel</button>
+              <button type="button" className="button" onClick={() => { shut(); discardShipment(shipment.id) }}>Yes</button>
+              <button type="button" className="button default" onClick={shut}>No</button>
             </div>
           </div>
         </Dialog>
