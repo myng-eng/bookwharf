@@ -2,23 +2,29 @@ import { type PointerEvent as ReactPointer, useEffect, useState } from 'react'
 import { FOLDERS, type FolderId, type Item, isFolder } from '../files'
 import { Icon, type IconName } from '../icons'
 import { usePref } from '../prefs'
-import { useStore } from '../store'
+import { store, useStore } from '../store'
 import type { Status } from '../sync'
 import { type Win, area, focusWindow, minimize, openWindow, rescale, topOf, useWindows } from '../wm'
 import { Courier, CourierSettings, Setup, openCourier } from './Courier'
 import { Incoming } from './Incoming'
+import { Bindery, openBindery } from './Bindery'
+import { Dialog } from './Dialog'
+import { Phrasebook, openPhrasebook } from './Phrasebook'
+import { TextMenu } from './TextMenu'
 import { FolderWindow } from './Folder'
 import { drag } from './Frame'
 import { type Entry, List, useOutside } from './Menu'
 import { OpenWith } from './OpenWith'
 import { Backup, Network, SaveFailed } from './Settings'
 
-const ICONS: { id: FolderId; label: string; icon: IconName }[] = [
-  { id: 'computer', label: 'My Computer', icon: 'computer' },
-  { id: 'network', label: 'Network Neighborhood', icon: 'network' },
-  { id: 'bin', label: 'Recycle Bin', icon: 'bin' },
-  { id: 'books', label: 'Books', icon: 'folder' },
-  { id: 'awards', label: 'Awards', icon: 'folder' },
+const ICONS: { id: string; label: string; icon: IconName; run: () => void }[] = [
+  { id: 'computer', label: 'My Computer', icon: 'computer', run: () => openWindow('folder', 'computer') },
+  { id: 'network', label: 'Network Neighborhood', icon: 'network', run: () => openWindow('folder', 'network') },
+  { id: 'bin', label: 'Recycle Bin', icon: 'bin', run: () => openWindow('folder', 'bin') },
+  { id: 'books', label: 'Books', icon: 'folder', run: () => openWindow('folder', 'books') },
+  { id: 'awards', label: 'Awards', icon: 'folder', run: () => openWindow('folder', 'awards') },
+  { id: 'courier', label: 'Web Courier', icon: 'courier', run: openCourier },
+  { id: 'phrasebook', label: 'Phrasebook', icon: 'phrasebook', run: () => openPhrasebook() },
 ]
 type Spots = Record<string, { x: number; y: number }>
 
@@ -29,8 +35,10 @@ function Icons() {
   return (
     <div className="desk" onPointerDown={(e) => { if (e.target === e.currentTarget) setPicked('') }}>
       {ICONS.map((i, n) => {
-        const at = spots[i.id] ?? { x: 2, y: 4 + n * 76 }
-        const open = () => openWindow('folder', i.id)
+        // A new column when the screen is too short for one.
+        const rows = Math.max(1, Math.floor((area().h - 4) / 72))
+        const at = spots[i.id] ?? { x: 2 + Math.floor(n / rows) * 80, y: 4 + (n % rows) * 72 }
+        const open = i.run
         const move = (e: ReactPointer) => {
           setPicked(i.id)
           drag(e, (dx, dy) => {
@@ -58,6 +66,8 @@ const START: Entry[] = [
     { label: 'MS-DOS Prompt', icon: 'terminal' },
     { label: 'Explorer', icon: 'explorer', run: () => openWindow('explorer', 'books') },
     { label: 'Web Courier', icon: 'courier', run: openCourier },
+    { label: 'Phrasebook', icon: 'phrasebook', run: () => openPhrasebook() },
+    { label: 'The Bindery', icon: 'bindery', run: () => openBindery() },
   ] },
   { label: 'Documents', icon: 'documents', items: [{ label: '(Empty)' }] },
   { label: 'Settings', icon: 'settings', items: [
@@ -78,8 +88,10 @@ const PROGRAMS = {
   setup: { title: 'Web Courier Setup', icon: 'courier' },
   courierSettings: { title: 'Web Courier Settings', icon: 'courier' },
   incoming: { title: 'New book - Web Courier', icon: 'courier' },
+  bindery: { title: 'The Bindery', icon: 'bindery' },
+  phrasebook: { title: 'Phrasebook', icon: 'phrasebook' },
 } as const
-const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, incoming: Incoming }
+const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, incoming: Incoming, bindery: Bindery, phrasebook: Phrasebook }
 
 const titleOf = (w: Win) => {
   if (w.app !== 'folder' && w.app !== 'explorer') return PROGRAMS[w.app]
@@ -141,7 +153,13 @@ function Tray({ note }: { note: string }) {
 export function Desktop() {
   const windows = useWindows()
   const [file, setFile] = useState('')
-  const open = (item: Item) => (item.applet ? openWindow(item.applet) : setFile(item.name))
+  const [binned, setBinned] = useState<Item | null>(null)
+  const open = (item: Item) => {
+    if (item.binned) setBinned(item)
+    else if (item.applet) openWindow(item.applet)
+    else if (item.icon === 'bk') openBindery(item.id)
+    else setFile(item.name)
+  }
   const networkShown = windows.some((w) => w.app === 'network' && !w.min)
   const top = topOf(windows)
   useEffect(() => {
@@ -163,6 +181,18 @@ export function Desktop() {
       </main>
       <Taskbar windows={windows} active={top?.key} />
       {file && <OpenWith name={file} onClose={() => setFile('')} />}
+      {binned && (
+        <Dialog title="Recycle Bin" onClose={() => setBinned(null)}>
+          <div className="body">
+            <p>Restore {binned.name}?</p>
+            <div className="buttons center">
+              <button type="button" className="button default" onClick={() => { store.restore(binned.binned!, binned.id); setBinned(null) }}>Restore</button>
+              <button type="button" className="button" onClick={() => setBinned(null)}>Cancel</button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+      <TextMenu />
       {!networkShown && !file && <SaveFailed onNetwork={() => openWindow('network')} />}
     </div>
   )

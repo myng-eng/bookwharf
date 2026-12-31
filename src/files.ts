@@ -2,6 +2,7 @@
 import type { Data } from './data'
 import type { IconName } from './icons'
 import type { Award, Book } from './model'
+import { shownName } from './names'
 
 export interface Item {
   id: string
@@ -14,6 +15,8 @@ export interface Item {
   modified?: string
   /** Set on Control Panel items, which open a settings window. */
   applet?: Applet
+  /** A file in the Recycle Bin, which opens by being put back. */
+  binned?: 'books' | 'awards'
   /** Shown in the status bar while selected. */
   note?: string
 }
@@ -45,7 +48,7 @@ const folderItem = (id: FolderId): Item => ({
 export const fileName = (title: string, extension: string) => `${title.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled'}.${extension}`
 
 const record = (r: Book | Award, extension: 'bk' | 'awd'): Item => ({
-  id: r.id, name: fileName(r.title || r.altTitles[0] || '', extension), icon: extension, type: `${extension.toUpperCase()} File`,
+  id: r.id, name: fileName(extension === 'bk' ? shownName(r as Book, 'title') : r.title || r.altTitles[0] || '', extension), icon: extension, type: `${extension.toUpperCase()} File`,
   bytes: new TextEncoder().encode(JSON.stringify(r)).length, modified: r.updatedAt,
 })
 
@@ -58,6 +61,11 @@ export function contents(id: FolderId, data: Data): Item[] {
   if (id === 'cpanel') return APPLETS
   if (id === 'books') return data.books.records.map((b) => record(b, 'bk'))
   if (id === 'awards') return data.awards.records.map((a) => record(a, 'awd'))
+  if (id === 'bin') {
+    return (['books', 'awards'] as const).flatMap((kind) => Object.values(data[kind].bin ?? {})
+      .filter((r) => data[kind].deleted[r.id] && !data[kind].records.some((o) => o.id === r.id))
+      .map((r) => ({ ...record(r, kind === 'books' ? 'bk' : 'awd'), binned: kind, note: 'Double-click to restore.' })))
+  }
   return childFolders(id).map(folderItem)
 }
 

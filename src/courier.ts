@@ -1,7 +1,6 @@
 // Web Courier's rules, apart from its windows: what arrives from a page and how it becomes a book.
 import { readFound, toBook } from './amazon'
 import { type AwardResult, type Book, type Via, isShortLink, newVia, tidyNames } from './model'
-import { canTranslate } from './translate'
 
 /** The websites it can read. Each has its own bookmark, so adding one leaves the others alone. */
 export const SOURCES = [{ id: 'amazon', name: 'Amazon', brings: 'Books', pages: 'Book pages' }] as const
@@ -35,17 +34,6 @@ export function viasOf(f: Found): Via[] {
   if (via.type === 'personal') return f.note.trim() ? [{ ...via, note: f.note.trim() }] : []
   if (via.type === 'social') return f.source.trim() || f.link.trim() ? [{ ...via, source: f.source.trim(), link: f.link.trim() }] : []
   return f.awardId ? [{ ...via, awardId: f.awardId, year: f.year.trim(), subPrize: f.subPrize.trim(), result: f.result }] : []
-}
-
-export const translatable = (book: Book) => canTranslate(book.language)
-/** The original stays the main name, as in the catalog so far, and the English is kept beside it. */
-export function withEnglish(book: Book, [title, author, description]: string[]): Book {
-  return {
-    ...book,
-    altTitles: title ? [title, ...book.altTitles.slice(1)] : book.altTitles,
-    altAuthors: author ? [author, ...book.altAuthors.slice(1)] : book.altAuthors,
-    ...(description && { altDescription: description }),
-  }
 }
 
 /** The record to save: ebooks take the names as edited, and blank or repeated names are dropped. */

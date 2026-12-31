@@ -73,7 +73,7 @@ export function Network({ win, active }: { win: Win; active: boolean }) {
         }}>
           <div className="tabs" aria-hidden="true"><span>GitHub</span></div>
           <div className="page">
-            <div className="intro"><Icon name="network" /><p>Where your catalog is saved.</p></div>
+            <div className="intro"><Icon name="network" /><p>Your catalog is kept in the desktop-95 folder.</p></div>
             <Group title="Connection">
               <label className="line"><span>Data repository:</span>
                 <input value={repo} readOnly={!editing} onChange={(e) => setRepo(e.target.value)} autoCapitalize="none" spellCheck={false} />

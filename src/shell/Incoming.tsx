@@ -1,11 +1,10 @@
 // A book that has just arrived: check it, say where it was found, save it.
-import { useEffect, useId, useRef, useState } from 'react'
-import { type Draft, type Found, NOWHERE, SOURCES, finished, shortLinkNote, translatable, withEnglish } from '../courier'
+import { useEffect, useId, useState } from 'react'
+import { type Draft, type Found, NOWHERE, SOURCES, finished, shortLinkNote } from '../courier'
 import { fileName } from '../files'
-import { type AwardResult, type Book, LANGUAGES, RESULTS, type Via, languageName, sameTitle } from '../model'
+import { type AwardResult, type Book, LANGUAGES, RESULTS, type Via, sameTitle } from '../model'
 import { readPref, writePref } from '../prefs'
-import { store, useSetting, useStore } from '../store'
-import { type Model, modelFor, toEnglish } from '../translate'
+import { store, useStore } from '../store'
 import { type Win, closeWindow, openWindow } from '../wm'
 import { Tabs } from './Courier'
 import { Dialog } from './Dialog'
@@ -63,47 +62,11 @@ function Form({ win, active, kept }: { win: Win; active: boolean; kept: Kept }) 
   const [{ book, found }, setState] = useState({ book: kept.book, found: kept.found })
   const [tab, setTab] = useState<'book' | 'description' | 'found'>('book')
   const [ask, setAsk] = useState<'discard' | 'twin' | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const [model, setModel] = useState<Model | null>(null)
-  const [auto] = useSetting('autoTranslate', false)
   const { data } = useStore()
   const radios = useId()
   const set = (part: Partial<Book>) => setState((s) => ({ ...s, book: { ...s.book, ...part } }))
   const where = (part: Partial<Found>) => setState((s) => ({ ...s, found: { ...s.found, ...part } }))
   useEffect(() => { if (waiting()?.book.id === book.id) writePref(PREF, { source: kept.source, book, found }) }, [book, found, kept.source])
-
-  const offered = translatable(book)
-  const latest = useRef(book)
-  latest.current = book
-  const translate = async () => {
-    setBusy(true)
-    setFailed(false)
-    try {
-      const { language, title, author, description } = latest.current
-      const english = await toEnglish(language, [title, author, description ?? ''])
-      setState((s) => ({ ...s, book: withEnglish(s.book, english) }))
-    } catch {
-      setFailed(true)
-    }
-    setBusy(false)
-  }
-  // Once, on arrival, and only when the language is already downloaded.
-  const tried = useRef(!!kept.book.altTitles.length || !!kept.book.altDescription)
-  useEffect(() => {
-    setModel(null)
-    if (!offered) return
-    let current = true
-    void modelFor(book.language).then((is) => {
-      if (!current) return
-      setModel(is)
-      if (auto && is === 'available' && !tried.current) {
-        tried.current = true
-        void translate()
-      }
-    })
-    return () => { current = false }
-  }, [offered, book.language, auto])
 
   const done = () => {
     if (waiting()?.book.id === book.id) writePref(PREF, null)
@@ -116,47 +79,27 @@ function Form({ win, active, kept }: { win: Win; active: boolean; kept: Kept }) 
     done()
     openWindow('folder', 'books')
   }
-  const english = offered || !!book.altTitles.length || !!book.altDescription
   const source = SOURCES.find((s) => s.id === kept.source)!.name
   const awards: [string, string][] = [['', 'Choose an award'], ...[...data.awards.records].sort((a, b) => a.title.localeCompare(b.title)).map((a): [string, string] => [a.id, a.title])]
   return (
     <>
       <Frame win={win} title={`New from ${source} - Web Courier`} icon="courier" active={active} onClose={() => setAsk('discard')}>
-        <form noValidate onSubmit={(e) => { e.preventDefault(); if (book.title.trim() && !busy) save() }}>
+        <form noValidate onSubmit={(e) => { e.preventDefault(); if (book.title.trim()) save() }}>
           <Tabs tabs={{ book: 'Book', description: 'Description', found: 'Found Via' }} value={tab} onChange={setTab} />
           <div className="page" role="tabpanel">
             {tab === 'book' && <>
-              <p>Check the details, then save it as a book.</p>
+              <p>Check the details, then save it as a book. Add other names later in The Bindery.</p>
               <Group title="Book">
                 <Field label="Title" first lang={book.language || undefined} value={book.title} onChange={(title) => set({ title })} />
-                {english && <Field label="English title" value={book.altTitles[0] ?? ''} onChange={(v) => set({ altTitles: [v, ...book.altTitles.slice(1)] })} />}
                 <Field label="Author" lang={book.language || undefined} value={book.author} onChange={(author) => set({ author })} />
-                {english && <Field label="English author" value={book.altAuthors[0] ?? ''} onChange={(v) => set({ altAuthors: [v, ...book.altAuthors.slice(1)] })} />}
                 <Choice label="Language" value={book.language} onChange={(language) => set({ language })} options={[['', 'Not set'], ...Object.entries(LANGUAGES)]} />
                 <p>{book.ebooks.length ? `Kindle edition, link kept. ${shortLinkNote(book)}` : 'Not a Kindle page, so no ebook is added.'}</p>
               </Group>
-              {offered && (
-                <div className="buttons start-buttons">
-                  <button type="button" className="button" disabled={busy || model === 'unavailable'} onClick={() => void translate()}>
-                    {busy ? 'Translating...' : 'Translate to English'}
-                  </button>
-                  <span role="status">
-                    {failed ? 'Translation failed. Try again.'
-                      : model === 'unavailable' ? `${languageName(book.language)} is not supported.`
-                        : model === 'downloadable' ? `The first time downloads ${languageName(book.language)}.` : ''}
-                  </span>
-                </div>
-              )}
             </>}
             {tab === 'description' && <>
               <label className="area"><span>Description:</span>
                 <textarea lang={book.language || undefined} value={book.description ?? ''} onChange={(e) => set({ description: e.target.value })} />
               </label>
-              {english && (
-                <label className="area"><span>English description:</span>
-                  <textarea value={book.altDescription ?? ''} onChange={(e) => set({ altDescription: e.target.value })} />
-                </label>
-              )}
             </>}
             {tab === 'found' && (
               <Group title="Where did you find it?">
@@ -180,7 +123,7 @@ function Form({ win, active, kept }: { win: Win; active: boolean; kept: Kept }) 
             )}
           </div>
           <div className="buttons">
-            <button type="submit" className="button default" disabled={!book.title.trim() || busy}>Save</button>
+            <button type="submit" className="button default" disabled={!book.title.trim()}>Save</button>
             <button type="button" className="button" onClick={() => setAsk('discard')}>Cancel</button>
           </div>
         </form>

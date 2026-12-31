@@ -15,7 +15,7 @@ A mid-1990s desktop, reproduced at its own pixel sizes. The only trace of Bookwh
 
 ## Screen
 
-- **Desktop:** teal. My Computer, Network Neighborhood, Recycle Bin, Books, Awards. Icons drag; double click or Enter opens. A selected name is dithered blue with a dotted edge.
+- **Desktop:** teal. My Computer, Network Neighborhood, Recycle Bin, Books, Awards, Web Courier, Phrasebook. Icons drag; double click or Enter opens. A selected name is dithered blue with a dotted edge.
 - **Taskbar:** Start, one button per window, a tray with the clock.
 - **Start menu:** a grey side banner reading "Desktop 95"; Programs, Documents, Settings, Find, Help, Run, Shut Down.
 
@@ -26,6 +26,13 @@ A mid-1990s desktop, reproduced at its own pixel sizes. The only trace of Bookwh
 - **Views:** Large Icons, Small Icons, List, Details. Arrange Icons by name, type, size or date. Size and date come from the record.
 - Move by the title bar, resize from any side, double click the title bar to maximize. With the title bar focused, arrows move and Shift with arrows resizes.
 - **Control Panel:** Start, Settings, or inside My Computer. Network (repository, token, Sync Now) and Backup, each a property sheet with OK, Cancel and Apply: a window that moves and leaves the desktop usable, not a modal box. Removing the token asks first.
-- **Web Courier:** Start, Programs. A four step setup wizard on the first run; afterwards a program window with its sources, bookmark and translation state. Its settings are a property sheet (Translation, Sources). Each website it reads is one entry in `SOURCES` (`src/courier.ts`) with its own bookmark. A page that arrives opens a sheet (Book, Description, Found Via) to check and save.
+- **Web Courier:** desktop or Start, Programs. A three step setup wizard on the first run; afterwards a program window with its sources and bookmark. Each website it reads is one entry in `SOURCES` (`src/courier.ts`) with its own bookmark. A page that arrives opens a sheet (Book, Description, Found Via) to check and save.
+- **The Bindery:** the workbench for .bk files, opened maximized by a double click. A worksheet in the order Found via, Book, Ebooks, Notes; the book on a cutting mat; a list of work left; a tab for each open book. Nothing changes until Save.
+- **Names:** one title and one author, each written in several labelled ways. The star picks the one shown; until then the original is.
+- **Phrasebook:** all translation. Highlight text, right-click, Translate. It never changes the text.
 - **Failed save:** a message box with the reason and Open Network, shown once until a save succeeds.
-- **Open With:** shown for any `.bk` or `.awd` file until their programs are built.
+- **Open With:** shown for an `.awd` file until its program is built.
+
+## Data
+
+The desktop's files live in `desktop-95/` in the data repo: `Books/<id>.bk`, `Awards/<id>.awd`, `Recycle Bin/`. The first sync copies the main app's catalog once and never writes its files. A save is one commit. A file that cannot be read stops the save, so it is never overwritten.

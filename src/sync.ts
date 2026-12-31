@@ -1,9 +1,7 @@
-import { type Data, FILES, type Kind, emptyData, merge, mergeData, parse, serialize, toFiles } from './data'
+import { type Data, FILES, type Kind, emptyData, merge, mergeData, parse, serialize } from './data'
 import { GitHubError, type Remote, github } from './github'
+import { ABOUT, MARK, ROOT, blobSha, fromDisk, managed, toDisk } from './library'
 import type { Award, Book } from './model'
-import {
-  SETTINGS_FILE, type SettingKey, type Settings, mergeSettings, parseSettings, readSettings, serializeSettings, writeSettings,
-} from './settings'
 
 export interface Connection {
   repo: string
@@ -29,10 +27,19 @@ const CONNECTION_KEY = 'bookwharf95:connection'
 const SAVE_DELAY = 5000
 const MAX_TRIES = 5
 
-const pack = (d: Data) => JSON.stringify({ books: serialize('books', d.books), awards: serialize('awards', d.awards) })
+const binText = <K extends Kind>(kind: K, c: Data[K]) => serialize(kind, { records: Object.values(c.bin ?? {}), deleted: {} } as never)
+const pack = (d: Data) => JSON.stringify({
+  books: serialize('books', d.books), awards: serialize('awards', d.awards),
+  bin: { books: binText('books', d.books), awards: binText('awards', d.awards) },
+})
 const unpack = (text: string): Data => {
   const raw = JSON.parse(text)
-  return { books: parse('books', raw.books), awards: parse('awards', raw.awards) }
+  const load = <K extends Kind>(kind: K): Data[K] => {
+    const c = parse(kind, raw[kind])
+    const bin = raw.bin ? parse(kind, raw.bin[kind]).records : []
+    return { ...c, bin: Object.fromEntries(bin.map((r) => [r.id, r])) }
+  }
+  return { books: load('books'), awards: load('awards') }
 }
 
 export class Store {
@@ -41,8 +48,8 @@ export class Store {
   private timer: ReturnType<typeof setTimeout> | undefined
   private running: Promise<void> | null = null
   private again = false
-  /** Last known remote content per file, keyed by file name and sha, to skip needless downloads. */
-  private seen: Record<string, { sha: string; text: string }> = {}
+  /** What each of the desktop's files held when the repo was last read or written. */
+  private seen: Record<string, string> = {}
 
   constructor(
     private storage: Storage,
@@ -116,19 +123,6 @@ export class Store {
     this.timer = setTimeout(() => void this.sync(), this.delay)
   }
 
-  /** A choice that follows you across devices. */
-  setSetting(key: SettingKey, value: unknown) {
-    const settings = readSettings(this.storage)
-    let stored = true
-    try {
-      writeSettings(this.storage, { ...settings, [key]: { value, at: this.stamp(settings[key]?.at || undefined) } })
-    } catch {
-      stored = false // A full browser store only costs the preference, not data.
-    }
-    this.set({})
-    if (stored) this.schedule(true)
-  }
-
   private stamp(before?: string) {
     // Always later than the previous edit, even if another device's clock runs ahead.
     return new Date(Math.max(Date.now(), before ? Date.parse(before) + 1 : 0)).toISOString()
@@ -141,11 +135,14 @@ export class Store {
     const { data } = this.snap
     const current = data[kind].records as (Book | Award)[]
     const before = new Map(current.map((r) => [r.id, r.updatedAt]))
-    const next = added.map((r) => ({ ...r, updatedAt: this.stamp(before.get(r.id)) }))
+    // A record put back from the Recycle Bin must be newer than its deletion.
+    const next = added.map((r) => ({ ...r, updatedAt: this.stamp(before.get(r.id) ?? data[kind].deleted[r.id]) }))
     const ids = new Set(next.map((r) => r.id))
     const records = [...current.filter((r) => !ids.has(r.id)), ...next]
-    this.change({ ...data, [kind]: { ...data[kind], records } })
+    const bin = Object.fromEntries(Object.entries(data[kind].bin ?? {}).filter(([id]) => !ids.has(id)))
+    this.change({ ...data, [kind]: { ...data[kind], records, bin } })
   }
+  /** Moves a record to the Recycle Bin. */
   remove(kind: Kind, id: string) {
     const { data } = this.snap
     const old = (data[kind].records as (Book | Award)[]).find((r) => r.id === id)
@@ -154,8 +151,13 @@ export class Store {
       [kind]: {
         records: (data[kind].records as (Book | Award)[]).filter((r) => r.id !== id),
         deleted: { ...data[kind].deleted, [id]: this.stamp(old?.updatedAt) },
+        bin: { ...data[kind].bin, ...(old && { [id]: old }) },
       },
     })
+  }
+  restore(kind: Kind, id: string) {
+    const record = this.snap.data[kind].bin?.[id]
+    if (record) this.put(kind, record as Book)
   }
 
   /** Checks access before keeping the token. Throws with a readable reason. */
@@ -210,7 +212,7 @@ export class Store {
         }
       }
       if (!current()) return
-      const clean = this.changed().length === 0 && !this.settingsChanged()
+      const clean = Object.entries(toDisk(this.snap.data)).every(([path, text]) => this.seen[path] === text)
       this.set({ status: { state: clean ? 'saved' : 'pending', message: '', pulled: true } })
       if (!clean) this.again = true
     } catch (e) {
@@ -221,63 +223,45 @@ export class Store {
     }
   }
 
-  /** Files whose content differs from what the repo was last seen to hold. */
-  private changed() {
-    return toFiles(this.snap.data).filter(({ name, text, empty }) =>
-      this.seen[name] ? this.seen[name].text !== text : !empty)
-  }
-
   private async exchange(remote: Remote, current: () => boolean) {
-    const shas = await remote.list()
-    // Read and check every file before writing any, so a broken file stops the whole save.
-    for (const { name, kind } of FILES) {
-      const sha = shas[name]
-      if (!sha) {
-        delete this.seen[name]
-        continue
-      }
-      const text = this.seen[name]?.sha === sha ? this.seen[name].text : await remote.read(sha)
-      const incoming = parse(kind, text, name)
-      if (!current()) return
-      this.seen[name] = { sha, text }
+    const { head, files } = await remote.snapshot()
+    const take = <K extends Kind>(kind: K, incoming: Data[K]) => {
       const { data } = this.snap
       this.persist({ ...data, [kind]: merge<Book | Award>(data[kind], incoming) })
     }
-    for (const { name, kind, text } of this.changed()) {
-      if (!current()) return
-      const sha = await remote.write(name, text, this.seen[name]?.sha, `Update ${kind}`)
-      if (!current()) return
-      this.seen[name] = { sha, text }
+    // The first time only, the main app's catalog is copied. Its files are never written.
+    const fresh = !files[MARK]
+    if (fresh) {
+      for (const { name, kind } of FILES) {
+        if (!files[name]) continue
+        const incoming = parse(kind, await remote.read(files[name]), name)
+        if (!current()) return
+        take(kind, incoming)
+      }
     }
-    await this.exchangeSettings(remote, shas[SETTINGS_FILE], current)
-  }
-
-  private settingsChanged() {
-    const seen = this.seen[SETTINGS_FILE]
-    const local = readSettings(this.storage)
-    if (!seen) return Object.keys(local).length > 0
-    const remote = parseSettings(seen.text)
-    return !!remote && serializeSettings(mergeSettings(remote, local)) !== seen.text
-  }
-
-  private async exchangeSettings(remote: Remote, sha: string | undefined, current: () => boolean) {
-    if (!sha) delete this.seen[SETTINGS_FILE]
-    else {
-      const text = this.seen[SETTINGS_FILE]?.sha === sha ? this.seen[SETTINGS_FILE].text : await remote.read(sha)
+    // Read and check every file that differs before writing any, so a broken file stops the whole save.
+    const mine = toDisk(this.snap.data)
+    const theirs: Record<string, string> = {}
+    for (const [path, sha] of Object.entries(files)) {
+      if (!managed(path)) continue
+      if (mine[path] !== undefined && (await blobSha(mine[path])) === sha) {
+        theirs[path] = mine[path]
+        continue
+      }
+      theirs[path] = await remote.read(sha)
+      const { kind, data } = fromDisk(path, theirs[path])
       if (!current()) return
-      this.seen[SETTINGS_FILE] = { sha, text }
+      take(kind, data[kind])
     }
-    const seen = this.seen[SETTINGS_FILE]
-    const theirs: Settings | null = seen ? parseSettings(seen.text) : {}
-    // A file that cannot be read is left alone, and does not stop the books from saving.
-    if (!theirs) return
-    const merged = mergeSettings(readSettings(this.storage), theirs)
-    if (!Object.keys(merged).length) return
-    writeSettings(this.storage, merged)
-    this.set({})
-    const text = serializeSettings(merged)
-    if (seen?.text === text) return
-    const next = await remote.write(SETTINGS_FILE, text, seen?.sha, 'Update settings')
-    if (current()) this.seen[SETTINGS_FILE] = { sha: next, text }
+    const wanted = toDisk(this.snap.data)
+    const changes: Record<string, string | null> = fresh ? { [MARK]: ABOUT } : {}
+    for (const [path, text] of Object.entries(wanted)) if (theirs[path] !== text) changes[path] = text
+    for (const path of Object.keys(theirs)) if (!(path in wanted)) changes[path] = null
+    if (!current()) return
+    if (Object.keys(changes).length) {
+      if (Object.keys(changes).some((path) => !path.startsWith(`${ROOT}/`))) throw new Error('Refused to write outside the desktop folder.')
+      await remote.commit(head, changes, fresh ? 'Start the desktop-95 files' : 'Update desktop-95 files')
+    }
+    if (current()) this.seen = wanted
   }
 }

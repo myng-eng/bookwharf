@@ -3,6 +3,9 @@ export type Availability = 'uncharted' | 'landlocked' | 'inharbor' | 'sailed'
 export type AwardResult = 'winner' | 'shortlisted' | 'longlisted' | ''
 export type ViewMode = 'original' | 'latin'
 
+/** '' is a name not yet labelled. */
+export type NameKind = 'original' | 'vi' | 'en' | 'roman' | 'other' | ''
+
 export interface Titled {
   title: string
   altTitles: string[]
@@ -41,6 +44,12 @@ export interface Book extends Named, Stamped {
   vias: Via[]
   ebooks: Ebook[]
   notes: string
+  /** What each name is, by its text. See names.ts. */
+  titleKinds?: Record<string, NameKind>
+  authorKinds?: Record<string, NameKind>
+  /** The name picked to be shown, when it is not the first. */
+  shownTitle?: string
+  shownAuthor?: string
 }
 
 export interface Award extends Titled, Stamped {

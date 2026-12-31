@@ -1,9 +1,11 @@
-import type { Award, Book, Ebook, Named, Stamped, Titled, Via } from './model'
+import type { Award, Book, Ebook, NameKind, Named, Stamped, Titled, Via } from './model'
 
 /** One JSON file: its records, plus the ids that were deleted and when. */
 export interface Collection<T extends Stamped> {
   records: T[]
   deleted: Record<string, string>
+  /** Deleted records, kept so they can be put back. */
+  bin?: Record<string, T>
 }
 export interface Data {
   books: Collection<Book>
@@ -11,17 +13,11 @@ export interface Data {
 }
 export type Kind = keyof Data
 
-/** Books are spread over several files, so a save uploads only the ones that changed. */
+/** The main app spreads books over this many files. */
 const SHARDS = 16
-export const bookFile = (id: string) => {
-  let hash = 0
-  for (let i = 0; i < id.length; i++) hash = (Math.imul(hash, 31) + id.charCodeAt(i)) >>> 0
-  return `books-${(hash % SHARDS).toString(16)}.json`
-}
-/** Every file read from the repo. */
+/** The main app's files, read once to copy its catalog. */
 export const FILES: { name: string; kind: Kind }[] = [
   { name: 'awards.json', kind: 'awards' },
-  // The single file used before the split. Read, never written, so older copies of the app lose nothing.
   { name: 'books.json', kind: 'books' },
   ...Array.from({ length: SHARDS }, (_, i) => ({ name: `books-${i.toString(16)}.json`, kind: 'books' as const })),
 ]
@@ -77,6 +73,14 @@ const oneOf = <T extends string>(r: Raw, key: string, allowed: readonly T[]): T 
   return v
 }
 
+const KINDS: readonly NameKind[] = ['original', 'vi', 'en', 'roman', 'other', '']
+function kinds(r: Raw, key: 'titleKinds' | 'authorKinds') {
+  if (r[key] === undefined) return {}
+  const entries = Object.entries(obj(r[key], `"${key}"`)).map(([name, kind]): [string, NameKind] => [name, KINDS.includes(kind as NameKind) ? (kind as NameKind) : ''])
+  return { [key]: Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : 1))) }
+}
+const optional = (r: Raw, key: 'shownTitle' | 'shownAuthor') => (str(r, key) ? { [key]: str(r, key) } : {})
+
 const titled = (r: Raw): Titled => ({
   title: str(r, 'title'), altTitles: alts(r, 'altTitles', 'altTitle'),
 })
@@ -114,6 +118,7 @@ const parsers: { [K in Kind]: (r: Raw) => Data[K]['records'][number] } = {
     notes: str(r, 'notes'), ...(str(r, 'cover') && { cover: str(r, 'cover') }),
     ...(str(r, 'description') && { description: str(r, 'description') }),
     ...(str(r, 'altDescription') && { altDescription: str(r, 'altDescription') }), ...stamps(r),
+    ...kinds(r, 'titleKinds'), ...kinds(r, 'authorKinds'), ...optional(r, 'shownTitle'), ...optional(r, 'shownAuthor'),
   }),
   awards: (r) => ({
     id: need(r, 'id'), ...titled(r), language: str(r, 'language'),
@@ -162,17 +167,6 @@ export function serialize<K extends Kind>(kind: K, c: Data[K]): string {
   return JSON.stringify({ version: VERSION, [kind]: records, deleted }, null, 2) + '\n'
 }
 
-/** The text of each file the data belongs in, and whether that file has anything to hold. */
-export function toFiles(data: Data): { name: string; kind: Kind; text: string; empty: boolean }[] {
-  return FILES.filter((f) => f.name !== 'books.json').map(({ name, kind }) => {
-    if (kind === 'awards') return { name, kind, text: serialize('awards', data.awards), empty: false }
-    const records = data.books.records.filter((r) => bookFile(r.id) === name)
-    const deleted = Object.fromEntries(Object.entries(data.books.deleted).filter(([id]) => bookFile(id) === name))
-    const empty = !records.length && !Object.keys(deleted).length
-    return { name, kind, text: serialize('books', { records, deleted }), empty }
-  })
-}
-
 /** Newest change to each record wins. The result does not depend on argument order. */
 export function merge<T extends Stamped>(a: Collection<T>, b: Collection<T>): Collection<T> {
   const deleted = { ...a.deleted }
@@ -185,7 +179,10 @@ export function merge<T extends Stamped>(a: Collection<T>, b: Collection<T>): Co
     if (newer) byId.set(r.id, r)
   }
   const records = [...byId.values()].filter((r) => !deleted[r.id] || r.updatedAt > deleted[r.id])
-  return { records, deleted }
+  const bin: Record<string, T> = { ...a.bin }
+  for (const [id, r] of Object.entries(b.bin ?? {})) if (!bin[id] || r.updatedAt > bin[id].updatedAt) bin[id] = r
+  for (const r of records) delete bin[r.id]
+  return { records, deleted, bin }
 }
 export const mergeData = (a: Data, b: Data): Data => ({
   books: merge(a.books, b.books),

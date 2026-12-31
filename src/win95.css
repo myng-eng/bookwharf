@@ -193,7 +193,7 @@ u { text-underline-offset: 1px; }
 /* Centred on the top line, as the period's group boxes were. */
 .group > .caption { position: absolute; top: -7px; left: 6px; padding: 0 3px; line-height: 13px; background: var(--face); }
 .line { display: grid; grid-template-columns: 92px 1fr; align-items: center; }
-.line input, .line select, .area textarea { min-width: 0; height: 21px; padding: 2px 5px; border: 0; border-radius: 0; background: #fff; box-shadow: var(--sunken); user-select: text; }
+.line input, .line select, .area textarea, .nrow input, .nrow select { min-width: 0; height: 21px; padding: 2px 5px; border: 0; border-radius: 0; background: #fff; box-shadow: var(--sunken); user-select: text; }
 .line select { padding: 1px 3px; }
 .line input:read-only { background: var(--face); }
 .page .buttons { justify-content: flex-start; }
@@ -237,3 +237,60 @@ u { text-underline-offset: 1px; }
 .check input[type='checkbox']:checked { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cpath d='M0 2h1v1h1v1h1V3h1V2h1V1h1V0h1v3H6v1H5v1H4v1H3v1H2V6H1V5H0z'/%3E%3C/svg%3E") center / 7px 7px no-repeat; }
 .check input[type='radio'] { width: 12px; height: 12px; border: 1px solid #404040; border-radius: 50%; box-shadow: none; }
 .check input[type='radio']:checked { background: radial-gradient(circle, #000 0 2px, #fff 3px); }
+
+/* Text can be highlighted in windows, for Copy and Translate. */
+.frame { user-select: text; }
+.titlebar, .menubar, .toolbar, .tools, .statusbar, .booktabs, button, th { user-select: none; }
+.textmenu { position: fixed; z-index: 90; }
+.textmenu .menu { position: relative; }
+.textmenu .menu .menu.sub { position: absolute; }
+.listview td { user-select: text; }
+
+/* The Bindery. */
+.bindery { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.tools { flex: none; display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; box-shadow: inset 0 1px #fff, inset 0 -1px var(--shadow); }
+.floor { flex: 1; min-height: 0; display: flex; gap: 3px; margin-top: 3px; }
+.floor.empty { align-items: center; justify-content: center; background: var(--shadow); color: #fff; box-shadow: var(--sunken); padding: 20px; text-align: center; }
+.specimen, .todo-pane { flex: none; display: flex; flex-direction: column; gap: 6px; width: 148px; padding: 7px; overflow: auto; box-shadow: var(--thin); }
+.specimen > *, .todo-pane > * { flex: none; }
+.label { font-weight: 700; color: #404040; text-transform: uppercase; }
+.mat { display: grid; place-items: center; height: 172px; background: repeating-linear-gradient(0deg, #006000 0 15px, #2a8a2a 15px 16px); box-shadow: var(--sunken); }
+.cover { width: 96px; height: 140px; box-shadow: 4px 4px #000; }
+img.cover { object-fit: cover; }
+div.cover { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; padding: 6px; overflow: hidden; background: #800000; color: #fff; text-align: center; overflow-wrap: anywhere; }
+div.cover b { font-size: 13px; line-height: 16px; }
+.fname { text-align: center; overflow-wrap: anywhere; }
+.stampbox { align-self: center; margin: 4px 0 8px; padding: 3px 8px; border: 2px solid #800000; color: #800000; font-weight: 700; text-align: center; text-transform: uppercase; rotate: -4deg; }
+.worksheet { flex: 1; min-width: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px; background: var(--shadow); box-shadow: var(--sunken); }
+.sec { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 3px 9px 9px; background: var(--face); box-shadow: var(--window); }
+.shead { margin: 0 -6px 2px; padding: 3px 7px; background: var(--navy); color: #fff; font-size: 11px; }
+.headline { padding: 7px 10px; background: #ffffe1; border: 1px solid #000; overflow-wrap: anywhere; }
+.headline h1 { font-size: 17px; line-height: 22px; }
+.sec .line { grid-template-columns: 110px 1fr; }
+.sec .area textarea { height: 64px; }
+.names { display: flex; flex-direction: column; gap: 4px; }
+.nhead { display: flex; gap: 8px; font-weight: 700; margin-top: 4px; }
+.nhead span { width: 28px; font-weight: 400; color: #444; }
+.nrow { display: grid; grid-template-columns: 28px 96px 1fr 23px; gap: 4px; align-items: center; }
+.nrow select { padding: 1px 2px; }
+.star { height: 21px; font: 15px/1 sans-serif; color: var(--navy); }
+.button.x { padding: 0; min-height: 21px; }
+.nadd { display: flex; margin-left: 32px; }
+.slip { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; background: #ffffe1; border: 1px solid #000; }
+.slip > p:first-child { display: flex; justify-content: space-between; align-items: center; }
+.todo { display: flex; align-items: center; gap: 6px; text-align: left; min-height: 15px; }
+.todo.done { color: var(--shadow); }
+.todo .box { flex: none; display: grid; place-items: center; width: 13px; height: 13px; background: #fff; box-shadow: var(--sunken); }
+.meter { height: 15px; padding: 2px; box-shadow: var(--sunken); }
+.meter i { display: block; height: 11px; background: repeating-linear-gradient(90deg, var(--navy) 0 7px, transparent 7px 9px); }
+.booktabs { flex: none; display: flex; min-height: 20px; margin-top: 2px; overflow-x: auto; }
+.booktabs > span { display: flex; align-items: center; gap: 2px; padding: 0 4px 1px 8px; white-space: nowrap; box-shadow: inset 1px -1px #000, inset -1px 0 #000, inset 2px -2px var(--shadow); }
+.booktabs > span.on { background: #fff; font-weight: 700; }
+.booktabs button { padding: 2px; }
+.splash { position: absolute; z-index: 5; inset: 0; margin: auto; width: 300px; height: 96px; display: flex; align-items: center; gap: 16px; padding: 18px; background: var(--face); box-shadow: var(--window); }
+.splash .ico { width: 56px; height: 56px; }
+.splash h1 { font-size: 20px; line-height: 24px; }
+/* A narrow window drops the side panes before it squeezes the worksheet. */
+.bindery { container-type: inline-size; }
+@container (max-width: 640px) { .todo-pane { display: none; } }
+@container (max-width: 480px) { .specimen { display: none; } }

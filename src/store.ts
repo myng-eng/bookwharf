@@ -1,16 +1,8 @@
 import { useSyncExternalStore } from 'react'
-import { readPref } from './prefs'
-import type { SettingKey } from './settings'
 import { DATA_KEY, Store } from './sync'
 
 export const store = new Store(localStorage)
 export const useStore = () => useSyncExternalStore(store.subscribe, store.getSnapshot)
-
-/** A synced choice. It re-renders when another device's arrives. */
-export function useSetting<T>(key: SettingKey, fallback: T) {
-  useStore()
-  return [readPref(key, fallback), (v: T) => store.setSetting(key, v)] as const
-}
 
 /** Pulls on open and on return, and saves at once when the page is about to be hidden. */
 export function watchPage() {

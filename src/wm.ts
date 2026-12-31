@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react'
 import { readPref, writePref } from './prefs'
 
-export type App = 'folder' | 'explorer' | 'network' | 'backup' | 'courier' | 'setup' | 'courierSettings' | 'incoming'
+export type App = 'folder' | 'explorer' | 'network' | 'backup' | 'courier' | 'setup' | 'courierSettings' | 'incoming' | 'bindery' | 'phrasebook'
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Win extends Rect {
   /** One window per folder, and one Explorer, so opening again brings it forward. */
@@ -20,10 +20,10 @@ export const TASKBAR = 28
 export const MIN_SIZE = { w: 200, h: 130 }
 const SIZES: Record<App, [number, number]> = {
   folder: [430, 300], explorer: [640, 420], network: [366, 420], backup: [366, 330],
-  courier: [430, 400], setup: [500, 350], courierSettings: [390, 400], incoming: [420, 400],
+  courier: [430, 400], setup: [500, 350], courierSettings: [390, 400], incoming: [420, 400], bindery: [900, 560], phrasebook: [360, 420],
 }
 /** Property sheets keep their own size: they move, but never resize or maximize. */
-export const isSheet = (app: App) => !['folder', 'explorer', 'courier'].includes(app)
+export const isSheet = (app: App) => !['folder', 'explorer', 'courier', 'bindery'].includes(app)
 /** Those that show the help button of a property sheet. */
 export const hasHelp = (app: App) => ['network', 'backup', 'courierSettings'].includes(app)
 
@@ -62,7 +62,7 @@ export function opened(list: Win[], app: App, arg: string, area: Area): Win[] {
   const [w, h] = SIZES[app]
   const step = (list.length % 8) * 22
   const x = isSheet(app) ? Math.round((area.w - w) / 2) : 100 + step
-  return [...list, { key, app, arg, z, min: false, max: false, ...fit({ x, y: 24 + step, w, h }, area) }]
+  return [...list, { key, app, arg, z, min: false, max: app === 'bindery', ...fit({ x, y: 24 + step, w, h }, area) }]
 }
 
 /** The window keyboard input goes to. */

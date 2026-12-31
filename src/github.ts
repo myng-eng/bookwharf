@@ -4,11 +4,11 @@ export class GitHubError extends Error {
   }
 }
 export interface Remote {
-  /** File name to blob sha. Empty for a repo with no commits. */
-  list(): Promise<Record<string, string>>
+  /** The latest commit, and every file in it by path with its blob sha. A null head is a repo with no commits. */
+  snapshot(): Promise<{ head: string | null; files: Record<string, string> }>
   read(sha: string): Promise<string>
-  /** Without a sha, creates the file. Throws a "conflict" when the file has moved on. */
-  write(path: string, text: string, sha: string | undefined, message: string): Promise<string>
+  /** One commit on top of `head`; null removes a file. Throws a "conflict" when the repo has moved on. */
+  commit(head: string | null, changes: Record<string, string | null>, message: string): Promise<void>
   isPrivate(): Promise<boolean>
 }
 
@@ -41,7 +41,7 @@ export function github(repo: string, token: string): Remote {
     if (res.ok || allow.includes(res.status)) return res
     const detail = await res.json().then((b) => String(b.message ?? ''), () => '')
     if (res.status === 401) throw new GitHubError('GitHub rejected the token. It may have expired. Paste a new one in Control Panel, Network.', 'access')
-    if (res.status === 409 || (res.status === 422 && /sha/i.test(detail))) throw new GitHubError('The file changed on GitHub.', 'conflict')
+    if (res.status === 409 || (res.status === 422 && /sha|fast.forward/i.test(detail))) throw new GitHubError('The file changed on GitHub.', 'conflict')
     if (res.status === 404) throw new GitHubError(`Cannot open ${repo}. Check the name, and that the token covers this repo.`, 'access')
     if (res.status === 403) {
       if (/rate limit/i.test(detail)) throw new GitHubError('GitHub is limiting requests. Saving will resume later.')
@@ -50,29 +50,44 @@ export function github(repo: string, token: string): Remote {
     throw new GitHubError(`GitHub returned an error (${res.status}). ${detail}`.trim())
   }
 
+  const json = async <T>(path: string, init?: RequestInit) => (await (await call(path, init)).json()) as T
+  const post = <T>(path: string, body: unknown, method = 'POST') => json<T>(path, { method, body: JSON.stringify(body) })
+  const info = () => json<{ private: boolean; default_branch: string }>('')
+  let branch = ''
+  const branchName = async () => (branch ||= (await info()).default_branch)
+  const treeOf = async (commit: string) => (await json<{ tree: { sha: string } }>(`/git/commits/${commit}`)).tree.sha
+
   return {
-    async list() {
-      const res = await call('/contents/', {}, [404])
-      if (res.status === 404) {
-        await call('') // Throws if the repo itself is out of reach; otherwise it is just empty.
-        return {}
-      }
-      const entries = (await res.json()) as { name: string; sha: string; type: string }[]
-      return Object.fromEntries(entries.filter((e) => e.type === 'file').map((e) => [e.name, e.sha]))
+    async snapshot() {
+      const res = await call(`/git/ref/heads/${await branchName()}`, {}, [404, 409])
+      if (!res.ok) return { head: null, files: {} }
+      const head = ((await res.json()) as { object: { sha: string } }).object.sha
+      const tree = await json<{ truncated: boolean; tree: { path: string; sha: string; type: string }[] }>(`/git/trees/${await treeOf(head)}?recursive=1`)
+      // Half a listing would look like deleted files.
+      if (tree.truncated) throw new GitHubError(`${repo} has too many files to list.`)
+      return { head, files: Object.fromEntries(tree.tree.filter((e) => e.type === 'blob').map((e) => [e.path, e.sha])) }
     },
     async read(sha) {
-      const blob = (await (await call(`/git/blobs/${sha}`)).json()) as { content: string }
+      const blob = await json<{ content: string }>(`/git/blobs/${sha}`)
       return fromBase64(blob.content)
     },
-    async write(path, text, sha, message) {
-      const res = await call(`/contents/${path}`, {
-        method: 'PUT',
-        body: JSON.stringify({ message, content: toBase64(text), sha }),
-      })
-      return ((await res.json()) as { content: { sha: string } }).content.sha
+    async commit(head, changes, message) {
+      if (head === null) {
+        // An empty repo takes no commits this way, so the first files are created one at a time.
+        for (const [path, content] of Object.entries(changes)) {
+          if (content !== null) await post(`/contents/${path.split('/').map(encodeURIComponent).join('/')}`, { message, content: toBase64(content) }, 'PUT')
+        }
+        return
+      }
+      const entries = Object.entries(changes).map(([path, content]) =>
+        ({ path, mode: '100644', type: 'blob', ...(content === null ? { sha: null } : { content }) }))
+      const tree = await post<{ sha: string }>('/git/trees', { base_tree: await treeOf(head), tree: entries })
+      const commit = await post<{ sha: string }>('/git/commits', { message, tree: tree.sha, parents: [head] })
+      // Refused unless it follows the latest commit, so no save is ever overwritten.
+      await post(`/git/refs/heads/${await branchName()}`, { sha: commit.sha, force: false }, 'PATCH')
     },
     async isPrivate() {
-      return ((await (await call('')).json()) as { private: boolean }).private
+      return (await info()).private
     },
   }
 }

@@ -3,16 +3,12 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { bookmarklet } from '../amazon'
 import { SOURCES } from '../courier'
 import { Icon } from '../icons'
-import { languageName } from '../model'
 import { readPref, writePref } from '../prefs'
-import { useSetting } from '../store'
-import { hasTranslator, modelFor } from '../translate'
 import { type Win, closeWindow, openWindow } from '../wm'
 import { Dialog } from './Dialog'
 import { Frame } from './Frame'
 import { Group } from './Group'
 import { MenuBar } from './Menu'
-import { Languages, NO_TRANSLATOR, useLanguages } from './Translation'
 
 export const openCourier = () => openWindow(readPref('courierReady', false) ? 'courier' : 'setup')
 /** When a source last sent something. A page cannot tell whether its bookmark was added. */
@@ -61,11 +57,10 @@ function Message({ title, onClose, children }: { title: string; onClose: () => v
   )
 }
 
-const STEPS = ['Welcome to Web Courier', 'Add the bookmark', 'Translation languages', 'Ready']
+const STEPS = ['Welcome to Web Courier', 'Add the bookmark', 'Ready']
 
 export function Setup({ win, active }: { win: Win; active: boolean }) {
   const [step, setStep] = useState(0)
-  const [auto, setAuto] = useSetting('autoTranslate', false)
   const next = useRef<HTMLButtonElement>(null)
   useEffect(() => { if (step) next.current?.focus() }, [step])
   const finish = () => {
@@ -81,21 +76,14 @@ export function Setup({ win, active }: { win: Win; active: boolean }) {
           <h2>{STEPS[step]}</h2>
           {step === 0 && <>
             <p>Web Courier brings a page you are reading on the web into your files.</p>
-            <p>Setting up takes three steps:</p>
-            <p>1. Add a bookmark to your browser.<br />2. Choose languages to translate into English.<br />3. Try it on a book page.</p>
+            <p>Setting up takes two steps:</p>
+            <p>1. Add a bookmark to your browser.<br />2. Try it on a book page.</p>
           </>}
           {step === 1 && <Bookmark />}
           {step === 2 && <>
-            <p>Titles and descriptions can be translated into English on your own computer. Each language is downloaded once.</p>
-            <Languages />
-            {hasTranslator()
-              ? <label className="check"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />Translate new imports automatically</label>
-              : <p>You can skip this step.</p>}
-          </>}
-          {step === 3 && <>
             <p>Web Courier is set up.</p>
             <Group title="Try it now"><p>Open any book page on Amazon and click <b>Send to Courier (Amazon)</b>.</p></Group>
-            <p>To change languages or get the bookmark again, open <b>Start, Programs, Web Courier</b> and choose <b>Options</b>.</p>
+            <p>To get the bookmark again, open <b>Web Courier</b> from the desktop. To translate, highlight text and right-click.</p>
           </>}
         </div>
       </div>
@@ -109,20 +97,6 @@ export function Setup({ win, active }: { win: Win; active: boolean }) {
       </div>
     </Frame>
   )
-}
-
-/** The names of the languages ready to translate. Checked again when the window comes forward, after a download. */
-function useReady(active: boolean) {
-  const codes = useLanguages()
-  const [ready, setReady] = useState<string[]>([])
-  const key = codes.join()
-  useEffect(() => {
-    let current = true
-    void Promise.all(key.split(',').map((c) => modelFor(c).then((is) => (is === 'available' ? languageName(c) : ''))))
-      .then((names) => { if (current) setReady(names.filter(Boolean)) })
-    return () => { current = false }
-  }, [key, active])
-  return ready
 }
 
 const when = (iso: string) => (iso ? new Date(iso).toLocaleDateString('en-US') : 'Nothing yet')
@@ -164,9 +138,7 @@ function Boxes({ box, onClose }: { box: Box; onClose: () => void }) {
 }
 
 export function Courier({ win, active }: { win: Win; active: boolean }) {
-  const [auto] = useSetting('autoTranslate', false)
   const [box, setBox] = useState<Box>(null)
-  const ready = useReady(active)
   const menus = [
     { label: 'File', items: [{ label: 'Close', run: () => closeWindow(win.key) }] },
     { label: 'Options', items: [
@@ -190,14 +162,6 @@ export function Courier({ win, active }: { win: Win; active: boolean }) {
           <div className="buttons start-buttons">
             <button type="button" className="button" onClick={() => setBox('bookmark')}>Get Bookmark...</button>
             <button type="button" className="button" onClick={() => setBox('use')}>How to Use</button>
-          </div>
-        </Group>
-        <Group title="Translation">
-          {hasTranslator()
-            ? <p>Automatic translation: {auto ? 'On' : 'Off'}<br />Languages ready: {ready.join(', ') || 'None yet'}</p>
-            : <p>{NO_TRANSLATOR}</p>}
-          <div className="buttons start-buttons">
-            <button type="button" className="button" data-first onClick={() => openWindow('courierSettings')}>Settings...</button>
           </div>
         </Group>
       </div>
@@ -226,35 +190,24 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: Record
 }
 
 export function CourierSettings({ win, active }: { win: Win; active: boolean }) {
-  const [tab, setTab] = useState<'translation' | 'sources'>('translation')
-  const [auto, setAuto] = useSetting('autoTranslate', false)
-  const [wanted, setWanted] = useState<boolean | null>(null)
   const [box, setBox] = useState<Box>(null)
   const onClose = () => closeWindow(win.key)
-  const changed = wanted !== null && wanted !== auto
-  const apply = () => { if (changed) setAuto(wanted); setWanted(null) }
   return (
     <Frame win={win} title="Web Courier Settings" icon="courier" active={active}>
-      <form onSubmit={(e) => { e.preventDefault(); apply(); onClose() }}>
-        <Tabs tabs={{ translation: 'Translation', sources: 'Sources' }} value={tab} onChange={setTab} />
+      <form onSubmit={(e) => { e.preventDefault(); onClose() }}>
+        <Tabs tabs={{ sources: 'Sources' }} value="sources" onChange={() => {}} />
         <div className="page" role="tabpanel">
-          {tab === 'translation' ? <>
-            {hasTranslator() && <label className="check"><input type="checkbox" checked={wanted ?? auto} onChange={(e) => setWanted(e.target.checked)} />Translate new imports automatically</label>}
-            <Group title="Languages into English"><Languages /></Group>
-            <p>Translation runs on your computer. Downloads are kept by the browser.</p>
-          </> : <>
-            <Sources />
-            <div className="buttons"><button type="button" className="button" onClick={() => setBox('bookmark')}>Get Bookmark...</button></div>
-            <Group title="About Amazon">
-              <p>Reads the title, author, language, description and Kindle link from the page in your own browser.</p>
-              <p>If Amazon changes its pages, some fields may arrive empty.</p>
-            </Group>
-          </>}
+          <Sources />
+          <div className="buttons"><button type="button" className="button" onClick={() => setBox('bookmark')}>Get Bookmark...</button></div>
+          <Group title="About Amazon">
+            <p>Reads the title, author, language, description and Kindle link from the page in your own browser.</p>
+            <p>If Amazon changes its pages, some fields may arrive empty.</p>
+          </Group>
         </div>
         <div className="buttons">
           <button type="submit" className="button default" data-first>OK</button>
           <button type="button" className="button" onClick={onClose}>Cancel</button>
-          <button type="button" className="button" disabled={!changed} onClick={apply}>Apply</button>
+          <button type="button" className="button" disabled>Apply</button>
         </div>
       </form>
       <Boxes box={box} onClose={() => setBox(null)} />
