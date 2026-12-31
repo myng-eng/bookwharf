@@ -62,7 +62,7 @@ export function ShipmentSheet({ shipment }: { shipment: Shipment }) {
       </section>
       <div className="buttons">
         <button type="button" className="button default" disabled={!created.length && !changed.length && !award} onClick={() => setAsking('unpack')}>Unpack All...</button>
-        <button type="button" className="button" onClick={() => setAsking('discard')}>Delete</button>
+        <button type="button" className="button" onClick={() => setAsking('discard')}>Discard Crate</button>
       </div>
       {asking === 'unpack' && (
         <Dialog title="Unpack All" onClose={shut}>
@@ -78,7 +78,7 @@ export function ShipmentSheet({ shipment }: { shipment: Shipment }) {
       {asking === 'discard' && (
         <Dialog title="Chart Room" onClose={shut}>
           <div className="body">
-            <p>Delete package "{shipment.name}"?</p>
+            <p>Discard the crate "{shipment.name}"?</p>
             <div className="buttons center">
               <button type="button" className="button" onClick={() => { shut(); discardShipment(shipment.id) }}>Yes</button>
               <button type="button" className="button default" onClick={shut}>No</button>

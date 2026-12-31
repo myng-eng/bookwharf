@@ -160,9 +160,9 @@ function Worksheet({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => 
     const offer = draft.offers?.[key]
     return !!offer && (
       <div className="offer isnew">
-        <span>Package: {key === 'language' ? languageName(offer) : offer}</span>
+        <span>Crate: {key === 'language' ? languageName(offer) : offer}</span>
         <button type="button" className="button" onClick={() => onChange({ ...draft, book: { ...book, [key]: offer }, offers: dropOffer(key), fresh: { ...fresh, fields: [...fresh.fields, key] } })}>Use</button>
-        <button type="button" className="button x" aria-label={`Leave out the package's ${SINGLES[key].toLowerCase()}`} onClick={() => onChange({ ...draft, offers: dropOffer(key) })}>✕</button>
+        <button type="button" className="button x" aria-label={`Leave out the crate's ${SINGLES[key].toLowerCase()}`} onClick={() => onChange({ ...draft, offers: dropOffer(key) })}>✕</button>
       </div>
     )
   }
@@ -226,7 +226,7 @@ function Worksheet({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => 
 type Asking = { kind: 'close'; id: string } | { kind: 'window' } | { kind: 'delete' | 'stale' | 'twins' | 'title' | 'about' } | null
 /** Actions only, `null` draws a divider. The places to go are the tabs below. */
 const TOOLBAR: ([string, IconName] | null)[] = [['New', 'bk'], ['Open', 'folder'], ['Save', 'documents'], null, ['Twins', 'find'], ['Explorer', 'explorer']]
-const PLACES: [View, string, IconName][] = [['home', 'Home', 'home'], ['bench', 'Bench', 'bk'], ['packages', 'Packages', 'package']]
+const PLACES: [View, string, IconName][] = [['home', 'Home', 'home'], ['bench', 'Deck', 'bk'], ['packages', 'Crates', 'package']]
 let splashed = false
 
 export function Bindery({ win, active }: { win: Win; active: boolean }) {
@@ -332,10 +332,10 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
 
   return (
     <>
-      <Frame win={win} title={view === 'home' ? 'Chart Room - Home' : view === 'packages' ? 'Chart Room - Packages' : record ? `Chart Room - ${fileOf(record)}` : 'Chart Room'} icon="bindery" active={active} onClose={exit}>
+      <Frame win={win} title={view === 'home' ? 'Chart Room - Home' : view === 'packages' ? 'Chart Room - Crates' : record ? `Chart Room - ${fileOf(record)}` : 'Chart Room'} icon="bindery" active={active} onClose={exit}>
         <div className="bindery" onKeyDown={onKeys} onDragOver={over} onDrop={drop}
           onFocus={(e) => { const box = textBox(e.target); if (box) setField(box) }}>
-          {splash && <div className="splash" role="status"><Icon name="bindery" /><div><h1>Chart Room</h1><p>A workbench for .bk files</p></div></div>}
+          {splash && <div className="splash" role="status"><Icon name="bindery" /><div><h1>Chart Room</h1><p>Where .bk files are charted</p></div></div>}
           <MenuBar menus={menus} />
           {tools && (
             <div className="tools">
@@ -357,10 +357,10 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
               </button>
             ))}
           </nav>
-          {!home ? <div className="floor empty" /> : view === 'home' ? <Home /> : view === 'packages' ? <Packages onNothing={() => setNote('Nothing new in that package')} /> : draft && record ? (
+          {!home ? <div className="floor empty" /> : view === 'home' ? <Home /> : view === 'packages' ? <Packages onNothing={() => setNote('Nothing new in that crate')} /> : draft && record ? (
             <div className="floor">
               <div className="specimen">
-                <p className="label">On the bench</p>
+                <p className="label">On deck</p>
                 <div className="mat"><Cover book={record} title={shownName(record, 'title')} author={shownName(record, 'author')} /></div>
                 <p className="fname">{fileOf(record)}</p>
                 <p className="stampbox">{AVAILABILITY.find((a) => a.key === availability(record))!.label}</p>
@@ -383,9 +383,9 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
               </div>}
             </div>
           ) : (
-            <div className="floor empty"><p>The bench is empty. Drag a book here, or choose one from Home.</p></div>
+            <div className="floor empty"><p>The deck is empty. Drag a book here, or choose one from Home.</p></div>
           )}
-          <div className="booktabs" role="tablist" aria-label="Books on the bench">
+          <div className="booktabs" role="tablist" aria-label="Books on deck">
             {open.map((k) => (
               <span key={k} className={k === id ? 'on' : ''}>
                 <button type="button" role="tab" aria-selected={k === id} onClick={() => activate(k)}>{fileOf(recordFor(k))}{dirty(k) && ' ●'}</button>
@@ -395,7 +395,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
           </div>
           {status && <p className="statusbar">
             <span>{!atBench ? '' : id && dirty(id) ? (bench.drafts[id]?.packages ? 'Orange bar: new. Save keeps it, ✕ or Remove leaves it out.' : 'Changed, not saved') : note || (id ? 'Saved' : '')}</span>
-            <span>{open.length} {open.length === 1 ? 'book' : 'books'} on the bench</span>
+            <span>{open.length} {open.length === 1 ? 'book' : 'books'} on deck</span>
           </p>}
         </div>
       </Frame>
@@ -405,15 +405,15 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
       {asking?.kind === 'window' && <Ask text="Save the changed books?" onCancel={shut} choices={[
         ['Yes', () => { shut(); if (open.filter(dirty).every((k) => commit(k))) closeWindow(win.key) }],
         ['No', () => { open.filter(dirty).forEach((k) => (stored(k) ? revert(k) : closeBook(k))); shut(); closeWindow(win.key) }]]} />}
-      {asking?.kind === 'delete' && <Ask text={`Move ${fileOf(record)} to Davy Jones' Locker?`} onCancel={shut}
-        choices={[['Delete', () => { store.remove('books', id); closeBook(id); shut() }]]} />}
+      {asking?.kind === 'delete' && <Ask text={`Send ${fileOf(record)} to Davy Jones' Locker?`} onCancel={shut}
+        choices={[['Yes', () => { store.remove('books', id); closeBook(id); shut() }]]} />}
       {asking?.kind === 'stale' && <Ask text="This book was changed elsewhere since you started editing it." onCancel={shut}
         choices={[['Save Anyway', () => { shut(); commit(id, true) }], ['Use Theirs', () => { revert(id); shut() }]]} />}
       {(asking?.kind === 'title' || asking?.kind === 'twins' || asking?.kind === 'about') && (
         <Dialog title="Chart Room" onClose={shut}>
           <div className="body">
             {asking.kind === 'title' && <p>This book needs a title before it can be saved.</p>}
-            {asking.kind === 'about' && <p>The Chart Room, a workbench for .bk files.</p>}
+            {asking.kind === 'about' && <p>The Chart Room, where .bk files are charted.</p>}
             {asking.kind === 'twins' && (twins.length === 0 ? <p>No other book has this title.</p> : <>
               <p>Books with the same title:</p>
               {twins.map((t) => <button key={t.id} type="button" className="button" onClick={() => { openOnBench(t.id); shut() }}>

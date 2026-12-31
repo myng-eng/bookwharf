@@ -4,7 +4,7 @@ This look was restarted as a plain 1995 desktop, where the only trace of Bookwha
 
 ## Books and awards
 
-The Chart Room (double click a .bk file) reads and edits books, adds one by hand or from a Carrier Gull package, and deletes to the Davy Jones' Locker. Still missing:
+The Chart Room (double click a .bk file) reads and edits books, adds one by hand or from a Carrier Gull crate, and deletes to the Davy Jones' Locker. Still missing:
 
 - Awards: an .awd file still shows "Open With".
 - Bulk adding.
@@ -13,7 +13,7 @@ The Chart Room (double click a .bk file) reads and edits books, adds one by hand
 
 ## Importing and translating
 
-Carrier Gull delivers a page from Amazon to The Chart Room as a package. Parrot translates highlighted text from the right-click menu. Still missing:
+Carrier Gull delivers a page from Amazon to The Chart Room as a crate. Parrot translates highlighted text from the right-click menu. Still missing:
 
 - Creating a new award while saying where a book was found.
 - Automatic translation of imports.

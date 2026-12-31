@@ -36,7 +36,7 @@ function Bookmark() {
       <p className="center">
         <a ref={link} className="button bookmarklet" draggable onClick={(e) => e.preventDefault()}><Icon name="courier" size={16} />Send to Gull (Amazon)</a>
       </p>
-      <p>3. On an Amazon book page, click the bookmark. A package arrives in the Chart Room.</p>
+      <p>3. On an Amazon book page, click the bookmark. A crate arrives in the Chart Room.</p>
       <p>Cannot drag? Click Copy, then paste it as a new bookmark's address.</p>
       <div className="buttons start-buttons">
         <button type="button" className="button" onClick={() => void copy()}>Copy</button>
@@ -127,7 +127,7 @@ function Boxes({ box, onClose }: { box: Box; onClose: () => void }) {
       <Message title="How to Use Carrier Gull" onClose={onClose}>
         <p>1. Open a book page on Amazon.</p>
         <p>2. Click <b>Send to Gull (Amazon)</b> on your bookmarks bar.</p>
-        <p>3. In the Chart Room, choose a book for the package and unpack it.</p>
+        <p>3. In the Chart Room, choose a book for the crate and unpack it.</p>
       </Message>
     )
   }

@@ -407,7 +407,7 @@ export function Clipper({ win, active }: { win: Win; active: boolean }) {
       {asking && (
         <Dialog title="Dragnet" onClose={() => setAsking(null)}>
           <div className="body">
-            <p>{asking === 'resume' ? `Resume import of ${page?.name}?` : 'Cancel this import?'}</p>
+            <p>{asking === 'resume' ? `Resume the haul from ${page?.name}?` : 'Cancel this haul?'}</p>
             <div className="buttons center">
               {asking === 'resume' ? <>
                 <button type="button" className="button default" onClick={() => setAsking(null)}>Resume</button>

@@ -80,7 +80,7 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
   if (!pack) {
     return unpacked
       ? <div className="floor"><div className="worksheet"><LastUnpacked /></div></div>
-      : <div className="floor empty"><p>No packages are waiting. Send a book page with Carrier Gull, or a list with Dragnet.</p></div>
+      : <div className="floor empty"><p>No crates are waiting. Send a book page with Carrier Gull, or haul in a list with Dragnet.</p></div>
   }
 
   const books = data.books.records
@@ -95,7 +95,7 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
   const extra = other[pack.id]
   const choices = [
     ...(match ? [[match.id, `${fileOf(match)} (suggested)`]] : []),
-    ...onBench.map((id) => [id, `${nameFor(id)} (on the bench)`]),
+    ...onBench.map((id) => [id, `${nameFor(id)} (on deck)`]),
     ...(extra && bookOf(extra) && extra !== match?.id && !onBench.includes(extra) ? [[extra, fileOf(bookOf(extra)!)]] : []),
     [NEW, 'A new .bk file'],
   ]
@@ -123,7 +123,7 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
               <button type="button" className="button x" aria-label={`Leave out ${c.label.toLowerCase()}`} onClick={() => repack({ ...pack, book: without(pack.book, c.key) })}>✕</button>
             </div>
           ))}
-          {!contents.length && <p>This package is empty.</p>}
+          {!contents.length && <p>This crate is empty.</p>}
         </section>
         <section className="sec">
           <h2 className="shead">Deliver to</h2>
@@ -135,8 +135,8 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
         {unpacked && <LastUnpacked />}
         <div className="buttons">
           <button type="button" className="button default" disabled={!contents.length}
-            onClick={() => { if (!unpackTo(pack.id, dest === NEW ? undefined : bookOf(dest))) onNothing() }}>Unpack to Bench</button>
-          <button type="button" className="button" onClick={() => setAsking('discard')}>Discard Package</button>
+            onClick={() => { if (!unpackTo(pack.id, dest === NEW ? undefined : bookOf(dest))) onNothing() }}>Unpack on Deck</button>
+          <button type="button" className="button" onClick={() => setAsking('discard')}>Discard Crate</button>
         </div>
       </div>
       {asking === 'find' && <Finder books={books} onClose={() => setAsking(null)}
@@ -144,7 +144,7 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
       {asking === 'discard' && (
         <Dialog title="Chart Room" onClose={() => setAsking(null)}>
           <div className="body">
-            <p>Discard the package for {nameOf(pack)}?</p>
+            <p>Discard the crate for {nameOf(pack)}?</p>
             <div className="buttons center">
               <button type="button" className="button" onClick={() => { discard(pack.id); setAsking(null) }}>Discard</button>
               <button type="button" className="button default" onClick={() => setAsking(null)}>Cancel</button>
