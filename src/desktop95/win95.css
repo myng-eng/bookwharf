@@ -219,6 +219,24 @@ u { text-underline-offset: 1px; }
 .flight { animation: fly 1.2s linear both; }
 @keyframes fill { from { width: 0; } to { width: 100%; } }
 @keyframes fly { from { transform: translateX(-110px); } to { transform: translateX(120px); } }
+.scene.haul { aspect-ratio: 10 / 3; }
+.scene.sink { aspect-ratio: 32 / 9; }
+.scene.haul svg, .scene.sink svg { display: block; }
+.casting-meter i { width: 30%; animation: trawl 1.2s linear infinite alternate; }
+.casting { animation: cast 1.2s ease-in-out infinite alternate; }
+.sinking { animation: sink 1s ease-in both; }
+@keyframes trawl { from { margin-left: 0; } to { margin-left: 70%; } }
+@keyframes cast { from { transform: translateY(-8px); } to { transform: translateY(6px); } }
+@keyframes sink { from { transform: translate(-70px, -20px); } to { transform: translate(140px, 22px); } }
+@media (prefers-reduced-motion: reduce) { .casting, .casting-meter i { animation: none; } }
+.to-locker { display: flex; align-items: center; gap: 12px; }
+.to-locker svg { flex: none; }
+.to-locker div { display: grid; gap: 8px; }
+.pane.files.locker { background-color: #0a3c68; background-position: right bottom, left bottom; background-repeat: no-repeat, repeat-x; }
+.pane.files.locker.empty { background-position: center bottom, left bottom; color: #fff; text-align: center; }
+.locker.empty p { margin: 8px; }
+.locker .icons:not(.list) { padding-bottom: 60px; }
+.locker .item:not(.picked) { color: #fff; }
 .bookmarklet { display: inline-flex; text-decoration: none; cursor: grab; }
 .listview { max-height: 132px; overflow: auto; flex: none; background: #fff; box-shadow: var(--sunken); padding: 2px; }
 .listview table { width: 100%; border-collapse: collapse; }

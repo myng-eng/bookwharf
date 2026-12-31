@@ -2,6 +2,7 @@
 import { type DragEvent, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { type Draft, type View, activate, change, closeBook, draftOf, getBench, newOnBench, openOnBench, recordOf, revert, save, show, useBench } from '../bench'
 import { BOOK_DRAG, fileName } from '../files'
+import { ToTheLocker, sendDown } from './Locker'
 import { Icon, type IconName } from '../icons'
 import { CHART, course, mark } from '../voyage'
 import {
@@ -33,11 +34,11 @@ export const openBindery = (id?: string) => {
 const SECTIONS = ['Intel', 'Book', 'Ships', "Captain's Log"]
 
 /** A message with its answers. The first is the default unless `cancel` is. */
-function Ask({ text, choices, onCancel }: { text: string; choices: [string, () => void][]; onCancel: () => void }) {
+function Ask({ text, choices, onCancel, toLocker }: { text: string; choices: [string, () => void][]; onCancel: () => void; toLocker?: boolean }) {
   return (
     <Dialog title="Chart Room" onClose={onCancel}>
       <div className="body">
-        <p>{text}</p>
+        {toLocker ? <ToTheLocker><p>{text}</p></ToTheLocker> : <p>{text}</p>}
         <div className="buttons center">
           {choices.map(([label, run], i) => <button key={label} type="button" className={i === 0 ? 'button default' : 'button'} onClick={run}>{label}</button>)}
           <button type="button" className="button" onClick={onCancel}>Cancel</button>
@@ -402,8 +403,8 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
       {asking?.kind === 'window' && <Ask text="Save the changed books?" onCancel={shut} choices={[
         ['Yes', () => { shut(); if (open.filter(dirty).every((k) => commit(k))) closeWindow(win.key) }],
         ['No', () => { open.filter(dirty).forEach((k) => (stored(k) ? revert(k) : closeBook(k))); shut(); closeWindow(win.key) }]]} />}
-      {asking?.kind === 'delete' && <Ask text={`Send ${fileOf(record)} to Davy Jones' Locker?`} onCancel={shut}
-        choices={[['Yes', () => { store.remove('books', id); closeBook(id); shut() }]]} />}
+      {asking?.kind === 'delete' && <Ask text={`Send ${fileOf(record)} to Davy Jones' Locker?`} onCancel={shut} toLocker
+        choices={[['Yes', () => { const name = fileOf(record); store.remove('books', id); closeBook(id); shut(); sendDown(name) }]]} />}
       {asking?.kind === 'stale' && <Ask text="This book was changed elsewhere since you started editing it." onCancel={shut}
         choices={[['Save Anyway', () => { shut(); commit(id, true) }], ['Use Theirs', () => { revert(id); shut() }]]} />}
       {(asking?.kind === 'title' || asking?.kind === 'twins' || asking?.kind === 'about') && (
