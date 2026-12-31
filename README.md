@@ -40,7 +40,7 @@ npm run dev
 npm test
 ```
 
-A push to `main` tests, builds and deploys to GitHub Pages. The same deploy serves the `desktop-95` branch, if there is one, at `/test/` with its own browser storage. After pushing to `desktop-95`, run the workflow on `main` to publish it.
+A push to `main` tests, builds and deploys to GitHub Pages. The same deploy serves the `desktop-95` branch, if there is one, at `/desktop-95/` with its own browser storage. After pushing to `desktop-95`, run the workflow on `main` to publish it.
 
 ## Adding from Amazon
 

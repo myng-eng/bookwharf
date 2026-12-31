@@ -18,16 +18,16 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      # The desktop-95 branch is served beside the app, at /test/. If it breaks, the app still deploys.
+      # The desktop-95 branch is served beside the app, at /desktop-95/. If it breaks, the app still deploys.
       - if: github.ref == 'refs/heads/main'
         continue-on-error: true
         run: |
           git fetch --depth=1 origin desktop-95
-          git worktree add "$RUNNER_TEMP/test" FETCH_HEAD
-          cd "$RUNNER_TEMP/test"
+          git worktree add "$RUNNER_TEMP/desktop-95" FETCH_HEAD
+          cd "$RUNNER_TEMP/desktop-95"
           npm ci
           npm run build
-          cp -r dist "$GITHUB_WORKSPACE/dist/test"
+          cp -r dist "$GITHUB_WORKSPACE/dist/desktop-95"
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:
