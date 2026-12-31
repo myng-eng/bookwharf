@@ -1,6 +1,6 @@
 # Desktop '95 design
 
-A mid-1990s desktop, reproduced at its own pixel sizes. Bookwharf shows in the `.map` and `.bty` files and in its pirate wording. What the main app has and this look leaves out is listed in [missing.md](missing.md).
+A mid-1990s desktop, reproduced at its own pixel sizes. Bookwharf shows in the `.treasure` and `.bty` files and in its pirate wording. What the main app has and this look leaves out is listed in [missing.md](missing.md).
 
 **Rule:** behave as the 1995 desktop did. Where a control of the period does nothing yet, grey it out. Do not add controls the period did not have.
 
@@ -17,7 +17,7 @@ Bookwharf is a pirate station. A book is treasure and an ebook is a ship that ca
 | Intel: Bounty List, Tavern Rumour, Captain's Hunch | `vias`: `award`, `social`, `personal` |
 | Ships, Captain's Log | `ebooks`, `notes` |
 | Carrier Gull, Parrot, Dragnet, Chart Room | `courier`, `phrasebook`, `clipper`, `bindery` |
-| `.map`, `.bty` | `.bk`, `.awd` |
+| `.treasure`, `.bty` | `.bk`, `.awd` |
 | Davy Jones' Locker | `Recycle Bin/` |
 | Crate, Deck | `packages`, `bench` |
 | Haul (a Dragnet list in progress) | `clipper` job |
@@ -42,20 +42,20 @@ Only the wording changes: code, saved files and this document's Data section kee
 
 - **Folder window:** File, Edit, View, Help; files as large icons; status bar. A folder inside opens its own window. The toolbar is off until chosen from View.
 - **Explorer:** Start, Programs, Explorer. Folder tree, toolbar, details view; folders open in place.
-- **Files:** Ctrl or Cmd click adds to the selection, Shift click or Shift with arrows takes a run, Ctrl+A takes all. Right-click a .map file: Open, Open Ship Link, Add Intel, Delete, Properties. Delete and Alt+Enter work from the keyboard. Add Intel puts one entry on every selected book that lacks it.
+- **Files:** Ctrl or Cmd click adds to the selection, Shift click or Shift with arrows takes a run, Ctrl+A takes all. Right-click a .treasure file: Open, Open Ship Link, Add Intel, Delete, Properties. Delete and Alt+Enter work from the keyboard. Add Intel puts one entry on every selected book that lacks it.
 - **Properties:** a sheet for one book with General, Ships, Intel and Captain's Log. It only reads; the Chart Room edits.
 - **Book columns:** Details view of Books also shows Author, Treasure and Work Left.
 - **Views:** Large Icons, Small Icons, List, Details. Arrange Icons by name, type, size or date. Size and date come from the record.
 - Move by the title bar, resize from any side, double click the title bar to maximize. With the title bar focused, arrows move and Shift with arrows resizes.
 - **Control Panel:** Start, Settings, or inside My Computer. Network (repository, token, Sync Now) and Backup, each a property sheet with OK, Cancel and Apply: a window that moves and leaves the desktop usable, not a modal box. Removing the token asks first.
 - **Carrier Gull:** desktop or Start, Programs. A three step setup wizard on the first run; afterwards a program window with its sources and bookmark. Each website it reads is one entry in `SOURCES` (`src/desktop95/courier.ts`) with its own bookmark. A page that arrives becomes a crate in The Chart Room. Carrier Gull makes no files.
-- **The Chart Room:** where .map files are charted, opened maximized by a double click. A worksheet in the order Intel, Book, Ships, Captain's Log; the book on a cutting mat; a list of work left, where clicking an item goes to its part of the worksheet; a tab for each open book. Home, Deck and Crates are tabs under the toolbar, which holds only actions; the menus list everything the toolbar does. Nothing changes until Save.
+- **The Chart Room:** where .treasure files are charted, opened maximized by a double click. A worksheet in the order Intel, Book, Ships, Captain's Log; the book on a cutting mat; a list of work left, where clicking an item goes to its part of the worksheet; a tab for each open book. Home, Deck and Crates are tabs under the toolbar, which holds only actions; the menus list everything the toolbar does. Nothing changes until Save.
 - **Dragnet:** desktop or Start, Programs. A wizard with a tree of its steps, any of which can be opened, that reads a list of books from a Wikipedia page or pasted tables: which tables, then for each one its columns, its details and the rows to check, then the award, then a summary. Each source only gives tables of text (`src/desktop95/clipper.ts`), so everything after that is shared. It sends one crate to The Chart Room.
 - **Lists:** a Dragnet crate is unpacked all at once and saved without going by way of the deck. Books already there only get the Intel entry. Undo Unpack takes back what has not been edited since.
 - **Home:** the Chart Room's first screen. A chart of every book, one segment for each item of the work list; finished means none is missing. Click a column heading to sort by it; under a check, what is missing comes first.
-- **Home folder:** asked once on each device before the Chart Room shows anything. Only Books holds .map files. The indexing bar is for show: nothing is indexed or stored.
+- **Home folder:** asked once on each device before the Chart Room shows anything. Only Books holds .treasure files. The indexing bar is for show: nothing is indexed or stored.
 - **Crates:** data about one book, waiting in the Chart Room until unpacked or discarded. Deliver to a suggested book (same Amazon product, else same title), one on deck, one found by name, or a new file. Unpacking replaces nothing: empty fields fill, different values are offered with Use and ✕, and what is new has an orange bar until saved. A draft dropped unsaved sends its crate back.
-- **Drag and drop:** a .map file from a folder or Explorer onto the Chart Room opens it; in Crates it becomes the destination. Holding it over a taskbar button raises that window.
+- **Drag and drop:** a .treasure file from a folder or Explorer onto the Chart Room opens it; in Crates it becomes the destination. Holding it over a taskbar button raises that window.
 - **Names:** one title and one author, each written in several labelled ways. The star picks the one shown; until then the original is.
 - **Parrot:** all translation. Highlight text, right-click, Translate. It never changes the text.
 - **Drawn controls:** drop-down lists (`shell/Select.tsx`) and tips (`data-tip`, `shell/Tooltip.tsx`) are drawn here, not left to the browser. Highlighted text is navy.

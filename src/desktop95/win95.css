@@ -124,7 +124,7 @@ u { text-underline-offset: 1px; }
 .details.books th.author { width: 110px; }
 .details.books th.treasure { width: 90px; }
 .details.books th.left { width: 62px; }
-.details.books th.type { width: 56px; }
+.details.books th.type { width: 92px; }
 .details td.left { text-align: right; }
 .details td { text-overflow: ellipsis; }
 .details td { height: 17px; padding: 0 6px; overflow: hidden; white-space: nowrap; }

@@ -15,7 +15,7 @@ The two catalogs are separate, so switching does not carry books across. The one
 
 ## Desktop 95
 
-Books and awards show as `.map` and `.bty` files, one each, and are saved as `.bk` and `.awd`. Connect it to GitHub under Start, Settings, Control Panel, Network, with a token as described below. See [design.md](src/desktop95/design.md) and [missing.md](src/desktop95/missing.md).
+Books and awards show as `.treasure` and `.bty` files, one each, and are saved as `.bk` and `.awd`. Connect it to GitHub under Start, Settings, Control Panel, Network, with a token as described below. See [design.md](src/desktop95/design.md) and [missing.md](src/desktop95/missing.md).
 
 ## Develop
 
