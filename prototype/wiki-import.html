@@ -19,6 +19,7 @@
   .col { display: inline-block; margin: 0 12px 4px 0 }
   .all { border-top: 1px dashed #8886; padding-top: 6px; margin-top: 4px }
   .all > select { width: 11em }
+  option.found { color: GrayText }
 </style>
 <h1>Wikipedia award import (prototype)</h1>
 <p>Nothing is saved. Load a page, check the tables and columns, then review the books.</p>
@@ -214,7 +215,7 @@ function attributes(table) {
     ...FIELDS.filter((f) => !(f in table.set)).map((field) => {
       const value = detected(table, field)
       const short = value.length > 60 ? `${value.slice(0, 60)}…` : value
-      return el('option', { value: field, disabled: !!value }, value ? `${NAMES[field]} (detected: ${short})` : NAMES[field])
+      return el('option', { value: field, className: value ? 'found' : '' }, value ? `${NAMES[field]} (override, detected: ${short})` : NAMES[field])
     }))
   const added = Object.keys(table.set).map((field) => {
     const input = el('input', { value: table.set[field], size: field === 'category' ? 40 : 16,
@@ -222,7 +223,8 @@ function attributes(table) {
     if (field === 'result') input.setAttribute('list', 'results')
     const remove = el('button', { type: 'button', ariaLabel: `Remove ${NAMES[field]}`,
       onclick: () => { delete table.set[field]; showTables(); refresh() } }, '✕')
-    return el('span', { className: 'col' }, el('label', {}, `${NAMES[field]} `, input), remove)
+    const label = detected(table, field) ? `${NAMES[field]} (override) ` : `${NAMES[field]} `
+    return el('span', { className: 'col' }, el('label', {}, label, input), remove)
   })
   return el('div', { className: 'all' }, ...added, add)
 }
