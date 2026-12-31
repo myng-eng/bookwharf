@@ -54,7 +54,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
       { label: 'Arrange Icons', key: 8, items: (Object.keys(ORDERS) as Order[]).map((o): Entry => ({ label: ORDERS[o], key: 3, dot: order.by === o, run: () => setOrder({ by: o, reverse: false }) })) },
       { label: 'Options...' },
     ] },
-    ...(explorer ? [{ label: 'Tools', items: [{ label: 'Find' }, { label: 'Go to...' }] as Entry[] }] : []),
+    ...(explorer ? [{ label: 'Tools', items: [{ label: 'Find', run: () => openWindow('find') }, { label: 'Go to...' }] as Entry[] }] : []),
     { label: 'Help', items: [{ label: 'Help Topics' }, null, { label: 'About' }] },
   ]
 

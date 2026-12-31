@@ -237,6 +237,11 @@ u { text-underline-offset: 1px; }
 /* Text can be highlighted in windows, for Copy and Translate. */
 .frame { user-select: text; }
 .titlebar, .menubar, .toolbar, .tools, .statusbar, .booktabs, button, th { user-select: none; }
+.taskmenu { position: absolute; bottom: calc(100% + 1px); }
+.startmenu .menu.sub .text { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.find { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 6px; }
+.find .line { flex: 1; margin: 0; }
+.listview.results { flex: 1; min-height: 0; max-height: none; margin: 0 2px 2px; }
 .textmenu { position: fixed; z-index: 90; }
 .textmenu .menu { position: relative; }
 .textmenu .menu .menu.sub { position: absolute; }
@@ -306,6 +311,7 @@ div.cover b { font-size: 13px; line-height: 16px; }
 .chart { flex: 1; min-width: 0; overflow: auto; padding: 2px; background: #fff; box-shadow: var(--sunken); }
 .chart table { width: 100%; min-width: 640px; border-collapse: collapse; table-layout: fixed; }
 .chart th { position: sticky; top: -2px; height: 18px; padding: 0 3px; overflow: hidden; background: var(--face); box-shadow: var(--out); font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+.chart th button { width: 100%; height: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: inherit; }
 .chart th.who { width: 20%; text-align: left; }
 .chart th.sum { width: 74px; text-align: left; }
 .chart td { height: 23px; padding: 0 3px; overflow: hidden; border-bottom: 1px solid #dfdfdf; white-space: nowrap; text-overflow: ellipsis; }

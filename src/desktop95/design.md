@@ -31,8 +31,9 @@ Only the wording changes: code, saved files and this document's Data section kee
 ## Screen
 
 - **Desktop:** teal. My Computer, Network Neighborhood, Davy Jones' Locker, Books, Awards, Carrier Gull, Parrot, Dragnet. Icons drag; double click or Enter opens. A selected name is dithered blue with a dotted edge.
-- **Taskbar:** Start, one button per window, a tray with the clock.
-- **Start menu:** a grey side banner reading "Desktop 95"; Programs, Documents, Settings, Find, Help, Run, Shut Down.
+- **Taskbar:** Start, one button per window, a tray with the clock. Right-click: Cascade, Minimize All Windows.
+- **Start menu:** a grey side banner reading "Desktop 95"; Programs, Documents, Settings, Find, Help, Run, Shut Down. Documents lists the last 12 books opened or saved on this device.
+- **Find:** Start, Find, or Tools in Explorer. Find Now lists books by any title or author, ships' included, without accents. Double click opens one in The Chart Room.
 
 ## Windows
 
@@ -45,7 +46,7 @@ Only the wording changes: code, saved files and this document's Data section kee
 - **The Chart Room:** the workbench for .bk files, opened maximized by a double click. A worksheet in the order Intel, Book, Ships, Captain's Log; the book on a cutting mat; a list of work left, where clicking an item goes to its part of the worksheet; a tab for each open book. Home, Bench and Packages are tabs under the toolbar, which holds only actions; the menus list everything the toolbar does. Nothing changes until Save.
 - **Dragnet:** desktop or Start, Programs. A wizard with a tree of its steps, any of which can be opened, that reads a list of books from a Wikipedia page or pasted tables: which tables, then for each one its columns, its details and the rows to check, then the award, then a summary. Each source only gives tables of text (`src/desktop95/clipper.ts`), so everything after that is shared. It sends one package to The Chart Room.
 - **Lists:** a Dragnet package is unpacked all at once and saved without going by way of the bench. Books already there only get the Intel entry. Undo Unpack takes back what has not been edited since.
-- **Home:** the Chart Room's first screen. A chart of every book, one segment for each item of the work list; finished means none is missing.
+- **Home:** the Chart Room's first screen. A chart of every book, one segment for each item of the work list; finished means none is missing. Click a column heading to sort by it; under a check, what is missing comes first.
 - **Home folder:** asked once on each device before the Chart Room shows anything. Only Books holds .bk files. The indexing bar is for show: nothing is indexed or stored.
 - **Packages:** data about one book, waiting in the Chart Room until unpacked or discarded. Deliver to a suggested book (same Amazon product, else same title), one on the bench, one found by name, or a new file. Unpacking replaces nothing: empty fields fill, different values are offered with Use and ✕, and what is new has an orange bar until saved. A draft dropped unsaved sends its package back.
 - **Drag and drop:** a .bk file from a folder or Explorer onto the Chart Room opens it; in Packages it becomes the destination. Holding it over a taskbar button raises that window.

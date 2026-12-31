@@ -1,10 +1,12 @@
 // The Chart Room's first screen: how finished each book is. And the question it asks before that.
 import { useEffect, useState } from 'react'
 import { openOnBench } from '../bench'
+import { type ChartOrder, type Column, chartSorted } from '../chart'
 import { FOLDERS, childFolders, fileName } from '../files'
 import { Icon } from '../icons'
 import { type Book, newBook } from '../model'
 import { shownName } from '../names'
+import { usePref } from '../prefs'
 import { useStore } from '../store'
 import { work } from '../work'
 import { Dialog } from './Dialog'
@@ -14,15 +16,21 @@ const PARTS = work(newBook()).map((w) => w.short)
 export function Home() {
   const { data } = useStore()
   const [picked, setPicked] = useState('')
-  const rows = data.books.records.map((b: Book) => {
+  const [order, setOrder] = usePref<ChartOrder>('chart-order', { by: 'progress', reverse: false })
+  const rows = chartSorted(data.books.records.map((b: Book) => {
     const checks = work(b)
     return { id: b.id, name: fileName(shownName(b, 'title'), 'bk'), author: shownName(b, 'author'), checks, done: checks.filter((c) => c.done).length }
-  }).sort((a, b) => b.done - a.done || a.name.localeCompare(b.name))
+  }), order)
+  const head = (by: Column, label: string, className?: string) => (
+    <th key={label} className={className} aria-sort={order.by === by ? (order.reverse ? 'descending' : 'ascending') : undefined}>
+      <button type="button" onClick={() => setOrder({ by, reverse: order.by === by && !order.reverse })}>{label}</button>
+    </th>
+  )
   return (
     <div className="floor">
       <div className="chart">
         <table>
-          <thead><tr><th className="who">Book</th><th className="who">Author</th>{PARTS.map((p) => <th key={p}>{p}</th>)}<th className="sum">Progress</th></tr></thead>
+          <thead><tr>{head('name', 'Book', 'who')}{head('author', 'Author', 'who')}{PARTS.map((p, n) => head(n, p))}{head('progress', 'Progress', 'sum')}</tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className={picked === r.id ? 'on' : ''} tabIndex={0} onClick={() => setPicked(r.id)} onDoubleClick={() => openOnBench(r.id)}

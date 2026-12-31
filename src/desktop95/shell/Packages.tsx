@@ -4,9 +4,10 @@ import { discard, repack, unpackTo, useBench } from '../bench'
 import { SOURCES } from '../courier'
 import { BOOK_DRAG, fileName } from '../files'
 import { Icon } from '../icons'
-import { type Book, fold } from '../model'
+import type { Book } from '../model'
 import { shownName } from '../names'
 import { type Package, contentsOf, suggest, without } from '../packages'
+import { findBooks } from '../search'
 import { useStore } from '../store'
 import { Dialog } from './Dialog'
 import { LastUnpacked, ShipmentSheet } from './Shipment'
@@ -18,11 +19,7 @@ const nameOf = (p: Package) => p.book.title || 'Untitled'
 function Finder({ books, onPick, onClose }: { books: Book[]; onPick: (id: string) => void; onClose: () => void }) {
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState('')
-  const words = fold(query).split(/\s+/).filter(Boolean)
-  const found = books.filter((b) => {
-    const hay = fold([b.title, ...b.altTitles, b.author, ...b.altAuthors].join(' '))
-    return words.every((w) => hay.includes(w))
-  }).sort((a, b) => fileOf(a).localeCompare(fileOf(b)))
+  const found = findBooks(books, query).sort((a, b) => fileOf(a).localeCompare(fileOf(b)))
   const chosen = found.find((b) => b.id === picked) ?? found[0]
   return (
     <Dialog title="Deliver to Another Book" onClose={onClose}>

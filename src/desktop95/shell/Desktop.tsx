@@ -1,10 +1,12 @@
 import { type PointerEvent as ReactPointer, useEffect, useRef, useState } from 'react'
-import { BOOK_DRAG, FOLDERS, type FolderId, type Item, isFolder } from '../files'
+import { recentBooks } from '../bench'
+import { BOOK_DRAG, FOLDERS, type FolderId, type Item, fileName, isFolder } from '../files'
 import { Icon, type IconName } from '../icons'
+import { shownName } from '../names'
 import { usePref } from '../prefs'
 import { store, useStore } from '../store'
 import type { Status } from '../sync'
-import { type Win, area, focusWindow, minimize, openWindow, rescale, topOf, useWindows } from '../wm'
+import { type Win, area, cascadeAll, focusWindow, minimize, minimizeAll, openWindow, rescale, scale, topOf, useWindows } from '../wm'
 import { Courier, CourierSettings, Setup, openCourier } from './Courier'
 import { Bindery, openBindery } from './Bindery'
 import { Clipper, openClipper } from './Clipper'
@@ -12,6 +14,7 @@ import { Dialog } from './Dialog'
 import { Phrasebook, openPhrasebook } from './Phrasebook'
 import { TextMenu } from './TextMenu'
 import { Tooltip } from './Tooltip'
+import { Find } from './Find'
 import { FolderWindow } from './Folder'
 import { drag } from './Frame'
 import { type Entry, List, useOutside } from './Menu'
@@ -62,7 +65,7 @@ function Icons() {
   )
 }
 
-const START: Entry[] = [
+const startEntries = (documents: Entry[]): Entry[] => [
   { label: 'Programs', icon: 'programs', items: [
     { label: 'Accessories', icon: 'programs', items: [{ label: '(Empty)' }] },
     { label: 'StartUp', icon: 'folder', items: [{ label: '(Empty)' }] },
@@ -73,12 +76,12 @@ const START: Entry[] = [
     { label: 'Chart Room', icon: 'bindery', run: () => openBindery() },
     { label: 'Dragnet', icon: 'clipper', run: openClipper },
   ] },
-  { label: 'Documents', icon: 'documents', items: [{ label: '(Empty)' }] },
+  { label: 'Documents', icon: 'documents', items: documents.length ? documents : [{ label: '(Empty)' }] },
   { label: 'Settings', icon: 'settings', items: [
     { label: 'Control Panel', icon: 'cpanel', run: () => openWindow('folder', 'cpanel') },
     { label: 'Taskbar...', icon: 'app' },
   ] },
-  { label: 'Find', icon: 'find', items: [{ label: '(Empty)' }] },
+  { label: 'Find', icon: 'find', items: [{ label: 'Files or Folders...', icon: 'find', run: () => openWindow('find') }] },
   { label: 'Help', icon: 'help' },
   { label: 'Run...', icon: 'run' },
   null,
@@ -94,8 +97,9 @@ const PROGRAMS = {
   bindery: { title: 'Chart Room', icon: 'bindery' },
   phrasebook: { title: 'Parrot', icon: 'phrasebook' },
   clipper: { title: 'Dragnet', icon: 'clipper' },
+  find: { title: 'Find: All Files', icon: 'find' },
 } as const
-const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, bindery: Bindery, phrasebook: Phrasebook, clipper: Clipper }
+const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, bindery: Bindery, phrasebook: Phrasebook, clipper: Clipper, find: Find }
 
 const titleOf = (w: Win) => {
   if (w.app !== 'folder' && w.app !== 'explorer') return PROGRAMS[w.app]
@@ -110,12 +114,27 @@ const SAVE_STATE: Record<Status['state'], string> = {
 function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
   const [start, setStart] = useState(false)
   const ref = useOutside(start, () => setStart(false))
-  const { status } = useStore()
+  const { status, data } = useStore()
+  const [menu, setMenu] = useState<{ x: number } | null>(null)
+  const menuRef = useOutside(!!menu, () => setMenu(null))
+  // Read afresh each time the menu shows. A book since deleted drops out.
+  const documents = !start ? [] : recentBooks().flatMap((id): Entry[] => {
+    const book = data.books.records.find((b) => b.id === id)
+    return book ? [{ label: fileName(shownName(book, 'title'), 'bk'), icon: 'bk', run: () => openBindery(id) }] : []
+  })
   // A file held over a window's button brings that window up, so it can be dropped there.
   const hover = useRef(0)
   const stay = () => clearTimeout(hover.current)
   return (
-    <nav className="taskbar" aria-label="Taskbar">
+    <nav className="taskbar" aria-label="Taskbar"
+      onContextMenu={(e) => {
+        e.preventDefault()
+        if ((e.target as Element).closest('.startmenu, .taskmenu')) return
+        setStart(false)
+        // The keyboard's menu key gives no position.
+        const x = e.clientX || (e.target as Element).getBoundingClientRect().left
+        setMenu({ x: Math.max(0, Math.min(x / scale, innerWidth / scale - 180)) })
+      }}>
       <div ref={ref}>
         <button type="button" className="button start" aria-haspopup="menu" aria-expanded={start} onClick={() => setStart(!start)}>
           <Icon name="computer" size={16} />Start
@@ -123,7 +142,7 @@ function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
         {start && (
           <div className="startmenu">
             <span className="banner" aria-hidden="true">Desktop <b>95</b></span>
-            <List items={START} icon={32} onDone={() => setStart(false)} />
+            <List items={startEntries(documents)} icon={32} onDone={() => setStart(false)} />
           </div>
         )}
       </div>
@@ -147,6 +166,18 @@ function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
         })}
       </div>
       <Tray note={SAVE_STATE[status.state]} />
+      {menu && (
+        <div className="taskmenu" ref={menuRef} style={{ left: menu.x }}>
+          <List onDone={() => setMenu(null)} items={[
+            { label: 'Cascade', run: windows.length ? cascadeAll : undefined },
+            { label: 'Tile Horizontally', key: 5 },
+            { label: 'Tile Vertically', key: 5 },
+            { label: 'Minimize All Windows', run: windows.some((w) => !w.min) ? minimizeAll : undefined },
+            null,
+            { label: 'Properties', key: 1 },
+          ]} />
+        </div>
+      )}
     </nav>
   )
 }

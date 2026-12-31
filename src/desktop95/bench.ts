@@ -61,7 +61,12 @@ export const draftOf = (book: Book, base = book.updatedAt): Draft => ({ book, ti
 export const recordOf = (d: Draft): Book => tidyNames(withRows(withRows(d.book, 'title', d.titles), 'author', d.authors))
 
 export const show = (view: View) => set({ ...bench, view })
+/** As many as the Documents menu has room for. */
+const RECENT = 12
+export const recentBooks = () => readPref<string[]>('recent', [])
+const remember = (id: string) => writePref('recent', [id, ...recentBooks().filter((k) => k !== id)].slice(0, RECENT))
 export function openOnBench(id: string) {
+  remember(id)
   set({ ...bench, view: 'bench', open: bench.open.includes(id) ? bench.open : [...bench.open, id], active: id })
 }
 const blankDraft = (): Draft => {
@@ -109,6 +114,7 @@ export function save(id: string) {
   const record = recordOf(draft)
   if (!record.title) return false
   store.put('books', record)
+  remember(id)
   set({ ...bench, drafts: dropDraft(id) })
   return true
 }
