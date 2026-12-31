@@ -1,22 +1,15 @@
 import { Chooser } from './Chooser'
-import { Review } from './Review'
-import { Translate, useTranslate } from './Translate'
-import { type KeyboardEvent, useRef, useState } from 'react'
+import { Translate } from './Translate'
+import { type KeyboardEvent, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Area, Choice, Cover, Language, Link, NameFields, Select, Text } from '../fields'
-import { FormHead, SAVE_STATE, Section, useConfirm } from '../layout'
+import { FormHead, SAVE_STATE, Section } from '../layout'
 import {
   AVAILABILITY, type Award, type AwardResult, type Book, EBOOK_STATUS, type Ebook, RESULTS, VIA_TYPES, type Via, availability,
-  coverUrl, isShortLink, languageName, linkedCover, newAward, newBook, newEbook, newVia, sameTitle, shownAuthor, textLang, tidyNames,
+  coverUrl, isShortLink, languageName, linkedCover, newAward, newEbook, newVia, sameTitle, shownAuthor, textLang,
 } from '../model'
-import { type Choosing, choosing, chosen } from '../choosing'
-import { offerClose } from '../closetab'
-import { parseDraft } from '../data'
-import { untouched, useBackAsCancel } from '../discard'
-import { back, closeWindow, swap } from '../nav'
-import { readPref, writePref } from '../prefs'
 import { store, useStore } from '../store'
-import { Window } from '../window'
+import { useTranslatedNames } from '../translated'
 
 function QuickAward({ onDone, onCancel }: { onDone: (id: string) => void; onCancel: () => void }) {
   const [title, setTitle] = useState('')
@@ -128,63 +121,22 @@ export function FoundVia({ note, vias, awards, onChange, focusFirst, create = ne
 const TABS = { general: 'General', ebooks: 'Ebooks', via: 'Found via', notes: 'Notes' }
 type Tab = keyof typeof TABS
 
-export function BookForm({ id }: { id: string }) {
+/** The editor for one .bk file. `onDone` returns to reading it, or closes the window after a new book. */
+export function BookForm({ book, isNew, onChange, onDone, onCancel, onDelete, ask }: {
+  book: Book; isNew: boolean; onChange: (book: Book) => void
+  onDone: () => void; onCancel: () => void; onDelete: () => void
+  ask: (text: string, action: string) => Promise<boolean>
+}) {
   const [tab, setTab] = useState<Tab>('general')
+  const ids = useId()
   const { data, status } = useStore()
-  const isNew = id === 'new'
-  // A new book stays a local draft until Save puts it in the catalog.
-  const [draft, setDraft] = useState<Book>(() => (isNew && parseDraft('books', readPref('draft', null))) || newBook())
-  const stored = data.books.records.find((b) => b.id === (isNew ? draft.id : id))
-  const [deleted, setDeleted] = useState(false)
   // Where keyboard focus goes when the entry that held it is removed.
   const ebooksHeading = useRef<HTMLHeadingElement>(null)
   const ebookChoice = useRef<HTMLDivElement>(null)
   const [coverOpen, setCoverOpen] = useState(false)
-  const [reviewing, setReviewing] = useState('')
-  const [ask, dialog] = useConfirm()
-  // Boxes for Amazon's text beside the English, once translated. After a reload the plain fields show the result.
-  const [translated, setTranslated] = useState<Record<'title' | 'author' | 'description', Choosing> | null>(null)
-  const book = stored ?? (isNew ? draft : undefined)
-  const title = isNew ? 'Add book' : 'Edit book'
-  const fill = useRef<(english: string[]) => void>(() => {})
-  const imported = isNew && !!book && readPref<{ id: string } | null>('filled', null)?.id === book.id
-  const translation = useTranslate(
-    book?.language ?? '', [book?.title ?? '', book?.author ?? '', book?.description ?? ''], (english) => fill.current(english),
-    imported && !translated && !reviewing,
-    // Not by itself for a draft that already holds other versions.
-    !book?.altDescription && !book?.altTitles.length,
-  )
-
-  const cancel = async () => {
-    if (!book) return
-    if (!untouched('books', book) && !(await ask('Discard what you entered for this book?', 'Discard'))) return
-    setDeleted(true)
-    writePref('draft', null)
-    closeWindow()
-    offerClose()
-  }
-  useBackAsCancel('books', isNew, () => void cancel())
-
-  if (deleted) return null
-  if (!book) {
-    return (
-      <Window kind="Book" label="Book not found" onClose={closeWindow}>
-        <div className="empty">
-          <h1>Book not found</h1>
-          <p>{status.state === 'saving' ? 'Still fetching from GitHub.' : 'It may have been deleted on another device.'}</p>
-          <p><a href="#/books">Back to books</a></p>
-        </div>
-      </Window>
-    )
-  }
-  const set = (part: Partial<Book>) => {
-    const next = { ...book, ...part }
-    if (stored) store.put('books', next)
-    else {
-      setDraft(next)
-      writePref('draft', next)
-    }
-  }
+  const set = (part: Partial<Book>) => onChange({ ...book, ...part })
+  const { translated, translation, apply } = useTranslatedNames(book, set, false)
+  const title = isNew ? 'New book' : 'Edit book'
   const setEbook = (eid: string, part: Partial<Ebook>) =>
     set({ ebooks: book.ebooks.map((x) => (x.id === eid ? { ...x, ...part } : x)) })
   const group = AVAILABILITY.find((a) => a.key === availability(book))!
@@ -211,95 +163,15 @@ export function BookForm({ id }: { id: string }) {
       : fromEbook && 'Used instead of the ebook link’s cover. Clear this box to go back.')
     : fromEbook && 'This cover comes from your ebook link. Paste a link here only to replace it.'
   const twins = isNew ? sameTitle(book, data.books.records) : []
-  const filled = readPref<{ id: string; format: string } | null>('filled', null)
-  const fromAmazon = isNew && filled?.id === book.id ? filled : null
-  const target = fromAmazon ? data.books.records.find((b) => b.id === reviewing) : undefined
-  const addToExisting = (merged: Book) => {
-    setDeleted(true)
-    writePref('draft', null)
-    store.put('books', merged)
-    swap(`books/${merged.id}`)
-    offerClose(merged.title || merged.altTitles[0])
-  }
   const names = ['title', 'author'] as const
-  fill.current = ([title, author, description]) => {
-    const pair = (value: string | undefined, english: string, alts: string[] = []) => choosing([
-      { label: 'Amazon', value, column: 0, role: 'main' },
-      ...alts.map((a) => ({ label: 'Added', value: a, column: 0 as const, role: 'alt' as const })),
-      { label: 'Amazon · English', value: english, column: 1, role: 'alt' },
-    ])
-    const next = {
-      title: pair(book.title, title, book.altTitles),
-      author: pair(book.author, author, book.altAuthors),
-      description: pair(book.description, description),
-    }
-    setTranslated(next)
-    apply(next)
-  }
-  const apply = (next: NonNullable<typeof translated>) => {
-    setTranslated(next)
-    const title = chosen(next.title), author = chosen(next.author), description = chosen(next.description)
-    set({
-      title: title.main, altTitles: title.alts, author: author.main, altAuthors: author.alts,
-      description: description.main || undefined, altDescription: description.alts[0] || undefined,
-    })
-  }
-  const commit = () => {
-    if (!stored) {
-      store.put('books', tidyNames(book))
-      writePref('draft', null)
-    } else if (JSON.stringify(tidyNames(book)) !== JSON.stringify(book)) {
-      store.put('books', tidyNames(book))
-    }
-  }
-  // Done goes back to the info screen; a new book has none behind it.
-  const save = () => {
-    if (!book.title.trim()) return
-    commit()
-    if (!isNew) return void back(`books/${book.id}`)
-    closeWindow()
-    offerClose(book.title.trim())
-  }
-  // Closing an edit is like Done, and closing a new book is like Cancel.
-  const close = () => {
-    if (isNew) return void cancel()
-    if (stored && book.title.trim()) commit()
-    closeWindow()
-  }
-  const remove = async () => {
-    if (!(await ask(`Delete "${book.title || 'Untitled'}" from your catalog? This also removes it on your other devices.`, 'Delete book'))) return
-    setDeleted(true)
-    store.remove('books', book.id)
-    closeWindow()
-  }
 
   return (
-    <Window kind="Book" label={title} onClose={close}>
-      {target ? <Review target={target} from={tidyNames(book)} onBack={() => setReviewing('')} onConfirm={addToExisting} /> : <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); save() }}>
+      <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); if (book.title.trim()) onDone() }}>
         <FormHead title={title} submit={isNew ? 'Save' : 'Done'} done={!!book.title.trim()} other={isNew
-          ? <button type="button" className="button" onClick={() => void cancel()}>Cancel</button>
-          : <button type="button" className="button" onClick={() => void remove()}>Delete book</button>}>
+          ? <button type="button" className="button" onClick={onCancel}>Cancel</button>
+          : <button type="button" className="button" onClick={onDelete}>Delete book</button>}>
           {!isNew && !!book.title.trim() && SAVE_STATE[status.state]}
         </FormHead>
-
-        {fromAmazon && (
-          <div className="filled">
-            <Cover src={cover} />
-            <div>
-              <h2>Filled from Amazon{fromAmazon.format && ` (${fromAmazon.format})`}</h2>
-              {twins.length === 0
-                ? <p>Check it, add how you found it, then Save.</p>
-                : twins.map((b) => (
-                  <div key={b.id}>
-                    <p>Already in your catalog: <a href={`#/books/${b.id}`}>{b.title || b.altTitles[0]}{b.author && `, ${b.author}`}</a></p>
-                    <button type="button" className="button" onClick={() => setReviewing(b.id)}>
-                      {book.ebooks.length > 0 ? 'Add this ebook to it' : 'Add these details to it'}
-                    </button>
-                  </div>
-                ))}
-            </div>
-          </div>
-        )}
 
         <div className="proptabs" role="tablist" aria-label="Book properties" onKeyDown={(e) => {
           const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
@@ -307,19 +179,19 @@ export function BookForm({ id }: { id: string }) {
           const keys = Object.keys(TABS) as Tab[]
           const next = keys[(keys.indexOf(tab) + step + keys.length) % keys.length]
           setTab(next)
-          e.currentTarget.querySelector<HTMLElement>(`#tab-${next}`)?.focus()
+          e.currentTarget.querySelector<HTMLElement>(`[id$="tab-${next}"]`)?.focus()
         }}>
           {(Object.keys(TABS) as Tab[]).map((k) => (
-            <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls={`panel-${k}`}
+            <button key={k} type="button" role="tab" id={`${ids}tab-${k}`} aria-selected={tab === k} aria-controls={`${ids}panel-${k}`}
               tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)}>{TABS[k]}</button>
           ))}
         </div>
 
-        <div role="tabpanel" id="panel-via" aria-labelledby="tab-via" hidden={tab !== 'via'}>
+        <div role="tabpanel" id={`${ids}panel-via`} aria-labelledby={`${ids}tab-via`} hidden={tab !== 'via'}>
           <FoundVia vias={book.vias} awards={data.awards.records} onChange={(vias) => set({ vias })} />
         </div>
 
-        <div role="tabpanel" id="panel-general" aria-labelledby="tab-general" hidden={tab !== 'general'}>
+        <div role="tabpanel" id={`${ids}panel-general`} aria-labelledby={`${ids}tab-general`} hidden={tab !== 'general'}>
         <Section name="Book">
           <Translate language={book.language} {...translation} />
           {translated ? (['title', 'author'] as const).map((f) => (
@@ -328,7 +200,7 @@ export function BookForm({ id }: { id: string }) {
           )) : (
           <NameFields record={book} fields={[...names]} onChange={set} first={isNew} titleNote={isNew && (
             <div className="twins" role="status">
-              {twins.length > 0 && !fromAmazon && (
+              {twins.length > 0 && (
                 <>
                   <p>Already in your catalog:</p>
                   <ul>
@@ -342,7 +214,7 @@ export function BookForm({ id }: { id: string }) {
             </div>
           )} />
           )}
-          {stored && !book.title.trim() && <p className="problem" role="alert">This book has no title. It is listed as Untitled.</p>}
+          {!isNew && !book.title.trim() && <p className="problem" role="alert">This book has no title. It is listed as Untitled.</p>}
           <div className="pair"><Language value={book.language} onChange={(language) => set({ language })} /></div>
           {translated?.description.items.length ? (
             <Chooser label="Description" area value={translated.description} language={book.language}
@@ -376,7 +248,7 @@ export function BookForm({ id }: { id: string }) {
 
         </div>
 
-        <div role="tabpanel" id="panel-ebooks" aria-labelledby="tab-ebooks" hidden={tab !== 'ebooks'}>
+        <div role="tabpanel" id={`${ids}panel-ebooks`} aria-labelledby={`${ids}tab-ebooks`} hidden={tab !== 'ebooks'}>
         <Section name="Ebooks" tone={group.key} headingRef={ebooksHeading}>
           {/* Sighted readers get the status from the colour of the heading. */}
           <p className="sr" role="status">Status: {group.label}</p>
@@ -422,14 +294,12 @@ export function BookForm({ id }: { id: string }) {
 
         </div>
 
-        <div role="tabpanel" id="panel-notes" aria-labelledby="tab-notes" hidden={tab !== 'notes'}>
+        <div role="tabpanel" id={`${ids}panel-notes`} aria-labelledby={`${ids}tab-notes`} hidden={tab !== 'notes'}>
           <Section name="Notes">
             <Area label="Notes about this book" value={book.notes} onChange={(notes) => set({ notes })} />
           </Section>
         </div>
 
-        {dialog}
-      </form>}
-    </Window>
+      </form>
   )
 }

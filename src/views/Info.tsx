@@ -1,15 +1,37 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Cover, External, Flag, NoLatin, Written, EBOOK_TONE, StatusTag } from '../fields'
-import { isLatin,
-  AVAILABILITY, type Award, type AwardFilters, type Book, EBOOK_STATUS, type Filters, RESULTS, type ViewMode, availability, awardGroups, type GroupBy, groupBooks,
-  booksOf, coverUrl, languageFlag, otherNames, selectAwards, selectBooks, shownAuthor, shownTitle, textLang,
+import {
+  AVAILABILITY, type Award, type Book, EBOOK_STATUS, type Ebook, RESULTS, VIA_TYPES, type Via, type ViewMode, availability,
+  booksOf, coverUrl, isLatin, languageFlag, languageName, otherNames, shownAuthor, shownTitle, textLang,
 } from '../model'
-import { closeWindow, currentEntry, swap } from '../nav'
-import { readPref } from '../prefs'
-import { useStore } from '../store'
-import { Window } from '../window'
 import { Statuses, linked } from './Awards'
-import { EbookLink, ViaLine } from './Books'
+
+function ViaLine({ via, awards, mode }: { via: Via; awards: Award[]; mode: ViewMode }) {
+  if (via.type === 'award') {
+    const award = awards.find((a) => a.id === via.awardId)
+    return (
+      <>
+        {via.result && <span className="result">{RESULTS[via.result]}: </span>}
+        {award ? <Written shown={shownTitle(award, mode)} language={award.language} /> : 'Award not chosen'}
+        {via.year && `\u00a0${via.year}`}{/* Never a year alone on a line. */}
+        {via.subPrize && `, ${via.subPrize}`}
+      </>
+    )
+  }
+  if (via.type === 'social') return <External href={via.link}>{via.source || VIA_TYPES.social}</External>
+  return <>{via.note || VIA_TYPES.personal}</>
+}
+
+/** An ebook's link, naming its language; the flag beside the words is only decoration. */
+const EbookLink = ({ ebook }: { ebook: Ebook }) => (
+  <External href={ebook.link}>
+    {/* One element, so flag and words stay together when there is no link around them. */}
+    <span className="edition">
+      {ebook.language && <Flag code={ebook.language} decorative />}
+      {ebook.language && ebook.language !== 'other' ? `${languageName(ebook.language)} ebook` : 'Ebook'}
+    </span>
+  </External>
+)
 
 const groupOf = (book: Book) => AVAILABILITY.find((a) => a.key === availability(book))!
 const added = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -70,7 +92,7 @@ function Description({ text, language }: { text: string; language: string }) {
   )
 }
 
-function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: ViewMode }) {
+export function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: ViewMode }) {
   const author = shownAuthor(book, mode)
   const otherAuthors = otherNames(book.author, book.altAuthors, author.text)
   const group = groupOf(book)
@@ -147,7 +169,7 @@ function BookInfo({ book, awards, mode }: { book: Book; awards: Award[]; mode: V
   )
 }
 
-function AwardInfo({ award, books, mode }: { award: Award; books: Book[]; mode: ViewMode }) {
+export function AwardInfo({ award, books, mode }: { award: Award; books: Book[]; mode: ViewMode }) {
   const rows = linked(books, award.id)
   const logged = booksOf(books, award.id)
   const flagged = Boolean(languageFlag(award.language))
@@ -184,88 +206,5 @@ function AwardInfo({ award, books, mode }: { award: Award; books: Book[]; mode: 
         <dl className="facts"><div><dt>Sub prizes</dt><dd>{award.subPrizes.join(', ')}</dd></div></dl>
       )}
     </>
-  )
-}
-
-/** A book or an award to read, over its list. Editing is one step further. */
-export function Info({ page, id, mode, filters, awardFilters }: {
-  page: 'books' | 'awards'; id: string; mode: ViewMode; filters: Filters; awardFilters: AwardFilters
-}) {
-  const { data, status } = useStore()
-  const books = data.books.records
-  const awards = data.awards.records
-  const one = page === 'books' ? 'book' : 'award'
-  const book = page === 'books' ? books.find((b) => b.id === id) : undefined
-  const award = page === 'awards' ? awards.find((a) => a.id === id) : undefined
-  const record = book ?? award
-  const { from } = currentEntry()
-
-  // Prev and Next walk the list behind the window as it is shown: filtered, sorted, open sections only.
-  const shut = readPref<string[]>(page === 'books' ? 'collapsedBooks' : 'collapsedAwards', [])
-  // Previous and next follow the order on the shelf, passing over folded sections.
-  const onShelf = () => {
-    const found = selectBooks(books, awards, filters, mode)
-    const by = readPref<GroupBy>('group', 'status')
-    return by === 'none' ? found : groupBooks(found, by, mode).filter((g) => !shut.includes(g.key)).flatMap((g) => g.books)
-  }
-  const order: string[] = page === 'books'
-    ? onShelf().map((b) => b.id)
-    : awardGroups(selectAwards(awards, books, awardFilters, mode), books).filter((g) => !shut.includes(g.key)).flatMap((g) => g.awards.map((a) => a.id))
-  const at = order.indexOf(id)
-  const paged = !from && at >= 0 && order.length > 1
-  const step = (by: number) => {
-    const next = order[at + by]
-    if (paged && next) swap(`${page}/${next}`)
-  }
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-    e.preventDefault()
-    step(e.key === 'ArrowLeft' ? -1 : 1)
-  }
-
-  const [fromPage, fromId] = from?.split('/') ?? []
-  const origin = fromPage === 'books' ? books.find((b) => b.id === fromId) : awards.find((a) => a.id === fromId)
-
-  if (!record) {
-    return (
-      <Window kind={page === 'books' ? 'Book' : 'Award'} label={`${page === 'books' ? 'Book' : 'Award'} not found`} onClose={closeWindow} top={id}>
-        <div className="empty">
-          <h1>{page === 'books' ? 'Book' : 'Award'} not found</h1>
-          <p>{status.state === 'saving' ? 'Still fetching from GitHub.' : 'It may have been deleted on another device.'}</p>
-          <p><a href={`#/${page}`}>Back to {page}</a></p>
-        </div>
-      </Window>
-    )
-  }
-  return (
-    <Window kind={book ? 'Book' : 'Award'} label={`${shownTitle(record, mode).text || 'Untitled'}, ${one}`} onClose={closeWindow} onKeyDown={onKeyDown} top={id}>
-      <div className="info">
-        <div className="infobar">
-          {from === 'books/new' && (
-            <button type="button" className="button from" onClick={() => history.back()}>
-              <span aria-hidden="true">‹ </span>Back to new book
-            </button>
-          )}
-          {origin && (
-            <button type="button" className="button from" onClick={() => history.back()}>
-              <span aria-hidden="true">‹ </span>Back to {shownTitle(origin, mode).text || 'Untitled'}
-            </button>
-          )}
-          {paged && (
-            <div className="pager">
-              <button type="button" className="button" aria-disabled={at === 0} onClick={() => step(-1)}><span aria-hidden="true">‹</span><span className="sr">Previous</span></button>
-              <p role="status">{at + 1} of {order.length}</p>
-              <button type="button" className="button" aria-disabled={at === order.length - 1} onClick={() => step(1)}><span aria-hidden="true">›</span><span className="sr">Next</span></button>
-            </div>
-          )}
-          <div className="end">
-            <a className="button primary" href={`#/${page}/${id}/edit`}>Edit<span className="sr"> {one}</span></a>
-          </div>
-        </div>
-        {book && <BookInfo book={book} awards={awards} mode={mode} />}
-        {award && <AwardInfo award={award} books={books} mode={mode} />}
-      </div>
-    </Window>
   )
 }

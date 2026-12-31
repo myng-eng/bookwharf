@@ -2,7 +2,7 @@
 
 A mid-1990s desktop program, built from the [Retro UI kit](https://uicookies.com/retro-css/) by uiCookies: grey bevelled windows, navy title bars, sunken white fields on a dithered teal desktop. **Where this file is silent, do what the kit does.**
 
-The values live in `src/retro-kit.css` (the kit's tokens and components) and `src/win95.css` (layout). `src/styles.css` is the older base they sit on; new work does not take its look from it.
+The values live in `src/retro-kit.css` (the kit's tokens and components) and `src/desktop.css` (layout). What the main app has and this look leaves out is listed in [missing.md](missing.md).
 
 ## Scope
 
@@ -52,28 +52,38 @@ Tahoma, then `MS Sans Serif`, Verdana and the CJK fallbacks, for everything. 14p
 - **Field:** sunken white well. A drop-down has a raised button with a pixel arrow.
 - **Checkbox and radio:** sunken well with a pixel tick or dot.
 - **Focus:** a 2px dotted rectangle, inside the edge on buttons.
-- **Title bar controls:** 24 by 22px raised squares with pixel glyphs, each with an accessible name.
+- **Title bar controls:** Minimize, Maximize or Restore, Close. 24 by 22px raised squares with pixel glyphs, each with an accessible name.
 - **Icons:** the kit's pixel icons for objects (computer, folder, document, floppy). Toolbar symbols are plain line icons.
 
 Flags and award medals on covers are circles; so are radio buttons. Everything else is square.
 
 ## Layout
 
-- **Desktop:** the teal wallpaper, one application window, and a taskbar.
-- **Application window:** title bar (Minimize, Maximize), menu bar (File, View, Go), then three panes: folder tree (216px, can be hidden), content, and on Books a preview pane (272px).
-- **Toolbar:** one line: Add, search ("/" jumps to it), group, sort, direction, Filters, Original or Latin, view.
-- **Status bar:** object count, books in harbor, save state.
-- **Taskbar:** Start menu with its side banner, the window's button, Awards, and a clock in a sunken tray.
+- **Desktop:** the teal wallpaper with draggable icons (Books, Awards, Import from Amazon, Settings), windows over it, and a taskbar. A right click offers New, Cascade, Minimize all and Arrange icons.
+- **Taskbar:** Start menu with its side banner, one button per window (click to bring forward, or minimize the front one), and a tray with the save state and a clock.
 
-## Components
+## Windows
 
-- **Folder tree:** Books by availability, Awards, Languages. The current row is filled with the select colour.
-- **Details view:** a table with raised column headers, folding group rows in the group's tint, and a document icon and flag on each row. A click selects; a double click or Enter opens.
-- **Icons view:** covers or a tinted blank, flag and medal pins, the title underneath. Icon size is in the Display menu.
-- **Record window:** a kit window over the list, with full screen and close. Escape, a click outside and Back close it.
-- **Book properties:** property-sheet tabs: General, Ebooks, Found via, Notes. Arrow keys move between them.
-- **Settings:** the same tabs: Import and Data.
-- **Message box:** a small window with the question and its buttons; Cancel has focus.
+- Move by the title bar, resize from any side or corner. Double click the title bar to maximize.
+- The front window's title bar is navy; the others are grey.
+- With the title bar focused, arrow keys move and Shift with arrows resizes. Escape closes, except while typing.
+- Open windows, their places and the icon positions are remembered on the device.
+
+## Programs
+
+| Window | Opens | Holds |
+| --- | --- | --- |
+| Books, Awards folder | from the desktop or Start | Menu bar (File, View), toolbar (New, Find with "/", Sort, Filters), address bar, folder tree, files, status bar |
+| BookPad | a `.bk` file | The book to read; Edit switches to property-sheet tabs: General, Ebooks, Found via, Notes |
+| Laurels | a `.awd` file | The award and its books; Edit switches to its form |
+| Amazon Import Wizard | the bookmarklet, or its icon | Setup, then Details, Found via, "You may have this book already" (only when a title matches), Finish |
+| Settings | its icon or the tray | Tabs: GitHub, Backup, Translation |
+| Bulk add books | File menu or Start | Found via for all, then one title per line |
+
+- **Files:** named `Title.bk` and `Title.awd`. A click selects, a double click or Enter opens, a right click offers Open, Edit and Delete. Delete and the arrow keys work from the keyboard.
+- **Views:** Large icons, Thumbnails (books only, cover in a raised frame), Details with sortable column headers.
+- **Message box:** a small window with a title, the question and its buttons; Cancel has focus.
+- **Balloon:** a yellow note above the tray when saving fails or the browser is offline.
 
 ## Words
 

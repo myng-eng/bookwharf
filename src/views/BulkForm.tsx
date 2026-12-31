@@ -3,10 +3,8 @@ import { parseDraft } from '../data'
 import { Area, Language, counted } from '../fields'
 import { FormHead, Section, useConfirm } from '../layout'
 import { type Via, bulkBooks, newBook, newVia, repeatedTitles } from '../model'
-import { closeWindow } from '../nav'
 import { readPref, writePref } from '../prefs'
 import { store, useStore } from '../store'
-import { Window } from '../window'
 import { FoundVia } from './BookForm'
 
 const DRAFT = 'bulkDraft'
@@ -24,7 +22,7 @@ const readDraft = () => {
   }
 }
 
-export function BulkForm() {
+export function BulkForm({ onClose }: { onClose: () => void }) {
   const { data } = useStore()
   const [draft, setDraft] = useState(readDraft)
   const [done, setDone] = useState(false)
@@ -42,7 +40,7 @@ export function BulkForm() {
   const finish = () => {
     setDone(true)
     writePref(DRAFT, null)
-    closeWindow()
+    onClose()
   }
   const save = () => {
     if (!books.length) return
@@ -55,7 +53,6 @@ export function BulkForm() {
   }
 
   return (
-    <Window kind="Books" label="Bulk add books" onClose={closeWindow}>
       <form className="form" noValidate onSubmit={(e) => { e.preventDefault(); save() }}>
         <FormHead title="Bulk add books" submit={books.length ? `Add ${counted(books.length, 'book')}` : 'Add books'} done={books.length > 0}
           other={<button type="button" className="button" onClick={() => void cancel()}>Cancel</button>}>
@@ -77,6 +74,5 @@ export function BulkForm() {
 
         {dialog}
       </form>
-    </Window>
   )
 }

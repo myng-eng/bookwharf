@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import { bookmarklet } from '../amazon'
 import { serialize } from '../data'
 import { Text, counted } from '../fields'
 import { Section, useConfirm } from '../layout'
@@ -17,25 +16,10 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function AmazonSetup() {
-  const [copied, setCopied] = useState(false)
-  const code = bookmarklet(location.origin + location.pathname)
-  return (
-    <Section name="Add from Amazon" note="Set up once per browser.">
-      <p>Drag this button to your bookmarks bar. Then open a book page on Amazon and click the bookmark.</p>
-      {/* React refuses a javascript: href, so it is set on the element. */}
-      <a className="button" ref={(a) => a?.setAttribute('href', code)} onClick={(e) => e.preventDefault()}>Add to Bookwharf</a>
-      <button type="button" className="plain" onClick={() => void navigator.clipboard.writeText(code).then(() => setCopied(true))}>
-        {copied ? 'Copied. Paste it as the address of a new bookmark.' : 'Copy the code instead'}
-      </button>
-    </Section>
-  )
-}
+const TABS = { data: 'GitHub', backup: 'Backup', translation: 'Translation' }
 
-const TABS = { import: 'Import', data: 'Data' }
-
-export function Settings({ tab: asked = '' }: { tab?: string }) {
-  const tab = asked in TABS ? asked as keyof typeof TABS : 'import'
+export function Settings({ tab: asked, onTab }: { tab: string; onTab: (tab: string) => void }) {
+  const tab = asked in TABS ? asked as keyof typeof TABS : 'data'
   const { connection, status, data } = useStore()
   const [repo, setRepo] = useState(connection?.repo ?? 'myng-eng/bookwharf-data')
   const [token, setToken] = useState('')
@@ -73,20 +57,13 @@ export function Settings({ tab: asked = '' }: { tab?: string }) {
 
   return (
     <div className="form">
-      <h1 className="sr">Settings</h1>
-      <nav className="tabs" aria-label="Settings">
+      <div className="proptabs" role="tablist" aria-label="Settings">
         {Object.entries(TABS).map(([key, label]) => (
-          <a key={key} href={`#/settings/${key}`} aria-current={tab === key ? 'page' : undefined}>{label}</a>
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => onTab(key)}>{label}</button>
         ))}
-      </nav>
-      {tab === 'import' && (
-        <>
-          <AmazonSetup />
-          <TranslationSettings />
-        </>
-      )}
+      </div>
+      {tab === 'translation' && <TranslationSettings />}
       {tab === 'data' && (
-        <>
           <Section name="GitHub" note="Where your catalog is saved." headingRef={heading}>
             <p role="status">{message}</p>
             {connection && (
@@ -120,11 +97,12 @@ export function Settings({ tab: asked = '' }: { tab?: string }) {
               </form>
             )}
           </Section>
+      )}
+      {tab === 'backup' && (
           <Section name="Backup" note="A copy you keep yourself.">
             <p>{counted(data.books.records.length, 'book')} and {counted(data.awards.records.length, 'award')} on this device.</p>
             <button type="button" className="button" onClick={download}>Download JSON backup</button>
           </Section>
-        </>
       )}
       {dialog}
     </div>
