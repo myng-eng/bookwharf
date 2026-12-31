@@ -64,11 +64,21 @@ export const show = (view: View) => set({ ...bench, view })
 /** As many as the Documents menu has room for. */
 const RECENT = 12
 export const recentBooks = () => readPref<string[]>('recent', [])
-const remember = (id: string) => writePref('recent', [id, ...recentBooks().filter((k) => k !== id)].slice(0, RECENT))
-export function openOnBench(id: string) {
-  remember(id)
-  set({ ...bench, view: 'bench', open: bench.open.includes(id) ? bench.open : [...bench.open, id], active: id })
+const remember = (...ids: string[]) => writePref('recent', [...[...ids].reverse(), ...recentBooks().filter((k) => !ids.includes(k))].slice(0, RECENT))
+/** More than anyone will open by hand, so that a runaway selection still stops somewhere. */
+export const DECK_LIMIT = 999
+/** Opens as many of these as there is room for, and returns how many were left out. `front` is left showing. */
+export function openAll(ids: string[], front: string) {
+  const fresh = ids.filter((id) => !bench.open.includes(id))
+  const added = fresh.slice(0, Math.max(0, DECK_LIMIT - bench.open.length))
+  const open = [...bench.open, ...added]
+  const active = open.includes(front) ? front : (added[added.length - 1] ?? ids.find((id) => open.includes(id)) ?? bench.active)
+  const opened = ids.filter((id) => open.includes(id))
+  if (opened.length) remember(...opened)
+  set({ ...bench, view: 'bench', open, active })
+  return fresh.length - added.length
 }
+export const openOnBench = (id: string) => openAll([id], id) === 0
 const blankDraft = (): Draft => {
   const blank = { text: '', kind: 'original' as const, shown: true }
   return { book: newBook(), titles: [blank], authors: [blank], base: '' }
@@ -99,14 +109,19 @@ export function unpackTo(packId: string, target: Book | undefined) {
 }
 export const activate = (id: string) => set({ ...bench, view: 'bench', active: id })
 export const change = (draft: Draft) => set({ ...bench, drafts: { ...bench.drafts, [draft.book.id]: draft } })
-const dropDraft = (id: string) => Object.fromEntries(Object.entries(bench.drafts).filter(([k]) => k !== id))
-const returned = (id: string) => [...bench.packages, ...(bench.drafts[id]?.packages ?? [])]
-export const revert = (id: string) => set({ ...bench, drafts: dropDraft(id), packages: returned(id) })
-export function closeBook(id: string) {
-  const open = bench.open.filter((k) => k !== id)
-  const at = bench.open.indexOf(id)
-  set({ ...bench, open, active: bench.active === id ? (open[Math.min(at, open.length - 1)] ?? '') : bench.active, drafts: dropDraft(id), packages: returned(id) })
+const without = (ids: string[]) => Object.fromEntries(Object.entries(bench.drafts).filter(([k]) => !ids.includes(k)))
+const returned = (ids: string[]) => [...bench.packages, ...ids.flatMap((id) => bench.drafts[id]?.packages ?? [])]
+export const revert = (id: string) => set({ ...bench, drafts: without([id]), packages: returned([id]) })
+/** Takes books off the deck, dropping their unsaved edits. What was unpacked into them goes back to waiting. */
+export function closeBooks(ids: string[]) {
+  const gone = new Set(ids)
+  const open = bench.open.filter((k) => !gone.has(k))
+  // The book in front gives way to the one that moves into its place.
+  const at = bench.open.slice(0, bench.open.indexOf(bench.active)).filter((k) => !gone.has(k)).length
+  const active = gone.has(bench.active) ? (open[Math.min(at, open.length - 1)] ?? '') : bench.active
+  set({ ...bench, open, active, drafts: without(ids), packages: returned(ids) })
 }
+export const closeBook = (id: string) => closeBooks([id])
 /** Saves the draft. False if it has no title yet. */
 export function save(id: string) {
   const draft = bench.drafts[id]
@@ -115,13 +130,13 @@ export function save(id: string) {
   if (!record.title) return false
   store.put('books', record)
   remember(id)
-  set({ ...bench, drafts: dropDraft(id) })
+  set({ ...bench, drafts: without([id]) })
   return true
 }
 
 /** Moves books to the Recycle Bin, taking them off the bench first. */
 export function deleteBooks(ids: string[]) {
-  ids.filter((id) => bench.open.includes(id)).forEach(closeBook)
+  closeBooks(ids.filter((id) => bench.open.includes(id)))
   store.removeAll('books', ids)
 }
 

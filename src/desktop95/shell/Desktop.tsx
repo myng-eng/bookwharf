@@ -1,13 +1,16 @@
 import { type PointerEvent as ReactPointer, useEffect, useRef, useState } from 'react'
 import { recentBooks } from '../bench'
+import { type Spot, type Spots, cellAt, dropped, layout, moved, packed } from '../desktop'
 import { BOOK_DRAG, FOLDERS, type FolderId, type Item, fileName, isFolder } from '../files'
 import { Icon, type IconName } from '../icons'
 import type { Book } from '../model'
 import { shownName } from '../names'
 import { usePref } from '../prefs'
+import { banded } from '../select'
 import { store, useStore } from '../store'
 import type { Status } from '../sync'
 import { type Win, area, cascadeAll, focusWindow, minimize, minimizeAll, openWindow, rescale, scale, topOf, useWindows } from '../wm'
+import { useBand } from './Band'
 import { Courier, CourierSettings, Flight, Setup, openCourier } from './Courier'
 import { Bindery, openBindery } from './Bindery'
 import { Clipper, openClipper } from './Clipper'
@@ -15,6 +18,7 @@ import { Dialog } from './Dialog'
 import { Phrasebook, openPhrasebook } from './Phrasebook'
 import { Sink } from './Locker'
 import { TextMenu } from './TextMenu'
+import { OpenAsk } from './openBooks'
 import { Tooltip } from './Tooltip'
 import { Find } from './Find'
 import { FolderWindow } from './Folder'
@@ -35,35 +39,134 @@ const ICONS: { id: string; label: string; icon: IconName; run: () => void }[] = 
   { id: 'phrasebook', label: 'Parrot', icon: 'phrasebook', run: () => openPhrasebook() },
   { id: 'clipper', label: 'Dragnet', icon: 'clipper', run: openClipper },
 ]
-type Spots = Record<string, { x: number; y: number }>
+// Arrange Icons leaves these first, whatever the order, then folders, then programs.
+const SYSTEM = ['computer', 'network', 'bin']
+const rank = (i: (typeof ICONS)[number]) => (SYSTEM.includes(i.id) ? 0 : i.icon === 'folder' ? 1 : 2)
+type Shortcut = (typeof ICONS)[number]
+const BY = {
+  name: (a: Shortcut, b: Shortcut) => (rank(a) && rank(b) ? a.label.localeCompare(b.label) : rank(a) - rank(b)),
+  type: (a: Shortcut, b: Shortcut) => rank(a) - rank(b) || (rank(a) ? a.label.localeCompare(b.label) : 0),
+}
 
-/** The icons on the desktop. Drag to move; double click or Enter opens. */
+/** The icons on the desktop, one to a cell. Drag to move; double click or Enter opens. */
 function Icons() {
   const [spots, setSpots] = usePref<Spots>('spots', {})
-  const [picked, setPicked] = useState('')
+  const [auto, setAuto] = usePref('auto', false)
+  const [saved, setOrder] = usePref<string[]>('order', [])
+  const [picked, setPicked] = useState<string[]>([])
+  const [ghost, setGhost] = useState<Spot | null>(null)
+  const before = useRef<string[]>([])
+  const band = useBand('[data-band]', (hits) => setPicked(banded(before.current, hits)), (_, desk) => desk.focus())
+  const [menu, setMenu] = useState<Spot | null>(null)
+  const menuRef = useOutside(!!menu, () => setMenu(null))
+  const [, resized] = useState(0)
+  useEffect(() => {
+    // The new scale is set by another listener, so read the room after it.
+    const again = () => requestAnimationFrame(() => resized((n) => n + 1))
+    addEventListener('resize', again)
+    return () => removeEventListener('resize', again)
+  }, [])
+
+  const room = area()
+  const ids = ICONS.map((i) => i.id)
+  const order = [...saved.filter((id) => ids.includes(id)), ...ids.filter((id) => !saved.includes(id))]
+  const shown = auto ? packed(order, room) : layout(ids, spots, room)
+
+  const arrange = (by: keyof typeof BY) => {
+    const next = [...ICONS].sort(BY[by]).map((i) => i.id)
+    setOrder(next)
+    setSpots(packed(next, room))
+  }
+  const toggleAuto = () => {
+    // Turning it on keeps the icons in the order they are seen; turning it off leaves them where they are.
+    if (auto) setSpots(shown)
+    else setOrder([...ids].sort((a, b) => cellAt(shown[a]!, room) - cellAt(shown[b]!, room)))
+    setAuto(!auto)
+  }
+  const entries: Entry[] = [
+    { label: 'Arrange Icons', key: 8, items: [
+      { label: 'by Name', key: 3, run: () => arrange('name') },
+      { label: 'by Type', key: 3, run: () => arrange('type') },
+      { label: 'by Size', key: 4 },
+      { label: 'by Date', key: 3 },
+      null,
+      { label: 'Auto Arrange', checked: auto, run: toggleAuto },
+    ] },
+    { label: 'Line up Icons', key: 3, run: () => setSpots(shown) },
+    null,
+    { label: 'Paste' },
+    { label: 'Paste Shortcut', key: 6 },
+    null,
+    { label: 'New', key: 2 },
+    null,
+    { label: 'Properties', key: 1 },
+  ]
+
+  const open = (id: string) => ICONS.find((i) => i.id === id)!.run()
+
+  const move = (id: string) => (e: ReactPointer) => {
+    if (e.button !== 0) return
+    const toggle = e.ctrlKey || e.metaKey
+    if (toggle && picked.includes(id)) return setPicked(picked.filter((k) => k !== id))
+    // Pressing one of a group holds the whole group, to drag it.
+    const group = toggle ? [...picked, id] : picked.includes(id) ? picked : [id]
+    setPicked(group)
+    let by: Spot | null = null
+    drag(e, (dx, dy) => {
+      if (!by && Math.abs(dx) + Math.abs(dy) < 3) return
+      by = { x: dx, y: dy }
+      setGhost(by)
+    }, (cancelled) => {
+      setGhost(null)
+      if (cancelled) return
+      // A plain click on one of a group leaves just that one.
+      if (!by) { if (!toggle) setPicked([id]); return }
+      const held = [id, ...group.filter((k) => k !== id)]
+      if (auto) setOrder(moved(order, held, { x: shown[id]!.x + by.x, y: shown[id]!.y + by.y }, room))
+      else setSpots(dropped(held, by, spots, shown, room))
+    })
+  }
+
   return (
-    <div className="desk" onPointerDown={(e) => { if (e.target === e.currentTarget) setPicked('') }}>
-      {ICONS.map((i, n) => {
-        // A new column when the screen is too short for one.
-        const rows = Math.max(1, Math.floor((area().h - 4) / 72))
-        const at = spots[i.id] ?? { x: 2 + Math.floor(n / rows) * 80, y: 4 + (n % rows) * 72 }
-        const open = i.run
-        const move = (e: ReactPointer) => {
-          setPicked(i.id)
-          drag(e, (dx, dy) => {
-            if (Math.abs(dx) + Math.abs(dy) < 3) return
-            const room = area()
-            setSpots({ ...spots, [i.id]: { x: Math.max(0, Math.min(room.w - 76, at.x + dx)), y: Math.max(0, Math.min(room.h - 60, at.y + dy)) } })
-          })
-        }
-        return (
-          <button key={i.id} type="button" className={picked === i.id ? 'deskicon picked' : 'deskicon'} style={{ left: at.x, top: at.y }}
-            onPointerDown={move} onFocus={() => setPicked(i.id)} onClick={(e) => { if (e.detail === 0) open() }} onDoubleClick={open}>
-            <Icon name={i.icon} />
-            <span>{i.label}</span>
-          </button>
-        )
-      })}
+    <div className="desk" tabIndex={-1}
+      onPointerDown={(e) => {
+        if (e.target !== e.currentTarget || e.button !== 0) return
+        before.current = e.ctrlKey || e.metaKey ? picked : []
+        setPicked(before.current)
+        e.currentTarget.focus()
+        band.start(e)
+      }}
+      onKeyDown={(e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); setPicked(ids) }
+      }}
+      onContextMenu={(e) => {
+        if (e.target !== e.currentTarget) return
+        e.preventDefault()
+        setPicked([])
+        setMenu({ x: Math.max(0, Math.min(e.clientX / scale, innerWidth / scale - 320)), y: Math.max(0, Math.min(e.clientY / scale, innerHeight / scale - 190)) })
+      }}>
+      {ICONS.map((i) => (
+        <button key={i.id} type="button" data-band={i.id} className={picked.includes(i.id) ? 'deskicon picked' : 'deskicon'}
+          aria-pressed={picked.includes(i.id)} style={{ left: shown[i.id]!.x, top: shown[i.id]!.y }}
+          onPointerDown={move(i.id)} onFocus={(e) => { if (e.target.matches(':focus-visible') && !picked.includes(i.id)) setPicked([i.id]) }}
+          onClick={(e) => { if (e.detail === 0) (picked.includes(i.id) ? picked : [i.id]).forEach(open) }}
+          onDoubleClick={(e) => { if (!e.ctrlKey && !e.metaKey) i.run() }}>
+          <Icon name={i.icon} />
+          <span>{i.label}</span>
+        </button>
+      ))}
+      {ghost && ICONS.filter((i) => picked.includes(i.id)).map((i) => (
+        <div key={i.id} className="deskicon ghost" aria-hidden="true" style={{ left: shown[i.id]!.x + ghost.x, top: shown[i.id]!.y + ghost.y }}>
+          <Icon name={i.icon} />
+          <span>{i.label}</span>
+        </div>
+      ))}
+      {band.element}
+      {menu && (
+        <div className="textmenu" ref={menuRef} style={{ left: menu.x, top: menu.y }} onContextMenu={(e) => e.preventDefault()} onPointerDown={(e) => e.stopPropagation()}>
+          <List items={entries} onDone={() => setMenu(null)} />
+        </div>
+      )}
     </div>
   )
 }
@@ -246,6 +349,7 @@ export function Desktop() {
         </Dialog>
       )}
       <TextMenu />
+      <OpenAsk />
       <Tooltip />
       {!networkShown && !file && <SaveFailed onNetwork={() => openWindow('network')} />}
     </div>

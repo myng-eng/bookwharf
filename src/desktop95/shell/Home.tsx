@@ -1,6 +1,6 @@
 // The Chart Room's first screen: how finished each book is. And the question it asks before that.
 import { useEffect, useState } from 'react'
-import { openOnBench } from '../bench'
+import { openBindery } from './openBooks'
 import { type ChartOrder, type Column, chartSorted } from '../chart'
 import { FOLDERS, childFolders, fileName } from '../files'
 import { Icon } from '../icons'
@@ -35,8 +35,8 @@ export function Home() {
           <thead><tr>{head('name', 'Book', 'who')}{head('author', 'Author', 'who')}{PARTS.map((p, n) => head(n, p))}{head('progress', 'Progress', 'sum')}</tr></thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.id} className={picked === r.id ? 'on' : ''} tabIndex={0} onClick={() => setPicked(r.id)} onDoubleClick={() => openOnBench(r.id)}
-                onKeyDown={(e) => { if (e.key === 'Enter') openOnBench(r.id) }}>
+              <tr key={r.id} className={picked === r.id ? 'on' : ''} tabIndex={0} onClick={() => setPicked(r.id)} onDoubleClick={() => openBindery(r.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter') openBindery(r.id) }}>
                 <td>{r.name}</td>
                 <td>{r.author}</td>
                 {r.checks.map((c) => <td key={c.label}><i className={c.done ? 'y' : ''} data-tip={`${c.label}: ${c.done ? 'done' : 'missing'}`} /><span className="sr">{c.done ? 'done' : 'missing'}</span></td>)}

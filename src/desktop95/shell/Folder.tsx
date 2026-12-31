@@ -1,14 +1,16 @@
 // A folder window, and Explorer, which adds the tree and shows one folder after another in place.
-import { type DragEvent, type KeyboardEvent, type MouseEvent, useState } from 'react'
-import { BOOK_DRAG, FOLDERS, type FolderId, type Item, type Order, childFolders, contents, isFolder, kilobytes, sorted, stamp } from '../files'
+import { type DragEvent, type KeyboardEvent, type MouseEvent, useRef, useState } from 'react'
+import { BOOKS_DRAG, BOOK_DRAG, FOLDERS, type FolderId, type Item, type Order, childFolders, contents, isFolder, kilobytes, sorted, stamp } from '../files'
 import { Icon, TOOLS } from '../icons'
 import { HOLDING, RESTING, SEABED } from '../locker'
 import { AVAILABILITY } from '../model'
 import { usePref } from '../prefs'
-import { NONE, type Selection, choose } from '../select'
+import { NONE, type Selection, banded, choose } from '../select'
 import { useStore } from '../store'
 import { type Win, closeWindow, openWindow, setArg } from '../wm'
+import { useBand } from './Band'
 import { fileCommands, useFileMenu } from './FileMenu'
+import { openBooks } from './openBooks'
 import { Frame } from './Frame'
 import { Select } from './Select'
 import { type Entry, MenuBar } from './Menu'
@@ -31,6 +33,12 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
   const [statusbar, setStatusbar] = usePref('statusbar', true)
   const [order, setOrder] = useState<{ by: Order; reverse: boolean }>({ by: 'name', reverse: false })
   const [selection, setSelection] = useState<Selection>(NONE)
+  const before = useRef<string[]>([])
+  const band = useBand('[data-band]', (hits) => setSelection({ ids: banded(before.current, hits), anchor: hits[0] ?? '' }), (hits, pane) => {
+    // Delete and Enter then work on what was boxed.
+    const hit = hits[0] === undefined ? undefined : pane.querySelector<HTMLElement>(`[data-band="${CSS.escape(hits[0])}"]`)
+    ;(hit ?? pane).focus({ preventScroll: true })
+  })
 
   const items = sorted(contents(id, data), order.by, order.reverse)
   const ids = items.map((i) => i.id)
@@ -47,7 +55,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
   const open = (item: Item) => (item.folder ? go(item.folder) : onOpen(item))
   const file = useFileMenu(open)
   const { books, one } = fileCommands(selected)
-  const openSelected = selected.length === 1 ? () => open(selected[0]) : books.length ? () => books.forEach(open) : undefined
+  const openSelected = selected.length === 1 ? () => open(selected[0]) : books.length ? () => openBooks(books.map((b) => b.id)) : undefined
   const remove = books.length ? () => file.remove(books) : undefined
   const properties = one && (() => file.properties(selected))
   const selectAll = items.length ? () => setSelection({ ids, anchor: ids[0] }) : undefined
@@ -94,12 +102,13 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
   }
   const press = (item: Item) => ({
     'data-item': true,
+    'data-band': item.id,
     'aria-pressed': isPicked(item),
     // Tab into the files selects, as the arrows do. A pointer selects in onClick, with its modifiers.
     onFocus: (e: { target: Element }) => { if (e.target.matches(':focus-visible') && !isPicked(item)) pick(item) },
     // A click selects and a double click opens. Enter arrives as a click with no count.
     onClick: (e: { detail: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) =>
-      (e.detail === 0 ? open(item) : pick(item, { toggle: e.ctrlKey || e.metaKey, range: e.shiftKey })),
+      (e.detail === 0 ? (isPicked(item) && books.length > 1 ? openBooks(books.map((b) => b.id), item.id) : open(item)) : pick(item, { toggle: e.ctrlKey || e.metaKey, range: e.shiftKey })),
     onDoubleClick: (e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) open(item) },
     // A right click on a file outside the selection moves the selection to it.
     onContextMenu: (e: MouseEvent) => {
@@ -110,6 +119,8 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
     draggable: item.icon === 'bk' && !item.binned,
     onDragStart: (e: DragEvent) => {
       e.dataTransfer.setData(BOOK_DRAG, item.id)
+      // Dragging one of a selection takes them all.
+      if (isPicked(item) && books.length > 1) e.dataTransfer.setData(BOOKS_DRAG, books.map((b) => b.id).join('\n'))
       e.dataTransfer.effectAllowed = 'copy'
     },
   })
@@ -155,10 +166,16 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
   const under = id === 'bin' && (look !== 'details' || !items.length)
   const files = (
     <div className={under ? `pane files locker${items.length ? '' : ' empty'}` : 'pane files'}
-      style={under ? { backgroundImage: `${items.length ? HOLDING : RESTING}, ${SEABED}` } : undefined} onKeyDown={onKeys} tabIndex={items.length ? undefined : 0}
-      onPointerDown={(e) => { if (!(e.target as Element).closest('button')) setSelection(NONE) }}>
+      style={under ? { backgroundImage: `${items.length ? HOLDING : RESTING}, ${SEABED}` } : undefined} onKeyDown={onKeys} tabIndex={items.length ? -1 : 0}
+      onPointerDown={(e) => {
+        if ((e.target as Element).closest('button') || e.button !== 0) return
+        before.current = e.ctrlKey || e.metaKey ? selection.ids : []
+        setSelection(before.current.length ? selection : NONE)
+        band.start(e)
+      }}>
       {under && !items.length && <p>Nothing lies below.</p>}
       {view}
+      {band.element}
     </div>
   )
   return (

@@ -6,7 +6,8 @@ import type { Item } from '../files'
 import { EBOOK_STATUS, VIA_TYPES, type Via, languageName, newVia, safeUrl } from '../model'
 import { store } from '../store'
 import { openWindow, scale } from '../wm'
-import { ViaSlip, openBindery } from './Bindery'
+import { ViaSlip } from './Bindery'
+import { openBooks } from './openBooks'
 import { Dialog } from './Dialog'
 import { ToTheLocker, sendDown } from './Locker'
 import { type Entry, List, useOutside } from './Menu'
@@ -57,7 +58,7 @@ export function useFileMenu(open: (item: Item) => void) {
       return [{ label: 'Open', run: items.length === 1 ? () => open(items[0]) : undefined }, null, { label: 'Delete' }, null, { label: 'Properties', key: 1 }]
     }
     return [
-      { label: 'Open', run: () => books.forEach((b) => openBindery(b.id)) },
+      { label: 'Open', run: () => openBooks(books.map((b) => b.id)) },
       shipLink(one),
       null,
       { label: 'Add Intel...', run: () => intel(books) },
