@@ -157,8 +157,8 @@ function toBooks(table) {
   return table.rows.flatMap((row) => {
     const get = (role) => row[table.roles.indexOf(role)] ?? ''
     const raw = get('title')
-    // A row that is one cell across the table is a remark, not a book.
-    if (!raw || new Set(row).size === 1 || /no award|not awarded/i.test(row.join(' '))) return []
+    // One cell across both author and title is a remark, not a book.
+    if (!raw || get('author') === raw || /no award|not awarded/i.test(row.join(' '))) return []
     const works = splitWorks(raw)
     const english = works.length === 1 ? get('english').replace(/\n/g, ' ') : ''
     return works.map((work) => ({
