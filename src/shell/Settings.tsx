@@ -1,22 +1,12 @@
 // The Control Panel windows: the GitHub connection, and a backup to keep.
-import { type ReactNode, useId, useState } from 'react'
+import { useState } from 'react'
 import { serialize } from '../data'
 import { store, useStore } from '../store'
 import { Icon } from '../icons'
 import { type Win, closeWindow } from '../wm'
 import { Dialog } from './Dialog'
 import { Frame } from './Frame'
-
-/** A titled box. Drawn here because browsers disagree on where a fieldset puts its legend. */
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId()
-  return (
-    <div className="group" role="group" aria-labelledby={id}>
-      <span className="caption" id={id}>{title}</span>
-      {children}
-    </div>
-  )
-}
+import { Group } from './Group'
 
 const counted = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
 

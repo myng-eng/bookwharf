@@ -1,6 +1,6 @@
 import { type KeyboardEvent as ReactKeys, type PointerEvent as ReactPointer, type ReactNode, useEffect, useRef } from 'react'
 import { GLYPHS, Icon, type IconName } from '../icons'
-import { type Win, closeWindow, focusWindow, isSheet, minimize, place, resize, scale, toggleMax } from '../wm'
+import { type Win, closeWindow, focusWindow, hasHelp, isSheet, minimize, place, resize, scale, toggleMax } from '../wm'
 
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
 
@@ -71,7 +71,8 @@ export function Frame({ win, title, icon, active, onClose, children }: {
         onPointerDown={move} onKeyDown={onTitleKeys} onDoubleClick={(e) => { if (!sheet && !(e.target as Element).closest('button')) toggleMax(win.key) }}>
         <Icon name={icon} size={16} />
         <p>{title}</p>
-        {sheet ? <button type="button" className="icon" aria-label="Help" disabled><span>?</span></button> : <>
+        {hasHelp(win.app) && <button type="button" className="icon" aria-label="Help" disabled><span>?</span></button>}
+        {!sheet && <>
           <button type="button" className="icon" aria-label="Minimize" title="Minimize" onClick={() => minimize(win.key)}><span>{GLYPHS.min}</span></button>
           <button type="button" className="icon" aria-label={win.max ? 'Restore' : 'Maximize'} title={win.max ? 'Restore' : 'Maximize'}
             onClick={() => toggleMax(win.key)}><span>{win.max ? GLYPHS.restore : GLYPHS.max}</span></button>

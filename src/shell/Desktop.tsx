@@ -5,6 +5,8 @@ import { usePref } from '../prefs'
 import { useStore } from '../store'
 import type { Status } from '../sync'
 import { type Win, area, focusWindow, minimize, openWindow, rescale, topOf, useWindows } from '../wm'
+import { Courier, CourierSettings, Setup, openCourier } from './Courier'
+import { Incoming } from './Incoming'
 import { FolderWindow } from './Folder'
 import { drag } from './Frame'
 import { type Entry, List, useOutside } from './Menu'
@@ -55,6 +57,7 @@ const START: Entry[] = [
     { label: 'StartUp', icon: 'folder', items: [{ label: '(Empty)' }] },
     { label: 'MS-DOS Prompt', icon: 'terminal' },
     { label: 'Explorer', icon: 'explorer', run: () => openWindow('explorer', 'books') },
+    { label: 'Web Courier', icon: 'courier', run: openCourier },
   ] },
   { label: 'Documents', icon: 'documents', items: [{ label: '(Empty)' }] },
   { label: 'Settings', icon: 'settings', items: [
@@ -68,9 +71,18 @@ const START: Entry[] = [
   { label: 'Shut Down...', key: 2, icon: 'shutdown' },
 ]
 
+const PROGRAMS = {
+  network: { title: 'Network', icon: 'network' },
+  backup: { title: 'Backup', icon: 'backup' },
+  courier: { title: 'Web Courier', icon: 'courier' },
+  setup: { title: 'Web Courier Setup', icon: 'courier' },
+  courierSettings: { title: 'Web Courier Settings', icon: 'courier' },
+  incoming: { title: 'New book - Web Courier', icon: 'courier' },
+} as const
+const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, incoming: Incoming }
+
 const titleOf = (w: Win) => {
-  if (w.app === 'network') return { title: 'Network', icon: 'network' as const }
-  if (w.app === 'backup') return { title: 'Backup', icon: 'backup' as const }
+  if (w.app !== 'folder' && w.app !== 'explorer') return PROGRAMS[w.app]
   const id: FolderId = isFolder(w.arg) ? w.arg : 'c'
   return w.app === 'explorer' ? { title: `Exploring - ${FOLDERS[id].name}`, icon: 'explorer' as const } : { title: FOLDERS[id].name, icon: FOLDERS[id].icon }
 }
@@ -142,8 +154,10 @@ export function Desktop() {
         <Icons />
         {windows.map((w) => {
           const props = { win: w, active: top?.key === w.key }
-          if (w.app === 'network') return <Network key={w.key} {...props} />
-          if (w.app === 'backup') return <Backup key={w.key} {...props} />
+          if (w.app !== 'folder' && w.app !== 'explorer') {
+            const View = VIEWS[w.app]
+            return <View key={w.key} {...props} />
+          }
           return <FolderWindow key={w.key} {...props} onOpen={open} />
         })}
       </main>

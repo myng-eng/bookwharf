@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react'
 import { readPref, writePref } from './prefs'
 
-export type App = 'folder' | 'explorer' | 'network' | 'backup'
+export type App = 'folder' | 'explorer' | 'network' | 'backup' | 'courier' | 'setup' | 'courierSettings' | 'incoming'
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Win extends Rect {
   /** One window per folder, and one Explorer, so opening again brings it forward. */
@@ -18,9 +18,14 @@ export interface Area { w: number; h: number }
 
 export const TASKBAR = 28
 export const MIN_SIZE = { w: 200, h: 130 }
-const SIZES: Record<App, [number, number]> = { folder: [430, 300], explorer: [640, 420], network: [366, 420], backup: [366, 330] }
+const SIZES: Record<App, [number, number]> = {
+  folder: [430, 300], explorer: [640, 420], network: [366, 420], backup: [366, 330],
+  courier: [430, 400], setup: [500, 350], courierSettings: [390, 400], incoming: [420, 400],
+}
 /** Property sheets keep their own size: they move, but never resize or maximize. */
-export const isSheet = (app: App) => app === 'network' || app === 'backup'
+export const isSheet = (app: App) => !['folder', 'explorer', 'courier'].includes(app)
+/** Those that show the help button of a property sheet. */
+export const hasHelp = (app: App) => ['network', 'backup', 'courierSettings'].includes(app)
 
 /** Keeps the size sensible and enough of the title bar on screen to drag the window back. */
 export function fit(r: Rect, area: Area): Rect {

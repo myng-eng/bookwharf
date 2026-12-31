@@ -17,7 +17,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body, #root { height: 100%; overflow: hidden; }
 body { background: var(--desk); color: #000; font: 11px/13px 'Pixel Sans', Tahoma, 'Hiragino Sans', 'Yu Gothic', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK JP', sans-serif; -webkit-font-smoothing: none; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button { border: 0; border-radius: 0; background: none; cursor: default; }
 ul { list-style: none; }
 u { text-underline-offset: 1px; }
@@ -184,15 +184,56 @@ u { text-underline-offset: 1px; }
 .frame.sheet > form { min-height: 0; overflow: auto; }
 .titlebar .icon:disabled { color: #000; font-weight: 700; }
 .tabs { display: flex; padding: 6px 6px 0; position: relative; z-index: 1; }
-.tabs span { padding: 4px 9px 5px; margin-bottom: -2px; background: var(--face); box-shadow: inset 1px 1px #fff, inset -1px 0 #0a0a0a, inset -2px 0 #808080; }
+.tabs span, .tabs button { padding: 4px 9px 5px; margin-bottom: -2px; background: var(--face); box-shadow: inset 1px 1px #fff, inset -1px 0 #0a0a0a, inset -2px 0 #808080; }
+.tabs button { margin: 2px 0 0; padding: 3px 9px 4px; }
+.tabs button[aria-selected='true'] { margin: 0 -1px -2px; padding: 4px 10px 6px; position: relative; }
 .page { display: flex; flex-direction: column; gap: 10px; min-height: 250px; margin: 0 6px; padding: 10px; box-shadow: var(--window); }
 .intro { display: flex; align-items: center; gap: 10px; }
 .group { position: relative; min-width: 0; display: grid; gap: 7px; margin-top: 5px; padding: 11px 9px 9px; border: 1px solid var(--shadow); box-shadow: inset 1px 1px #fff, 1px 1px #fff; }
 /* Centred on the top line, as the period's group boxes were. */
 .group > .caption { position: absolute; top: -7px; left: 6px; padding: 0 3px; line-height: 13px; background: var(--face); }
 .line { display: grid; grid-template-columns: 92px 1fr; align-items: center; }
-.line input { min-width: 0; height: 21px; padding: 2px 5px; border: 0; background: #fff; box-shadow: var(--sunken); user-select: text; }
+.line input, .line select, .area textarea { min-width: 0; height: 21px; padding: 2px 5px; border: 0; border-radius: 0; background: #fff; box-shadow: var(--sunken); user-select: text; }
+.line select { padding: 1px 3px; }
 .line input:read-only { background: var(--face); }
 .page .buttons { justify-content: flex-start; }
 .sheet > form > .buttons { padding: 8px 6px 4px; }
 .problem { color: #800000; }
+
+/* Web Courier. */
+.frame.sheet { max-height: 100%; }
+.check { display: flex; align-items: center; gap: 6px; }
+.radios { display: flex; flex-wrap: wrap; gap: 12px; }
+.area { display: grid; gap: 3px; }
+.area textarea { height: 92px; resize: none; line-height: 14px; }
+.start-buttons { justify-content: flex-start; align-items: center; }
+.center { text-align: center; }
+.bookmarklet { display: inline-flex; text-decoration: none; cursor: grab; }
+.listview { max-height: 132px; overflow: auto; flex: none; background: #fff; box-shadow: var(--sunken); padding: 2px; }
+.listview table { width: 100%; border-collapse: collapse; }
+.listview th { position: sticky; top: -2px; height: 17px; padding: 0 5px; background: var(--face); box-shadow: var(--out); text-align: left; font-weight: 400; white-space: nowrap; }
+.listview td { height: 23px; padding: 0 5px; white-space: nowrap; }
+.listview td .ico { vertical-align: -4px; margin-right: 4px; }
+.listview .button { min-height: 19px; }
+.bar { display: block; width: 66px; height: 13px; padding: 2px; box-shadow: var(--sunken); }
+.bar i { display: block; height: 9px; background: var(--navy); }
+.wizard { flex: 1; min-height: 0; display: grid; grid-template-columns: 112px 1fr; }
+.wizard .art { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 4px; padding: 18px 6px 10px; background: var(--navy); color: #fff; text-align: center; }
+.wizard .art .ico { width: 64px; height: 64px; }
+.wizard .art b { font-size: 16px; line-height: 18px; }
+.wizard .art span { margin-top: auto; }
+.steppage { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; padding: 10px 12px; line-height: 14px; }
+.steppage h2 { font-size: 14px; }
+.steppage > * { flex: none; }
+.frame > hr { margin: 2px 6px; border: 0; border-top: 1px solid var(--shadow); border-bottom: 1px solid #fff; }
+.frame > .buttons.foot { padding: 5px 6px 3px; }
+.buttons .button.gap { margin-left: 6px; }
+.program { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 8px 6px 6px; }
+.program > * { flex: none; }
+.dialog .buttons.start-buttons { justify-content: flex-start; }
+.bookmarklet, .bookmarklet:visited { color: #000; }
+/* Period check boxes and option buttons. */
+.check input { appearance: none; flex: none; width: 13px; height: 13px; background: #fff; box-shadow: var(--sunken); }
+.check input[type='checkbox']:checked { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cpath d='M0 2h1v1h1v1h1V3h1V2h1V1h1V0h1v3H6v1H5v1H4v1H3v1H2V6H1V5H0z'/%3E%3C/svg%3E") center / 7px 7px no-repeat; }
+.check input[type='radio'] { width: 12px; height: 12px; border: 1px solid #404040; border-radius: 50%; box-shadow: none; }
+.check input[type='radio']:checked { background: radial-gradient(circle, #000 0 2px, #fff 3px); }

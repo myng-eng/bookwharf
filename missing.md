@@ -14,8 +14,12 @@ This look was restarted as a plain 1995 desktop, where the only trace of Bookwha
 
 ## Importing and translating
 
-- The Amazon bookmarklet. Its link opens the desktop and adds nothing.
-- Translation to English.
+Web Courier (Start, Programs) has the Amazon bookmarklet, translation and saving a new book. Still missing:
+
+- Adding what arrives to a book already there, choosing which details to keep. A matching title only warns.
+- Creating a new award while saying where a book was found.
+- Translating anything other than a book that has just arrived.
+- A bookmarklet taken from the main app opens the main app, so take a new one from Web Courier.
 
 A half-filled book or award draft stays in the browser, unused until its form is rebuilt.
 
