@@ -17,6 +17,7 @@
   td.source { min-width: 20em; opacity: .7; font-size: 12px }
   fieldset { border: 1px solid #8886; margin: 0 0 8px }
   label.col { display: inline-block; margin: 0 12px 4px 0 }
+  .all { border-top: 1px dashed #8886; padding-top: 6px; margin-top: 4px }
 </style>
 <h1>Wikipedia award import (prototype)</h1>
 <p>Nothing is saved. Load a page, check the tables and columns, then review the books.</p>
@@ -31,6 +32,7 @@
 
 <h2>2. Tables and columns</h2>
 <div id="tables">Nothing loaded.</div>
+<datalist id="results"><option value="winner"><option value="shortlisted"><option value="longlisted"></datalist>
 
 <h2>3. Books <span id="count"></span></h2>
 <button id="copy">Copy as JSON</button>
@@ -110,7 +112,8 @@ function readTables(html) {
     // A heading that is only a year dates its table; the section above names the category.
     const year = /^\d{4}$/.test(heading) ? heading : ''
     const category = (year ? section : heading).replace(/\s*winners\b|\s*[(（]?\d{4}[–-][^)）]*[)）]?$|\s*\([^()]*\d{4}[^()]*\)$/g, '').trim()
-    found.push({ heading: heading || `Table ${found.length + 1}`, year, category, header, rows, roles, use: roles.includes('title') })
+    const name = heading || `Table ${found.length + 1}`
+    found.push({ heading: name, label: year && section !== heading ? `${section} › ${name}` : name, set: {}, edits: {}, year, category, header, rows, roles, use: roles.includes('title') })
   }
   return found
 }
@@ -153,19 +156,23 @@ function readTitle(text) {
   return { title: main.trim(), romanised: '', note: '' }
 }
 
+const defaultResult = (table) => (/nominee/i.test(table.heading) ? 'shortlisted' : 'winner')
+
 function toBooks(table) {
-  return table.rows.flatMap((row) => {
+  return table.rows.flatMap((row, y) => {
     const get = (role) => row[table.roles.indexOf(role)] ?? ''
     const raw = get('title')
     // One cell across both author and title is a remark, not a book.
     if (!raw || get('author') === raw || /no award|not awarded/i.test(row.join(' '))) return []
     const works = splitWorks(raw)
     const english = works.length === 1 ? get('english').replace(/\n/g, ' ') : ''
-    return works.map((work) => ({
+    // What is typed for the whole table wins over what was read.
+    return works.map((work, w) => ({
+      id: `${y}.${w}`,
       keep: true,
-      year: get('year').match(/\d{4}/)?.[0] ?? table.year,
-      category: get('category') || table.category,
-      result: get('result') || (/nominee/i.test(table.heading) ? 'shortlisted' : 'winner'),
+      year: table.set.year || (get('year').match(/\d{4}/)?.[0] ?? table.year),
+      category: table.set.category || get('category') || table.category,
+      result: table.set.result || get('result') || defaultResult(table),
       author: get('author').replace(/\n/g, ' '),
       ...readTitle(work),
       english,
@@ -182,18 +189,27 @@ function showTables() {
         ...Object.entries(ROLES).map(([value, label]) => el('option', { value, selected: value === t.roles[i] }, label)))
       return el('label', { className: 'col' }, `${h || `Column ${i + 1}`} → `, select)
     })
-    return el('fieldset', {}, el('legend', {}, el('label', {}, use, ` ${t.heading} (${t.rows.length} rows)`)), ...columns)
+    const whole = [['year', 'Year', t.year], ['category', 'Category', t.category], ['result', 'Result', defaultResult(t)]].map(([field, label, read]) => {
+      const input = el('input', { value: t.set[field] ?? '', size: field === 'category' ? 48 : 14,
+        placeholder: t.roles.includes(field) ? 'from its column' : read || 'not found',
+        onchange: () => { t.set[field] = input.value.trim(); refresh() } })
+      if (field === 'result') input.setAttribute('list', 'results')
+      return el('label', { className: 'col' }, `${label} `, input)
+    })
+    return el('fieldset', {}, el('legend', {}, el('label', {}, use, ` ${t.label} (${t.rows.length} rows)`)),
+      ...columns, el('div', { className: 'all' }, 'For every row: ', ...whole))
   }) : ['No tables found.']))
 }
 
 function refresh() {
-  books = tables.filter((t) => t.use).flatMap(toBooks)
+  books = tables.filter((t) => t.use).flatMap((t) =>
+    toBooks(t).map((b) => Object.assign(b, t.edits[b.id], { edit: (field, value) => { (t.edits[b.id] ??= {})[field] = b[field] = value } })))
   $('count').textContent = `(${books.length})`
   const head = el('tr', {}, ...['Keep', ...FIELDS, 'source row'].map((f) => el('th', {}, f)))
   $('books').replaceChildren(head, ...books.map((b) => {
-    const keep = el('input', { type: 'checkbox', checked: b.keep, ariaLabel: 'Keep', onchange: () => { b.keep = keep.checked } })
+    const keep = el('input', { type: 'checkbox', checked: b.keep, ariaLabel: 'Keep', onchange: () => b.edit('keep', keep.checked) })
     return el('tr', {}, el('td', {}, keep), ...FIELDS.map((f) => {
-      const input = el('input', { value: b[f], ariaLabel: f, oninput: () => { b[f] = input.value } })
+      const input = el('input', { value: b[f], ariaLabel: f, oninput: () => b.edit(f, input.value) })
       return el('td', {}, input)
     }), el('td', { className: 'source' }, b.source))
   }))
@@ -232,7 +248,7 @@ $('paste').onpaste = (event) => {
 }
 
 $('copy').onclick = async () => {
-  const kept = books.filter((b) => b.keep).map(({ keep, source, ...b }) => b)
+  const kept = books.filter((b) => b.keep).map(({ id, keep, source, edit, ...b }) => b)
   await navigator.clipboard.writeText(JSON.stringify(kept, null, 2))
   say(`Copied ${kept.length} books.`)
 }
