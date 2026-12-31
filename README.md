@@ -30,6 +30,10 @@ The data repo holds `awards.json` and up to 16 book files, `books-0.json` to `bo
 
 `deleted` maps the id of each deleted record to the time of deletion, so other devices drop it too. Record fields are defined in `src/model.ts` and checked in `src/data.ts`. If a file does not pass the check, the app reports it and does not write to it. When editing by hand, also raise the record's `updatedAt`, because the newest version of a record wins.
 
+## Desktop '95
+
+This branch is an alternative look, served beside the app at `/test/`. It keeps its own browser storage (`bookwharf95:`), so it asks for the GitHub token again, and it saves to the same data repo. To take it down, delete the branch and run the deploy workflow on `main`.
+
 ## Develop
 
 The look of the app is described in [design.md](design.md).

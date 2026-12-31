@@ -8,7 +8,7 @@ export type SettingKey = keyof typeof CHECKS
 /** Each choice with when it was made. Keys a newer app added are carried along untouched. */
 export type Settings = Record<string, { value: unknown; at: string }>
 
-const PREF = 'bookwharf:pref:'
+const PREF = 'bookwharf95:pref:'
 const CHANGED = `${PREF}changed`
 type Store = Pick<Storage, 'getItem' | 'setItem'>
 const json = (text: string | null): unknown => {

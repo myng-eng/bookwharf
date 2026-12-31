@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { store, useStore } from './store'
 
 /** Kept per tab, and across a reload. */
-const MARK = 'bookwharf:from-amazon'
+const MARK = 'bookwharf95:from-amazon'
 let offer: { saved?: string } | null = null
 const listeners = new Set<() => void>()
 const subscribe = (fn: () => void) => {

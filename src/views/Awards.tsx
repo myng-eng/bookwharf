@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Area, Flag, NoLatin, Language, Lines, Link, NameFields, Select, Written, counted, StatusTag } from '../fields'
-import { type Chip, FormHead, ICONS, ListHead, SAVE_STATE, Section, Toolbar, useConfirm, useFetching } from '../layout'
+import { type Chip, FormHead, SAVE_STATE, Section, Toolbar, useConfirm, useFetching } from '../layout'
 import {
   AVAILABILITY, type Award, type AwardFilters, type Book, NO_AWARD_FILTERS, type ViewMode, availability, awardGroups, booksOf, languageName,
   newAward, selectAwards, shownTitle, tidyNames,
@@ -74,15 +74,12 @@ export function Awards({ mode, setMode, filters, setFilters }: {
   }
   return (
     <>
-      <ListHead icon={ICONS.medal} kind="Awards" title="All awards"
-        count={filtering ? `${shown.length} of ${counted(awards.length, 'award')}` : counted(awards.length, 'award')}>
-        <a className="item" href="#/books">All books</a>
-        <a className="item" href="#/awards/new">Add award</a>
-      </ListHead>
+      <h1 className="sr">All awards</h1>
       <Toolbar hint="Award or sub prize" query={filters.query} setQuery={(query) => set({ query })} mode={mode} setMode={setMode}
         sort={filters.sort} setSort={(sort) => set({ sort: sort as AwardFilters['sort'], reverse: false })}
         sorts={{ title: 'Title', books: 'Most books', added: 'Newest added' }}
         reverse={filters.reverse} setReverse={(reverse) => set({ reverse })}
+        lead={<a className="button" href="#/awards/new">Add award</a>}
         chips={chips} onClear={() => setFilters({ ...NO_AWARD_FILTERS, sort: filters.sort, reverse: filters.reverse })}
         result={filtering ? `${shown.length} of ${counted(awards.length, 'award')}` : undefined}>
         <Select label="Language" empty="Any" value={filters.language} onChange={(language) => set({ language })}

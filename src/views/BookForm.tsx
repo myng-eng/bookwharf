@@ -125,7 +125,11 @@ export function FoundVia({ note, vias, awards, onChange, focusFirst, create = ne
   )
 }
 
+const TABS = { general: 'General', ebooks: 'Ebooks', via: 'Found via', notes: 'Notes' }
+type Tab = keyof typeof TABS
+
 export function BookForm({ id }: { id: string }) {
+  const [tab, setTab] = useState<Tab>('general')
   const { data, status } = useStore()
   const isNew = id === 'new'
   // A new book stays a local draft until Save puts it in the catalog.
@@ -135,7 +139,6 @@ export function BookForm({ id }: { id: string }) {
   // Where keyboard focus goes when the entry that held it is removed.
   const ebooksHeading = useRef<HTMLHeadingElement>(null)
   const ebookChoice = useRef<HTMLDivElement>(null)
-  const [notesOpen, setNotesOpen] = useState(false)
   const [coverOpen, setCoverOpen] = useState(false)
   const [reviewing, setReviewing] = useState('')
   const [ask, dialog] = useConfirm()
@@ -298,16 +301,32 @@ export function BookForm({ id }: { id: string }) {
           </div>
         )}
 
-        <FoundVia vias={book.vias} awards={data.awards.records}
-          onChange={(vias) => set({ vias })} focusFirst={isNew} />
+        <div className="proptabs" role="tablist" aria-label="Book properties" onKeyDown={(e) => {
+          const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+          if (!step) return
+          const keys = Object.keys(TABS) as Tab[]
+          const next = keys[(keys.indexOf(tab) + step + keys.length) % keys.length]
+          setTab(next)
+          e.currentTarget.querySelector<HTMLElement>(`#tab-${next}`)?.focus()
+        }}>
+          {(Object.keys(TABS) as Tab[]).map((k) => (
+            <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls={`panel-${k}`}
+              tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)}>{TABS[k]}</button>
+          ))}
+        </div>
 
+        <div role="tabpanel" id="panel-via" aria-labelledby="tab-via" hidden={tab !== 'via'}>
+          <FoundVia vias={book.vias} awards={data.awards.records} onChange={(vias) => set({ vias })} />
+        </div>
+
+        <div role="tabpanel" id="panel-general" aria-labelledby="tab-general" hidden={tab !== 'general'}>
         <Section name="Book">
           <Translate language={book.language} {...translation} />
           {translated ? (['title', 'author'] as const).map((f) => (
             <Chooser key={f} label={f === 'title' ? 'Title' : 'Author'} value={translated[f]} language={book.language}
               editable={() => true} add={`Add alt ${f}`} onChange={(v) => apply({ ...translated, [f]: v })} />
           )) : (
-          <NameFields record={book} fields={[...names]} onChange={set} titleNote={isNew && (
+          <NameFields record={book} fields={[...names]} onChange={set} first={isNew} titleNote={isNew && (
             <div className="twins" role="status">
               {twins.length > 0 && !fromAmazon && (
                 <>
@@ -355,6 +374,9 @@ export function BookForm({ id }: { id: string }) {
             )}
         </Section>
 
+        </div>
+
+        <div role="tabpanel" id="panel-ebooks" aria-labelledby="tab-ebooks" hidden={tab !== 'ebooks'}>
         <Section name="Ebooks" tone={group.key} headingRef={ebooksHeading}>
           {/* Sighted readers get the status from the colour of the heading. */}
           <p className="sr" role="status">Status: {group.label}</p>
@@ -398,25 +420,13 @@ export function BookForm({ id }: { id: string }) {
           )}
         </Section>
 
-        {notesOpen || book.notes
-          ? (
-            <Section name="Notes">
-              <Area label="Notes about this book" value={book.notes} onChange={(notes) => { setNotesOpen(true); set({ notes }) }} />
-            </Section>
-          )
-          : (
-            <section className="sec more">
-              <div className="body">
-                <button type="button" className="button" onClick={(e) => {
-                  const form = e.currentTarget.closest('form')!
-                  flushSync(() => setNotesOpen(true))
-                  form.querySelector('textarea')?.focus()
-                }}>
-                  <span aria-hidden="true">+&nbsp;</span><span className="sr">Add </span>Notes
-                </button>
-              </div>
-            </section>
-          )}
+        </div>
+
+        <div role="tabpanel" id="panel-notes" aria-labelledby="tab-notes" hidden={tab !== 'notes'}>
+          <Section name="Notes">
+            <Area label="Notes about this book" value={book.notes} onChange={(notes) => set({ notes })} />
+          </Section>
+        </div>
 
         {dialog}
       </form>}

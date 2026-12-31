@@ -69,7 +69,10 @@ export function Menu({ label, className, button, children }: { label?: string; c
   /* The panel sits in the top layer, so it is placed under its button by hand, and closes if the page moves. */
   const place = (at: DOMRect) => {
     const el = panel.current!
-    el.style.top = `${at.bottom + 4}px`
+    // A button low on the screen, as on the taskbar, opens its panel upwards.
+    const up = at.bottom > innerHeight * 0.7
+    el.style.top = up ? 'auto' : `${at.bottom + 2}px`
+    el.style.bottom = up ? `${innerHeight - at.top + 2}px` : 'auto'
     el.style.left = `${Math.max(8, Math.min(at.left, document.documentElement.clientWidth - 260))}px`
     addEventListener('scroll', () => el.isConnected && el.hidePopover(), { once: true })
   }
@@ -99,10 +102,10 @@ export const ListHead = ({ icon, kind, title, count, children }: {
 
 export interface Chip { key: string; label: string; clear: () => void }
 /** Search, sort, filters and name script. Books and Awards use the same bar; `children` are the filters. */
-export function Toolbar({ hint, query, setQuery, mode, setMode, sort, setSort, sorts, reverse, setReverse, group, view, chips, result, onClear, children }: {
+export function Toolbar({ hint, query, setQuery, mode, setMode, sort, setSort, sorts, reverse, setReverse, lead, group, view, chips, result, onClear, children }: {
   hint: string; query: string; setQuery: (q: string) => void; mode: ViewMode; setMode: (m: ViewMode) => void
   sort: string; setSort: (s: string) => void; sorts: Record<string, string>; reverse: boolean; setReverse: (r: boolean) => void
-  group?: ReactNode; view?: ReactNode; chips: Chip[]; result?: string; onClear: () => void; children: ReactNode
+  lead?: ReactNode; group?: ReactNode; view?: ReactNode; chips: Chip[]; result?: string; onClear: () => void; children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -122,6 +125,7 @@ export function Toolbar({ hint, query, setQuery, mode, setMode, sort, setSort, s
   return (
     <div className="toolbar">
       <div className="bar">
+        {lead && <div className="group lead">{lead}</div>}
         <div className="search">
           <Icon d={ICONS.search} />
           <label htmlFor={id} className="sr">Search</label>

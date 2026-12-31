@@ -1,11 +1,12 @@
-import type { CSSProperties } from 'react'
-import { Choice, Cover, EBOOK_TONE, External, Flag, NoLatin, Select, StatusTag, Written, counted } from '../fields'
-import { type Chip, ICONS, Icon, ListHead, Menu, Section, Toolbar, useFetching } from '../layout'
+import { type CSSProperties, type MouseEvent, useCallback, useState, useSyncExternalStore } from 'react'
+import { Cover, EBOOK_TONE, External, Flag, NoLatin, Select, StatusTag, Written, counted } from '../fields'
+import { type Chip, ICONS, Icon, Menu, SAVE_STATE, Toolbar, useFetching } from '../layout'
 import {
-  AVAILABILITY, type Availability, type Award, type Book, type Ebook, type Filters, NO_FILTERS, RESULTS, VIA_TYPES, type Via, EBOOK_STATUS, languageFlag,
-  type ViewMode, type GroupBy, availability, coverUrl, groupBooks, initial, languageName, selectBooks, shownAuthor, shownTitle,
+  AVAILABILITY, type Availability, type Award, type Book, type Ebook, type Filters, NO_FILTERS, RESULTS, VIA_TYPES, type Via, EBOOK_STATUS,
+  type ViewMode, type GroupBy, availability, coverUrl, groupBooks, languageName, selectBooks, shownAuthor, shownTitle,
 } from '../model'
 import { usePref } from '../prefs'
+import { go } from '../nav'
 import { useStore } from '../store'
 
 // A rosette with a star cut out of it, and three glints around it.
@@ -54,9 +55,26 @@ export const EbookLink = ({ ebook }: { ebook: Ebook }) => (
 )
 
 const STATUS = Object.fromEntries(AVAILABILITY.map((a) => [a.key, a.label])) as Record<Availability, string>
+const GROUPS: Record<GroupBy, string> = { none: 'No groups', status: 'By status', year: 'By award year', language: 'By language', author: 'By author' }
+export type View = 'icons' | 'details'
 
-/** A book in the grid: its cover, or a tile in its availability colour when it has none. */
-function Tile({ book, mode, over }: { book: Book; mode: ViewMode; over: boolean }) {
+/** What makes a row or icon selectable. */
+type Pick = (id: string) => { onClick: (e: MouseEvent) => void; onDoubleClick: () => void }
+
+/** Wide enough for the preview pane. win95.css uses the same width. */
+const WIDE = '(min-width: 64rem)'
+/** Narrow enough that the list drops its author and year. win95.css uses the same width. */
+const PHONE = '(max-width: 40rem)'
+function useMedia(query: string) {
+  return useSyncExternalStore(useCallback((changed: () => void) => {
+    const list = matchMedia(query)
+    list.addEventListener('change', changed)
+    return () => list.removeEventListener('change', changed)
+  }, [query]), () => matchMedia(query).matches)
+}
+
+/** A book as an icon: its cover, flag and medal, with the title underneath. */
+function Tile({ book, mode, selected, pick }: { book: Book; mode: ViewMode; selected: boolean; pick: Pick }) {
   const title = shownTitle(book, mode)
   const author = shownAuthor(book, mode)
   const status = availability(book)
@@ -65,7 +83,7 @@ function Tile({ book, mode, over }: { book: Book; mode: ViewMode; over: boolean 
   const results = book.vias.flatMap((v) => (v.type === 'award' ? [v.result] : []))
   const best = (['winner', 'shortlisted', 'longlisted'] as const).find((r) => results.includes(r))
   return (
-    <li className={`tile ${over ? 'over' : 'under'} tone-${status}`} data-letter={initial(title.text)} title={`${title.text || 'Untitled'} · ${STATUS[status]}`}>
+    <li className={`tile under tone-${status}${selected ? ' picked' : ''}`} {...pick(book.id)} title={`${title.text || 'Untitled'} · ${STATUS[status]}`}>
       <div className="art"><Cover src={coverUrl(book)} fallback={<span className="blank" />} /></div>
       <span className="pins">
         {book.language && <span className="pin flagged"><Flag code={book.language} decorative /></span>}
@@ -85,106 +103,101 @@ function Tile({ book, mode, over }: { book: Book; mode: ViewMode; over: boolean 
   )
 }
 
-function Card({ book, awards, mode }: { book: Book; awards: Award[]; mode: ViewMode }) {
+/** The selected book, to read about without opening it. */
+function Preview({ book, awards, mode }: { book: Book; awards: Award[]; mode: ViewMode }) {
   const title = shownTitle(book, mode)
   const author = shownAuthor(book, mode)
-  const flagged = Boolean(languageFlag(book.language))
+  const status = availability(book)
   return (
-    <li className="card">
-      <div className="head">
-        <div>
-          <h3>
-            <a href={`#/books/${book.id}`}>
-              {title.text ? <Written shown={title} language={book.language} /> : 'Untitled'}
-            </a>
-          </h3>
-          {(author.text || (book.language && !flagged)) && (
-            <p>
-              {author.text && <Written shown={author} language={book.language} />}
-              {/* A language with no flag is named in words, after the author. */}
-              {book.language && !flagged && <> <Flag code={book.language} /></>}
-            </p>
-          )}
-        </div>
-        {flagged && <Flag code={book.language} />}
-      </div>
-      <NoLatin title={title} author={author} edit={`#/books/${book.id}/edit`} />
+    <aside className="preview" aria-label="Selected book">
+      <Cover src={coverUrl(book)} />
+      <h2><Written shown={{ ...title, text: title.text || 'Untitled' }} language={book.language} /></h2>
+      {author.text && <p><Written shown={author} language={book.language} /></p>}
+      <hr />
+      <p><StatusTag tone={status}>{STATUS[status]}</StatusTag></p>
+      {book.language && <p><Flag code={book.language} decorative /> {languageName(book.language)}</p>}
+      {book.vias.length > 0 && <ul aria-label="Found via">{book.vias.map((v) => <li key={v.id}><ViaLine via={v} awards={awards} mode={mode} /></li>)}</ul>}
       {book.ebooks.length > 0 && (
-        <ul className="editions" aria-label="Ebooks">
-          {book.ebooks.map((e) => (
-            <li key={e.id}>
-              <EbookLink ebook={e} />
-              <StatusTag tone={EBOOK_TONE[e.status]}>{EBOOK_STATUS[e.status]}</StatusTag>
-            </li>
-          ))}
+        <ul aria-label="Ebooks">
+          {book.ebooks.map((e) => <li key={e.id}><EbookLink ebook={e} /> <StatusTag tone={EBOOK_TONE[e.status]}>{EBOOK_STATUS[e.status]}</StatusTag></li>)}
         </ul>
       )}
-      {book.vias.length > 0 && (
-        <ul className="quiet found" aria-label="Found via">
-          {book.vias.map((v) => <li key={v.id}><ViaLine via={v} awards={awards} mode={mode} bare /></li>)}
-        </ul>
-      )}
-    </li>
+      <div className="actions">
+        <a className="button" href={`#/books/${book.id}`}>Open</a>
+        <a className="button" href={`#/books/${book.id}/edit`}>Properties</a>
+      </div>
+    </aside>
   )
 }
 
-const GROUPS: Record<GroupBy, string> = { none: 'No groups', status: 'By status', year: 'By award year', language: 'By language', author: 'By author' }
-const VIEWS = { cards: 'Detail cards', grid: 'Cover grid', list: 'List' } as const
+interface Group { key: string; name: string; tone?: string; books: Book[] }
 
-function Table({ books, mode }: { books: Book[]; mode: ViewMode }) {
+/** One table, with a folding row over each group. */
+function Details({ groups, mode, selected, pick, shut, toggle, sort, reverse, sortBy }: {
+  groups: (Group | { key: ''; books: Book[] })[]; mode: ViewMode; selected?: string; pick: Pick; shut: string[]; toggle: (key: string) => void
+  sort: Filters['sort']; reverse: boolean; sortBy: (sort: Filters['sort']) => void
+}) {
+  const head = (key: 'title' | 'author', label: string) => (
+    <th scope="col" className={key === 'author' ? 'by' : undefined} aria-sort={sort === key ? (reverse ? 'descending' : 'ascending') : undefined}>
+      <button type="button" onClick={() => sortBy(key)}>{label}{sort === key && <span aria-hidden="true">{reverse ? ' ▼' : ' ▲'}</span>}</button>
+    </th>
+  )
+  // A spanning cell must not reach past the columns on show, or the table makes room for hidden ones.
+  const span = useMedia(PHONE) ? 2 : 4
   return (
-    <table className="rows">
-      <thead><tr><th scope="col">Title</th><th scope="col" className="by">Author</th><th scope="col">Status</th></tr></thead>
-      <tbody>
-        {books.map((book) => {
-          const title = shownTitle(book, mode)
-          const author = shownAuthor(book, mode)
-          const status = availability(book)
-          return (
-            <tr key={book.id} data-letter={initial(title.text)}>
-              <td>
-                <a href={`#/books/${book.id}`}>
-                  <Flag code={book.language} decorative />{title.text ? <Written shown={title} language={book.language} /> : 'Untitled'}
-                </a>
-                <NoLatin title={title} author={author} edit={`#/books/${book.id}/edit`} />
-              </td>
-              <td className="by">{author.text && <Written shown={author} language={book.language} />}</td>
-              <td><StatusTag tone={status}>{STATUS[status]}</StatusTag></td>
-            </tr>
-          )
-        })}
-      </tbody>
+    <table className="details">
+      <thead><tr>{head('title', 'Title')}{head('author', 'Author')}<th scope="col" className="year">Year</th><th scope="col" className="state">Status</th></tr></thead>
+      {groups.map((g) => {
+        const open = !shut.includes(g.key)
+        return (
+          <tbody key={g.key}>
+            {'name' in g && (
+              <tr className={g.tone ? `band tone-${g.tone}` : 'band'}>
+                <th colSpan={span} scope="colgroup">
+                  <button type="button" aria-expanded={open} onClick={() => toggle(g.key)}>
+                    <span aria-hidden="true">{open ? '⊟' : '⊞'}</span> {g.name} ({g.books.length})
+                  </button>
+                </th>
+              </tr>
+            )}
+            {open && g.books.map((book) => {
+              const title = shownTitle(book, mode)
+              const author = shownAuthor(book, mode)
+              const status = availability(book)
+              const years = book.vias.flatMap((v) => (v.type === 'award' && v.year ? [v.year] : [])).sort()
+              return (
+                <tr key={book.id} className={selected === book.id ? 'picked' : undefined} {...pick(book.id)}>
+                  <td>
+                    <a href={`#/books/${book.id}`}>
+                      <Flag code={book.language} decorative />{title.text ? <Written shown={title} language={book.language} /> : 'Untitled'}
+                    </a>
+                    <NoLatin title={title} author={author} edit={`#/books/${book.id}/edit`} />
+                  </td>
+                  <td className="by">{author.text && <Written shown={author} language={book.language} />}</td>
+                  <td className="year">{years[years.length - 1]}</td>
+                  <td className="state"><span className={`swatch tone-${status}`} aria-hidden="true" />{STATUS[status]}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        )
+      })}
     </table>
   )
 }
 
-/** Jumps down a list sorted by name. Only the letters the list has are offered. */
-function Rail({ letters }: { letters: string[] }) {
-  const jump = (letter: string) => {
-    const at = document.querySelector<HTMLElement>(`[data-letter="${letter}"]`)
-    at?.scrollIntoView()
-    at?.querySelector('a')?.focus({ preventScroll: true })
-  }
-  return (
-    <nav className="rail-az" aria-label="Jump to a letter">
-      {letters.map((l) => <button key={l} type="button" onClick={() => jump(l)}>{l}</button>)}
-    </nav>
-  )
-}
-
-export function Books({ mode, setMode, filters, setFilters, show }: {
+export function Books({ mode, setMode, filters, setFilters, view, setView }: {
   mode: ViewMode; setMode: (m: ViewMode) => void; filters: Filters; setFilters: (f: Filters) => void
-  /** Shows every book, or those of one availability. */
-  show: (status: Filters['status']) => void
+  view: View; setView: (v: View) => void
 }) {
-  const { data, connection } = useStore()
+  const { data, connection, status } = useStore()
   const books = data.books.records
   const awards = data.awards.records
-  const [view, setView] = usePref<'cards' | 'grid' | 'list'>('view', 'grid')
   const [group, setGroup] = usePref<GroupBy>('group', 'status')
   const [shut, setShut] = usePref<string[]>('collapsedBooks', [])
-  const [size, setSize] = usePref('coverSize', 140)
-  const [titles, setTitles] = usePref<'over' | 'under'>('titles', 'over')
+  const [size, setSize] = usePref('coverSize', 110)
+  const [chosen, setChosen] = useState('')
+  const wide = useMedia(WIDE)
   const set = (part: Partial<Filters>) => setFilters({ ...filters, ...part })
 
   const shown = selectBooks(books, awards, filters, mode)
@@ -201,32 +214,33 @@ export function Books({ mode, setMode, filters, setFilters, show }: {
   const clear = () => setFilters({ ...NO_FILTERS, sort: filters.sort, reverse: filters.reverse })
 
   if (books.length === 0) return <><h1 className="sr">Books</h1><Empty /></>
-  // The rail files books by title, so it is offered only when they are in that order.
-  const letters = filters.sort === 'title' && shown.length > 20 ? [...new Set(shown.map((b) => initial(shownTitle(b, mode).text)))] : []
-  const railed = letters.length > 1 && group === 'none'
-  const draw = (list: Book[]) => view === 'cards'
-    ? <ul className="cards padded">{list.map((b) => <Card key={b.id} book={b} awards={awards} mode={mode} />)}</ul>
-    : view === 'grid'
-      ? <ul className="shelf" style={{ '--cover': `${size}px` } as CSSProperties}>{list.map((b) => <Tile key={b.id} book={b} mode={mode} over={titles === 'over'} />)}</ul>
-      : <Table books={list} mode={mode} />
+  const groups = group === 'none' ? [{ key: '' as const, books: shown }] : groupBooks(shown, group, mode)
+  const toggle = (key: string) => setShut(shut.includes(key) ? shut.filter((k) => k !== key) : [...shut, key])
+  const onShelf = groups.filter((g) => !shut.includes(g.key)).flatMap((g) => g.books)
+  const selected = onShelf.find((b) => b.id === chosen) ?? onShelf[0]
+  // With the pane beside the list, a click selects and a double click opens. Enter, a tap and a new tab work as links.
+  const pick: Pick = (id) => ({
+    onClick: (e) => {
+      if (!wide || e.detail === 0 || e.metaKey || e.ctrlKey || e.shiftKey || (e.target as Element).closest('button')) return
+      e.preventDefault()
+      setChosen(id)
+    },
+    onDoubleClick: () => { if (wide) go(`/books/${id}`) },
+  })
   // An availability with nothing in it is not a failed search.
   const searching = chips.some((c) => c.key !== 'status') || filters.query.trim() !== ''
   return (
     <>
-      <ListHead icon={ICONS.book} kind="Books" title={filters.status ? STATUS[filters.status] : 'All books'}
-        count={filtering ? `${shown.length} of ${counted(books.length, 'book')}` : counted(books.length, 'book')}>
-        <button type="button" className="item" onClick={() => show('')}>All books</button>
-        {AVAILABILITY.map((a) => <button key={a.key} type="button" className="item" onClick={() => show(a.key)}>{a.label}</button>)}
-        <a className="item" href="#/awards">All awards</a>
-      </ListHead>
+      <h1 className="sr">{filters.status ? STATUS[filters.status] : 'All books'}</h1>
       <Toolbar hint="Title, author or award" query={filters.query} setQuery={(query) => set({ query })} mode={mode} setMode={setMode}
         sort={filters.sort} setSort={(sort) => set({ sort: sort as Filters['sort'], reverse: false })}
         sorts={{ added: 'Newest added', title: 'Title', author: 'Author' }}
         reverse={filters.reverse} setReverse={(reverse) => set({ reverse })}
         chips={chips} onClear={clear} result={filtering ? `${shown.length} of ${counted(books.length, 'book')}` : undefined}
+        lead={<a className="button" href="#/books/new">Add book</a>}
         group={(
           <label className="sort"><span className="sr">Group</span>
-            <select value={group} onChange={(e) => { setGroup(e.target.value as GroupBy) }}>
+            <select value={group} onChange={(e) => setGroup(e.target.value as GroupBy)}>
               {Object.entries(GROUPS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </label>
@@ -234,16 +248,15 @@ export function Books({ mode, setMode, filters, setFilters, show }: {
         view={(
           <>
             <div className="views" role="group" aria-label="View">
-              {(['cards', 'grid', 'list'] as const).map((v) => (
-                <button key={v} type="button" className="tool" aria-pressed={view === v} aria-label={VIEWS[v]}
-                  title={VIEWS[v]} onClick={() => setView(v)}><Icon d={v === 'cards' ? 'M3 4h18v7H3zM3 14h18v6H3zM6 7.5h8' : ICONS[v]} /></button>
+              {(['icons', 'details'] as const).map((v) => (
+                <button key={v} type="button" className="tool" aria-pressed={view === v} aria-label={`${v === 'icons' ? 'Icons' : 'Details'} view`}
+                  title={v === 'icons' ? 'Icons' : 'Details'} onClick={() => setView(v)}><Icon d={v === 'icons' ? ICONS.grid : ICONS.list} /></button>
               ))}
             </div>
-            {view === 'grid' && (
+            {view === 'icons' && (
               <Menu label="Display" className="tool" button={<Icon d={ICONS.sliders} />}>
-                <div className="titles"><Choice legend="Titles" value={titles} onChange={setTitles} options={{ over: 'On cover', under: 'Below' }} /></div>
-                <label className="size">Cover size
-                  <input type="range" min="100" max="220" step="10" value={size} onChange={(e) => setSize(Number(e.target.value))} />
+                <label className="size">Icon size
+                  <input type="range" min="80" max="200" step="10" value={size} onChange={(e) => setSize(Number(e.target.value))} />
                 </label>
               </Menu>
             )}
@@ -257,23 +270,46 @@ export function Books({ mode, setMode, filters, setFilters, show }: {
           options={Object.fromEntries(years.map((y) => [`${y}`, y]))} />
         <Select label="Award result" empty="Any" value={filters.result} onChange={(result) => set({ result })} options={RESULTS} />
       </Toolbar>
-      <div className={railed ? 'list railed' : 'list'}>
-        {!connection && <p className="notice">These books are only in this browser. <a href="#/settings/data">Connect GitHub</a> to save them.</p>}
-        {shown.length === 0 && (
-          <div className="empty">
-            <h2>{searching ? 'No book matches' : 'No book here'}</h2>
-            {searching && <p>Check the spelling, or remove a filter.</p>}
-          </div>
-        )}
-        {shown.length > 0 && (group === 'none' ? draw(shown) : groupBooks(shown, group, mode).map((g) => {
-          const open = !shut.includes(g.key)
-          return (
-            <Section key={g.key} name={g.name} tone={g.tone} count={g.books.length} open={open}
-              onToggle={() => setShut(open ? [...shut, g.key] : shut.filter((k) => k !== g.key))}>{draw(g.books)}</Section>
-          )
-        }))}
-        {railed && <Rail letters={letters.sort((a, b) => (filters.reverse ? b.localeCompare(a) : a.localeCompare(b)))} />}
+      <div className="explorer">
+        <div className="list well">
+          {!connection && <p className="notice">These books are only in this browser. <a href="#/settings/data">Connect GitHub</a> to save them.</p>}
+          {shown.length === 0 && (
+            <div className="empty">
+              <h2>{searching ? 'No book matches' : 'No book here'}</h2>
+              {searching && <p>Check the spelling, or remove a filter.</p>}
+            </div>
+          )}
+          {shown.length > 0 && view === 'details' && (
+            <Details groups={groups} mode={mode} selected={wide ? selected?.id : undefined} pick={pick} shut={shut} toggle={toggle}
+              sort={filters.sort} reverse={filters.reverse} sortBy={(sort) => set({ sort, reverse: filters.sort === sort && !filters.reverse })} />
+          )}
+          {shown.length > 0 && view === 'icons' && groups.map((g) => {
+            const open = !shut.includes(g.key)
+            return (
+              <section key={g.key} aria-label={'name' in g ? g.name : 'Books'}>
+                {'name' in g && (
+                  <h2 className={g.tone ? `band tone-${g.tone}` : 'band'}>
+                    <button type="button" aria-expanded={open} onClick={() => toggle(g.key)}>
+                      <span aria-hidden="true">{open ? '⊟' : '⊞'}</span> {g.name} ({g.books.length})
+                    </button>
+                  </h2>
+                )}
+                {open && (
+                  <ul className="shelf" style={{ '--cover': `${size}px` } as CSSProperties}>
+                    {g.books.map((b) => <Tile key={b.id} book={b} mode={mode} selected={wide && selected?.id === b.id} pick={pick} />)}
+                  </ul>
+                )}
+              </section>
+            )
+          })}
+        </div>
+        {wide && selected && <Preview book={selected} awards={awards} mode={mode} />}
       </div>
+      <p className="statusbar">
+        <span>{counted(shown.length, 'object')}{filtering && ` of ${books.length}`}</span>
+        <span>{books.filter((b) => availability(b) === 'inharbor').length} in harbor</span>
+        <span>{SAVE_STATE[status.state]}</span>
+      </p>
     </>
   )
 }

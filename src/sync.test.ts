@@ -230,14 +230,14 @@ describe('Store', () => {
 })
 
 describe('synced settings', () => {
-  const pref = (storage: ReturnType<typeof memory>, key: string) => JSON.parse(storage.getItem(`bookwharf:pref:${key}`) ?? 'null')
+  const pref = (storage: ReturnType<typeof memory>, key: string) => JSON.parse(storage.getItem(`bookwharf95:pref:${key}`) ?? 'null')
 
   it('uploads this device\'s choices to a repo that has none, then carries them to another', async () => {
     const repo = new FakeRepo(), first = memory(), second = memory()
-    first.setItem('bookwharf:pref:theme', '"dark"')
+    first.setItem('bookwharf95:pref:theme', '"dark"')
     await device(repo, first)
     expect(repo.text('settings.json')).toContain('dark')
-    second.setItem('bookwharf:pref:theme', '"light"')
+    second.setItem('bookwharf95:pref:theme', '"light"')
     await device(repo, second)
     expect(pref(second, 'theme')).toBe('dark')
   })
