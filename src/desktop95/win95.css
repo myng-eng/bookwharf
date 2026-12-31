@@ -279,9 +279,10 @@ div.cover b { font-size: 13px; line-height: 16px; }
 .nadd { display: flex; margin-left: 32px; }
 .slip { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; background: #ffffe1; border: 1px solid #000; }
 .slip > p:first-child { display: flex; justify-content: space-between; align-items: center; }
-.todo { display: flex; align-items: center; gap: 6px; text-align: left; min-height: 15px; }
-.todo.done { color: var(--shadow); }
-.todo .box { flex: none; display: grid; place-items: center; width: 13px; height: 13px; background: #fff; box-shadow: var(--sunken); }
+.button.todo { justify-content: flex-start; text-align: left; }
+.todo .mark { flex: none; width: 10px; text-align: center; font-weight: 700; color: #800000; }
+.todo.done .mark { color: #006000; }
+.todo .what { flex: 1; }
 .meter { height: 15px; padding: 2px; box-shadow: var(--sunken); }
 .meter i { display: block; height: 11px; background: repeating-linear-gradient(90deg, var(--navy) 0 7px, transparent 7px 9px); }
 .booktabs { flex: none; display: flex; min-height: 20px; margin-top: 2px; overflow-x: auto; }
@@ -299,7 +300,11 @@ div.cover b { font-size: 13px; line-height: 16px; }
 .arriving > .x, .offer > .x { flex: none; width: 23px; min-width: 23px; }
 .offer { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .offer > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.tools .button[aria-pressed='true'] { box-shadow: var(--sunken); font-weight: 700; }
+.tools .button { flex-direction: column; gap: 1px; min-width: 52px; min-height: 36px; }
+.tools .sep { align-self: stretch; width: 2px; margin: 1px 4px; box-shadow: inset 1px 0 var(--shadow), inset -1px 0 #fff; }
+.places { flex: none; display: flex; align-items: flex-end; gap: 1px; padding: 3px 4px 0; border-bottom: 2px solid #fff; }
+.places button { display: flex; align-items: center; gap: 4px; height: 21px; padding: 0 12px; border-radius: 3px 3px 0 0; box-shadow: inset 1px 1px #fff, inset -1px 0 #000, inset -2px 0 var(--shadow); }
+.places button[aria-current] { height: 24px; margin-bottom: -2px; background: var(--face); font-weight: 700; }
 
 /* Home: how finished each book is. */
 .chart { flex: 1; min-width: 0; overflow: auto; padding: 2px; background: #fff; box-shadow: var(--sunken); }

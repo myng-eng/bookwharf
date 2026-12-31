@@ -1,6 +1,6 @@
 // The Bindery: the workbench for .bk files.
 import { type DragEvent, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
-import { type Draft, activate, change, closeBook, draftOf, getBench, newOnBench, openOnBench, recordOf, revert, save, show, useBench } from '../bench'
+import { type Draft, type View, activate, change, closeBook, draftOf, getBench, newOnBench, openOnBench, recordOf, revert, save, show, useBench } from '../bench'
 import { BOOK_DRAG, fileName } from '../files'
 import { Icon, type IconName } from '../icons'
 import {
@@ -15,9 +15,10 @@ import { type Win, closeWindow, focusWindow, openWindow } from '../wm'
 import { work } from '../work'
 import { Dialog } from './Dialog'
 import { Frame } from './Frame'
-import { MenuBar } from './Menu'
+import { type Entry, MenuBar } from './Menu'
 import { Home, HomeFolder } from './Home'
 import { Packages } from './Packages'
+import { editEntries, textBox } from './TextMenu'
 
 export const openBindery = (id?: string) => {
   if (id) openOnBench(id)
@@ -231,7 +232,9 @@ function Worksheet({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => 
 }
 
 type Asking = { kind: 'close'; id: string } | { kind: 'window' } | { kind: 'delete' | 'stale' | 'twins' | 'title' | 'about' } | null
-const TOOLBAR: [string, IconName][] = [['Home', 'home'], ['Save', 'documents'], ['Open', 'folder'], ['New', 'bk'], ['Packages', 'package'], ['Twins', 'find'], ['Show in Explorer', 'explorer']]
+/** Actions only, `null` draws a divider. The places to go are the tabs below. */
+const TOOLBAR: ([string, IconName] | null)[] = [['New', 'bk'], ['Open', 'folder'], ['Save', 'documents'], null, ['Twins', 'find'], ['Explorer', 'explorer']]
+const PLACES: [View, string, IconName][] = [['home', 'Home', 'home'], ['bench', 'Bench', 'bk'], ['packages', 'Packages', 'package']]
 let splashed = false
 
 export function Bindery({ win, active }: { win: Win; active: boolean }) {
@@ -242,6 +245,11 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
   const sheet = useRef<HTMLDivElement>(null)
   const [home, setHome] = usePref('home', '')
   const [note, setNote] = useState('')
+  const [tools, setTools] = usePref('bindery-toolbar', true)
+  const [status, setStatus] = usePref('bindery-statusbar', true)
+  const [workPane, setWorkPane] = usePref('bindery-work', true)
+  // The Edit menu takes the focus, so remember which field had it.
+  const [field, setField] = useState<ReturnType<typeof textBox>>(null)
   const view = bench.view
   const atBench = view === 'bench'
   useEffect(() => {
@@ -284,14 +292,23 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
     New: newOnBench,
     Packages: () => show('packages'),
     Twins: atBench && record ? () => setAsking({ kind: 'twins' }) : undefined,
-    'Show in Explorer': () => openWindow('explorer', 'books'),
+    Explorer: () => openWindow('explorer', 'books'),
   }
+  const count: Partial<Record<View, number>> = { bench: open.length, packages: bench.packages.length }
+  const named = (label: string, n = 0) => (n > 0 ? `${label} (${n})` : label)
+  const toggle = (label: string, on: boolean, set: (v: boolean) => void): Entry => ({ label, checked: on, run: () => set(!on) })
   const menus = [
     { label: 'File', items: [
       { label: 'New Book File', run: newOnBench }, { label: 'Open...', run: actions.Open }, null,
       { label: 'Save', run: actions.Save }, { label: 'Revert', run: id && dirty(id) && stored(id) ? () => revert(id) : undefined },
       { label: 'Delete...', run: stored(id) ? () => setAsking({ kind: 'delete' }) : undefined }, null,
       { label: 'Close Book', run: id ? () => close(id) : undefined }, { label: 'Exit', key: 1, run: exit },
+    ] },
+    { label: 'Edit', items: editEntries(field?.isConnected ? field : null) },
+    { label: 'View', items: [
+      ...PLACES.map(([to, label]): Entry => ({ label: named(label, to === 'packages' ? count.packages : 0), dot: view === to, run: () => show(to) })),
+      null, toggle('Toolbar', tools, setTools), toggle('Status Bar', status, setStatus), toggle('Work Left', workPane, setWorkPane),
+      null, { label: 'Show in Explorer', key: 8, run: actions.Explorer },
     ] },
     { label: 'Book', items: SECTIONS.map((s, n) => ({ label: s, run: atBench && record ? () => jump(n) : undefined })) },
     { label: 'Window', items: open.length ? open.map((k) => ({ label: fileOf(recordFor(k)), dot: k === id, run: () => activate(k) })) : [{ label: '(Empty)' }] },
@@ -319,21 +336,35 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
   const next = todo.find((t) => !t.done)
   const twins = record ? sameTitle(record, data.books.records) : []
   const shut = () => setAsking(null)
+  const matches: Record<string, number> = { Twins: atBench ? twins.length : 0 }
 
   return (
     <>
       <Frame win={win} title={view === 'home' ? 'The Bindery - Home' : view === 'packages' ? 'The Bindery - Packages' : record ? `The Bindery - ${fileOf(record)}` : 'The Bindery'} icon="bindery" active={active} onClose={exit}>
-        <div className="bindery" onKeyDown={onKeys} onDragOver={over} onDrop={drop}>
+        <div className="bindery" onKeyDown={onKeys} onDragOver={over} onDrop={drop}
+          onFocus={(e) => { const box = textBox(e.target); if (box) setField(box) }}>
           {splash && <div className="splash" role="status"><Icon name="bindery" /><div><h1>The Bindery</h1><p>A workbench for .bk files</p></div></div>}
           <MenuBar menus={menus} />
-          <div className="tools">
-            {TOOLBAR.map(([label, icon]) => (
-              <button key={label} type="button" className="button" disabled={!actions[label]} onClick={actions[label]}
-                aria-pressed={label === 'Home' ? view === 'home' : label === 'Packages' ? view === 'packages' : undefined}>
-                <Icon name={icon} size={16} />{label}{label === 'Packages' && bench.packages.length > 0 && ` (${bench.packages.length})`}
+          {tools && (
+            <div className="tools">
+              {TOOLBAR.map((tool, i) => {
+                if (!tool) return <i key={i} className="sep" aria-hidden="true" />
+                const [label, icon] = tool
+                return (
+                  <button key={label} type="button" className="button" title={label === 'Explorer' ? 'Show in Explorer' : undefined} disabled={!actions[label]} onClick={actions[label]}>
+                    <Icon name={icon} size={16} />{named(label, matches[label])}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          <nav className="places" aria-label="Places">
+            {PLACES.map(([to, label, icon]) => (
+              <button key={to} type="button" aria-current={view === to ? 'page' : undefined} onClick={() => show(to)}>
+                <Icon name={icon} size={16} />{named(label, count[to])}
               </button>
             ))}
-          </div>
+          </nav>
           {!home ? <div className="floor empty" /> : view === 'home' ? <Home /> : view === 'packages' ? <Packages onNothing={() => setNote('Nothing new in that package')} /> : draft && record ? (
             <div className="floor">
               <div className="specimen">
@@ -341,23 +372,23 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
                 <div className="mat"><Cover book={record} title={shownName(record, 'title')} author={shownName(record, 'author')} /></div>
                 <p className="fname">{fileOf(record)}</p>
                 <p className="stampbox">{STATUS[availability(record)]}</p>
-                <p className="label">Jump to</p>
-                {SECTIONS.map((s, n) => <button key={s} type="button" className="button" onClick={() => jump(n)}>{n + 1} {s}</button>)}
               </div>
               <div className="worksheet" ref={sheet} key={id}>
                 <Worksheet draft={draft} onChange={change} />
               </div>
-              <div className="todo-pane">
+              {workPane && <div className="todo-pane">
                 <p className="label">Work left</p>
+                <p>Click an item to go there.</p>
                 {todo.map((t) => (
-                  <button key={t.label} type="button" className={t.done ? 'todo done' : 'todo'} onClick={() => jump(t.section)}>
-                    <span className="box" aria-hidden="true">{t.done ? '✓' : ''}</span>{t.label}<span className="sr">{t.done ? ', done' : ', missing'}</span>
+                  <button key={t.label} type="button" className={t.done ? 'button todo done' : 'button todo'} onClick={() => jump(t.section)}>
+                    <span className="mark" aria-hidden="true">{t.done ? '✓' : '!'}</span><span className="what">{t.label}</span>
+                    <span aria-hidden="true">▶</span><span className="sr">{t.done ? ', done' : ', missing'}</span>
                   </button>
                 ))}
                 <div className="meter" aria-hidden="true"><i style={{ width: `${(todo.filter((t) => t.done).length / todo.length) * 100}%` }} /></div>
                 <p>{todo.filter((t) => t.done).length} of {todo.length} done</p>
                 {next && <><p className="label">Next</p><p>{next.next}</p></>}
-              </div>
+              </div>}
             </div>
           ) : (
             <div className="floor empty"><p>The bench is empty. Drag a book here, or choose one from Home.</p></div>
@@ -370,10 +401,10 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
               </span>
             ))}
           </div>
-          <p className="statusbar">
+          {status && <p className="statusbar">
             <span>{!atBench ? '' : id && dirty(id) ? (bench.drafts[id]?.packages ? 'Orange bar: new. Save keeps it, ✕ or Remove leaves it out.' : 'Changed, not saved') : note || (id ? 'Saved' : '')}</span>
             <span>{open.length} {open.length === 1 ? 'book' : 'books'} on the bench</span>
-          </p>
+          </p>}
         </div>
       </Frame>
       {!home && !splash && <HomeFolder file={record && atBench ? fileOf(record) : ''} onCancel={() => closeWindow(win.key)} onDone={() => setHome('books')} />}

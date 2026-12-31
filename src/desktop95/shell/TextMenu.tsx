@@ -8,8 +8,27 @@ import { openPhrasebook } from './Phrasebook'
 type Box = HTMLInputElement | HTMLTextAreaElement
 interface At { x: number; y: number; box: Box | null; start: number; end: number; text: string }
 
-const textBox = (el: Element): Box | null =>
+export const textBox = (el: Element): Box | null =>
   el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && ['text', 'password', 'search', 'url', ''].includes(el.getAttribute('type') ?? '')) ? el : null
+
+/** Undo to Select All for a text field, or for highlighted page text, which can only be copied. */
+export function editEntries(box: Box | null, picked = '', selected = true): Entry[] {
+  const writable = !!box && !box.readOnly
+  const secret = box?.type === 'password'
+  const marked = () => (box ? box.value.slice(box.selectionStart ?? 0, box.selectionEnd ?? 0) : picked)
+  const copy = () => void navigator.clipboard.writeText(marked())
+  // execCommand is the way to edit a field so that the form and Undo both see it.
+  const edit = (command: string, value?: string) => { box?.focus(); document.execCommand(command, false, value) }
+  return [
+    { label: 'Undo', run: writable ? () => edit('undo') : undefined },
+    null,
+    { label: 'Cut', key: 2, run: writable && selected && !secret ? () => { if (marked()) { box.focus(); copy(); edit('delete') } } : undefined },
+    { label: 'Copy', run: (box || picked) && selected && !secret ? () => { box?.focus(); if (marked()) copy() } : undefined },
+    { label: 'Paste', run: writable ? () => void navigator.clipboard.readText().then((v) => edit('insertText', v), () => {}) : undefined },
+    null,
+    { label: 'Select All', key: 7, run: box ? () => { box.focus(); box.select() } : undefined },
+  ]
+}
 
 export function TextMenu() {
   const [at, setAt] = useState<At | null>(null)
@@ -37,24 +56,9 @@ export function TextMenu() {
   }, [])
   if (!at) return null
   const { box, start, end, text } = at
-  const back = () => {
-    box?.focus()
-    box?.setSelectionRange(start, end)
-  }
-  const writable = !!box && !box.readOnly
-  const marked = box ? box.value.slice(start, end) : text
-  const copy = () => void navigator.clipboard.writeText(marked)
-  // execCommand is the way to edit a field so that the form and Undo both see it.
-  const edit = (command: string, value?: string) => { back(); document.execCommand(command, false, value) }
   const to = (target: Target) => () => openPhrasebook(text.trim(), target)
   const items: Entry[] = [
-    { label: 'Undo', run: writable ? () => edit('undo') : undefined },
-    null,
-    { label: 'Cut', key: 2, run: writable && marked && box.type !== 'password' ? () => { copy(); edit('delete') } : undefined },
-    { label: 'Copy', run: marked && box?.type !== 'password' ? () => { back(); copy() } : undefined },
-    { label: 'Paste', run: writable ? () => void navigator.clipboard.readText().then((v) => edit('insertText', v), () => {}) : undefined },
-    null,
-    { label: 'Select All', key: 7, run: box ? () => { box.focus(); box.select() } : undefined },
+    ...editEntries(box, text, !!(box ? box.value.slice(start, end) : text)),
     null,
     { label: 'Translate', items: hasTranslator() && text.trim() ? [{ label: 'To English', run: to('en') }, { label: 'To Vietnamese', run: to('vi') }] : undefined },
   ]
