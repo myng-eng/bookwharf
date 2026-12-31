@@ -291,6 +291,43 @@ div.cover b { font-size: 13px; line-height: 16px; }
 .splash { position: absolute; z-index: 5; inset: 0; margin: auto; width: 300px; height: 96px; display: flex; align-items: center; gap: 16px; padding: 18px; background: var(--face); box-shadow: var(--window); }
 .splash .ico { width: 56px; height: 56px; }
 .splash h1 { font-size: 20px; line-height: 24px; }
+/* What a package brought, not yet saved. */
+.isnew { position: relative; }
+.isnew::before { content: ''; position: absolute; left: -6px; top: 0; bottom: 0; width: 3px; background: #ff8000; }
+.arriving { display: flex; align-items: flex-start; gap: 4px; }
+.arriving > label { flex: 1; min-width: 0; }
+.arriving > .x, .offer > .x { flex: none; width: 23px; min-width: 23px; }
+.offer { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.offer > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tools .button[aria-pressed='true'] { box-shadow: var(--sunken); font-weight: 700; }
+
+/* Home: how finished each book is. */
+.chart { flex: 1; min-width: 0; overflow: auto; padding: 2px; background: #fff; box-shadow: var(--sunken); }
+.chart table { width: 100%; min-width: 640px; border-collapse: collapse; table-layout: fixed; }
+.chart th { position: sticky; top: -2px; height: 18px; padding: 0 3px; overflow: hidden; background: var(--face); box-shadow: var(--out); font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+.chart th.who { width: 20%; text-align: left; }
+.chart th.sum { width: 74px; text-align: left; }
+.chart td { height: 23px; padding: 0 3px; overflow: hidden; border-bottom: 1px solid #dfdfdf; white-space: nowrap; text-overflow: ellipsis; }
+.chart td i { display: block; height: 13px; border: 1px solid var(--shadow); background: #fff; }
+.chart td i.y { border-color: #000; background: var(--navy); }
+.chart tr.on td { background: var(--navy); color: #fff; }
+.chart tr.on td i.y { background: #1084d0; }
+.chart > p { padding: 10px; }
+
+/* Packages. */
+.waiting { flex: none; display: flex; flex-direction: column; gap: 6px; width: 170px; padding: 7px; box-shadow: var(--thin); }
+.waiting .list { flex: 1; min-height: 0; overflow: auto; padding: 2px; background: #fff; box-shadow: var(--sunken); }
+.waiting .list button { display: flex; gap: 5px; width: 100%; padding: 3px 4px; text-align: left; overflow-wrap: anywhere; }
+.waiting .list button[aria-pressed='true'] { background: var(--navy); color: #fff; }
+.item { display: grid; grid-template-columns: 92px 1fr 23px; gap: 4px; align-items: center; }
+.item input { min-width: 0; height: 21px; padding: 2px 5px; border: 0; background: #fff; box-shadow: var(--sunken); }
+.worksheet > .buttons { justify-content: flex-end; }
+.dialog .listview { height: 132px; }
+.listview tr.on td, .listview tr.on td button { background: var(--navy); color: #fff; }
+.folderpick { display: grid; padding: 4px; background: #fff; box-shadow: var(--sunken); }
+.folderpick button { display: flex; align-items: center; gap: 5px; padding: 1px 3px; text-align: left; }
+.folderpick button[aria-selected='true'] { background: var(--navy); color: #fff; }
+
 /* A narrow window drops the side panes before it squeezes the worksheet. */
 .bindery { container-type: inline-size; }
 @container (max-width: 640px) { .todo-pane { display: none; } }

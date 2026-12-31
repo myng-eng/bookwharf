@@ -1,9 +1,12 @@
 import { useEffect } from 'react'
-import { arrival } from './courier'
+import { type SourceId, arrival } from './courier'
 import { watchPage } from './store'
 import { noteReceived } from './shell/Courier'
-import { receive } from './shell/Incoming'
+import { deliver } from './bench'
+import { openBindery } from './shell/Bindery'
+import { readPref, writePref } from './prefs'
 import { Desktop } from './shell/Desktop'
+import type { Book } from './model'
 import { closeWindow, openWindow, rescale } from './wm'
 
 rescale()
@@ -21,8 +24,14 @@ function takeAddress() {
     return openWindow('courier', 'unread')
   }
   noteReceived(came.source)
-  receive({ source: came.source, book: came.book })
-  openWindow('incoming')
+  openBindery()
+  deliver(came.source, came.book)
+}
+// A book that was waiting on the form Web Courier used to have becomes a package.
+const waiting = readPref<{ source: SourceId; book: Book } | null>('incoming', null)
+if (waiting?.book) {
+  deliver(waiting.source, waiting.book)
+  writePref('incoming', null)
 }
 takeAddress()
 addEventListener('hashchange', takeAddress)

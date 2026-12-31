@@ -1,0 +1,87 @@
+// The Bindery's first screen: how finished each book is. And the question it asks before that.
+import { useEffect, useState } from 'react'
+import { openOnBench } from '../bench'
+import { FOLDERS, childFolders, fileName } from '../files'
+import { Icon } from '../icons'
+import { type Book, newBook } from '../model'
+import { shownName } from '../names'
+import { useStore } from '../store'
+import { work } from '../work'
+import { Dialog } from './Dialog'
+
+const PARTS = work(newBook()).map((w) => w.short)
+
+export function Home() {
+  const { data } = useStore()
+  const [picked, setPicked] = useState('')
+  const rows = data.books.records.map((b: Book) => {
+    const checks = work(b)
+    return { id: b.id, name: fileName(shownName(b, 'title'), 'bk'), author: shownName(b, 'author'), checks, done: checks.filter((c) => c.done).length }
+  }).sort((a, b) => b.done - a.done || a.name.localeCompare(b.name))
+  return (
+    <div className="floor">
+      <div className="chart">
+        <table>
+          <thead><tr><th className="who">Book</th><th className="who">Author</th>{PARTS.map((p) => <th key={p}>{p}</th>)}<th className="sum">Progress</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id} className={picked === r.id ? 'on' : ''} tabIndex={0} onClick={() => setPicked(r.id)} onDoubleClick={() => openOnBench(r.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter') openOnBench(r.id) }}>
+                <td>{r.name}</td>
+                <td>{r.author}</td>
+                {r.checks.map((c) => <td key={c.label}><i className={c.done ? 'y' : ''} title={`${c.label}: ${c.done ? 'done' : 'missing'}`} /><span className="sr">{c.done ? 'done' : 'missing'}</span></td>)}
+                <td>{r.done === PARTS.length ? '✓ Finished' : `${r.done} of ${PARTS.length}`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!rows.length && <p>There are no books yet. Choose New, or send one from Web Courier.</p>}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Asked once on each device. The index is for show: every book is already in memory,
+ * so nothing is built or stored beyond the choice of folder.
+ */
+export function HomeFolder({ file, onDone, onCancel }: { file: string; onDone: () => void; onCancel: () => void }) {
+  const { data } = useStore()
+  const [picked, setPicked] = useState('books')
+  const [step, setStep] = useState(0)
+  const books = data.books.records
+  useEffect(() => {
+    if (!step) return
+    const t = setTimeout(() => (step >= 10 ? onDone() : setStep(step + 1)), 140)
+    return () => clearTimeout(t)
+  }, [step, onDone])
+  if (step) {
+    const at = books[Math.floor(((step - 1) / 10) * books.length)]
+    return (
+      <Dialog title="The Bindery" onClose={onCancel}>
+        <div className="body">
+          <p role="status">Indexing C:\Books...</p>
+          <div className="meter" aria-hidden="true"><i style={{ width: `${step * 10}%` }} /></div>
+          <p>{at ? fileName(shownName(at, 'title'), 'bk') : '\u00a0'}</p>
+        </div>
+      </Dialog>
+    )
+  }
+  return (
+    <Dialog title="Choose Your Home Folder" onClose={onCancel}>
+      <div className="body">
+        <p>{file ? <>Before opening <b>{file}</b>, The Bindery needs to know where your books are kept.</> : 'Where are your books kept?'}</p>
+        <div className="folderpick" role="listbox" aria-label="Folders in (C:)">
+          {childFolders('c').map((f) => (
+            <button key={f} type="button" role="option" aria-selected={picked === f} onClick={() => setPicked(f)}><Icon name="folder" size={16} />{FOLDERS[f].name}</button>
+          ))}
+        </div>
+        <p>{picked === 'books' ? 'Folder for .bk files.' : 'No .bk files can be kept there.'}</p>
+        <div className="buttons center">
+          <button type="button" className="button default" disabled={picked !== 'books'} onClick={() => setStep(1)}>OK</button>
+          <button type="button" className="button" onClick={onCancel}>Cancel</button>
+        </div>
+      </div>
+    </Dialog>
+  )
+}

@@ -4,7 +4,7 @@ This look was restarted as a plain 1995 desktop, where the only trace of Bookwha
 
 ## Books and awards
 
-The Bindery (double click a .bk file) reads and edits books, adds one by hand, and deletes to the Recycle Bin. Still missing:
+The Bindery (double click a .bk file) reads and edits books, adds one by hand or from a Web Courier package, and deletes to the Recycle Bin. Still missing:
 
 - Reading a book without opening it for editing.
 - Awards: an .awd file still shows "Open With".
@@ -14,9 +14,8 @@ The Bindery (double click a .bk file) reads and edits books, adds one by hand, a
 
 ## Importing and translating
 
-Web Courier brings in a page from Amazon. Phrasebook translates highlighted text from the right-click menu. Still missing:
+Web Courier delivers a page from Amazon to The Bindery as a package. Phrasebook translates highlighted text from the right-click menu. Still missing:
 
-- Adding what arrives to a book already there. A matching title only warns.
 - Creating a new award while saying where a book was found.
 - Automatic translation of imports.
 - A bookmarklet taken from the main app opens the main app, so take a new one from Web Courier.

@@ -1,0 +1,134 @@
+// Packages waiting in The Bindery: see what each holds, say where it goes, unpack it.
+import { useId, useState } from 'react'
+import { discard, repack, unpackTo, useBench } from '../bench'
+import { SOURCES } from '../courier'
+import { fileName } from '../files'
+import { Icon } from '../icons'
+import { type Book, fold } from '../model'
+import { shownName } from '../names'
+import { type Package, contentsOf, suggest, without } from '../packages'
+import { useStore } from '../store'
+import { Dialog } from './Dialog'
+
+const NEW = 'new'
+const fileOf = (b: Book) => fileName(shownName(b, 'title'), 'bk')
+const nameOf = (p: Package) => p.book.title || 'Untitled'
+
+function Finder({ books, onPick, onClose }: { books: Book[]; onPick: (id: string) => void; onClose: () => void }) {
+  const [query, setQuery] = useState('')
+  const [picked, setPicked] = useState('')
+  const words = fold(query).split(/\s+/).filter(Boolean)
+  const found = books.filter((b) => {
+    const hay = fold([b.title, ...b.altTitles, b.author, ...b.altAuthors].join(' '))
+    return words.every((w) => hay.includes(w))
+  }).sort((a, b) => fileOf(a).localeCompare(fileOf(b)))
+  const chosen = found.find((b) => b.id === picked) ?? found[0]
+  return (
+    <Dialog title="Deliver to Another Book" onClose={onClose}>
+      <form className="body" onSubmit={(e) => { e.preventDefault(); if (chosen) onPick(chosen.id) }}>
+        <label className="line"><span>Find:</span><input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+        <div className="listview">
+          <table>
+            <thead><tr><th>Name</th><th>Author</th></tr></thead>
+            <tbody>
+              {found.map((b) => (
+                <tr key={b.id} className={chosen?.id === b.id ? 'on' : ''} onClick={() => setPicked(b.id)} onDoubleClick={() => onPick(b.id)}>
+                  <td><button type="button" onClick={() => setPicked(b.id)} aria-pressed={chosen?.id === b.id}>{fileOf(b)}</button></td>
+                  <td>{shownName(b, 'author')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p role="status">{found.length} {found.length === 1 ? 'book' : 'books'} found.</p>
+        <div className="buttons center">
+          <button type="submit" className="button default" disabled={!chosen}>OK</button>
+          <button type="button" className="button" onClick={onClose}>Cancel</button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+export function Packages({ onNothing }: { onNothing: () => void }) {
+  const { open, drafts, packages } = useBench()
+  const { data } = useStore()
+  const [at, setAt] = useState('')
+  const [to, setTo] = useState<Record<string, string>>({})
+  const [other, setOther] = useState<Record<string, string>>({})
+  const [asking, setAsking] = useState<'find' | 'discard' | null>(null)
+  const radios = useId()
+  const pack = packages.find((p) => p.id === at) ?? packages[0]
+  if (!pack) return <div className="floor empty"><p>No packages are waiting. Send a book page with Web Courier.</p></div>
+
+  const books = data.books.records
+  // A new book still on the bench can take a package too.
+  const bookOf = (id: string | undefined) => books.find((b) => b.id === id) ?? (id ? drafts[id]?.book : undefined)
+  const nameFor = (id: string) => {
+    const d = drafts[id]
+    return d ? fileName(d.titles.find((r) => r.shown)?.text ?? '', 'bk') : fileOf(bookOf(id)!)
+  }
+  const match = suggest(pack.book, books)
+  const onBench = open.filter((id) => bookOf(id) && id !== match?.id)
+  const extra = other[pack.id]
+  const choices = [
+    ...(match ? [[match.id, `${fileOf(match)} (suggested)`]] : []),
+    ...onBench.map((id) => [id, `${nameFor(id)} (on the bench)`]),
+    ...(extra && bookOf(extra) && extra !== match?.id && !onBench.includes(extra) ? [[extra, fileOf(bookOf(extra)!)]] : []),
+    [NEW, 'A new .bk file'],
+  ]
+  const dest = choices.some(([id]) => id === to[pack.id]) ? to[pack.id] : (match?.id ?? NEW)
+  const contents = contentsOf(pack.book)
+  return (
+    <div className="floor">
+      <div className="waiting">
+        <p className="label">Waiting</p>
+        <div className="list">
+          {packages.map((p) => (
+            <button key={p.id} type="button" aria-pressed={p.id === pack.id} onClick={() => setAt(p.id)}>
+              <Icon name="package" size={16} /><span>{nameOf(p)}<br />{SOURCES.find((s) => s.id === p.source)?.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="worksheet">
+        <section className="sec">
+          <h2 className="shead">Contents</h2>
+          {contents.map((c) => (
+            <div className="item" key={c.key}>
+              <span>{c.label}:</span>
+              <input readOnly aria-label={c.label} value={c.value} />
+              <button type="button" className="button x" aria-label={`Leave out ${c.label.toLowerCase()}`} onClick={() => repack({ ...pack, book: without(pack.book, c.key) })}>✕</button>
+            </div>
+          ))}
+          {!contents.length && <p>This package is empty.</p>}
+        </section>
+        <section className="sec">
+          <h2 className="shead">Deliver to</h2>
+          {choices.map(([id, text]) => (
+            <label key={id} className="check"><input type="radio" name={radios} checked={dest === id} onChange={() => setTo({ ...to, [pack.id]: id })} />{text}</label>
+          ))}
+          <div className="buttons start-buttons"><button type="button" className="button" disabled={!books.length} onClick={() => setAsking('find')}>Choose Another...</button></div>
+        </section>
+        <div className="buttons">
+          <button type="button" className="button default" disabled={!contents.length}
+            onClick={() => { if (!unpackTo(pack.id, dest === NEW ? undefined : bookOf(dest))) onNothing() }}>Unpack to Bench</button>
+          <button type="button" className="button" onClick={() => setAsking('discard')}>Discard Package</button>
+        </div>
+      </div>
+      {asking === 'find' && <Finder books={books} onClose={() => setAsking(null)}
+        onPick={(id) => { setOther({ ...other, [pack.id]: id }); setTo({ ...to, [pack.id]: id }); setAsking(null) }} />}
+      {asking === 'discard' && (
+        <Dialog title="The Bindery" onClose={() => setAsking(null)}>
+          <div className="body">
+            <p>Discard the package for {nameOf(pack)}?</p>
+            <div className="buttons center">
+              <button type="button" className="button" onClick={() => { discard(pack.id); setAsking(null) }}>Discard</button>
+              <button type="button" className="button default" onClick={() => setAsking(null)}>Cancel</button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  )
+}

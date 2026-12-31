@@ -6,7 +6,6 @@ import { store, useStore } from '../store'
 import type { Status } from '../sync'
 import { type Win, area, focusWindow, minimize, openWindow, rescale, topOf, useWindows } from '../wm'
 import { Courier, CourierSettings, Setup, openCourier } from './Courier'
-import { Incoming } from './Incoming'
 import { Bindery, openBindery } from './Bindery'
 import { Dialog } from './Dialog'
 import { Phrasebook, openPhrasebook } from './Phrasebook'
@@ -88,11 +87,10 @@ const PROGRAMS = {
   courier: { title: 'Web Courier', icon: 'courier' },
   setup: { title: 'Web Courier Setup', icon: 'courier' },
   courierSettings: { title: 'Web Courier Settings', icon: 'courier' },
-  incoming: { title: 'New book - Web Courier', icon: 'courier' },
   bindery: { title: 'The Bindery', icon: 'bindery' },
   phrasebook: { title: 'Phrasebook', icon: 'phrasebook' },
 } as const
-const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, incoming: Incoming, bindery: Bindery, phrasebook: Phrasebook }
+const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, bindery: Bindery, phrasebook: Phrasebook }
 
 const titleOf = (w: Win) => {
   if (w.app !== 'folder' && w.app !== 'explorer') return PROGRAMS[w.app]

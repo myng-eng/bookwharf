@@ -36,7 +36,7 @@ function Bookmark() {
       <p className="center">
         <a ref={link} className="button bookmarklet" draggable onClick={(e) => e.preventDefault()}><Icon name="courier" size={16} />Send to Courier (Amazon)</a>
       </p>
-      <p>3. On an Amazon book page, click the bookmark. The desktop opens in a new tab with the book filled in.</p>
+      <p>3. On an Amazon book page, click the bookmark. The desktop opens in a new tab with a package waiting in The Bindery.</p>
       <p>Cannot drag? Copy the address, make a new bookmark and paste it as its address.</p>
       <div className="buttons start-buttons">
         <button type="button" className="button" onClick={() => void copy()}>Copy</button>
@@ -129,7 +129,7 @@ function Boxes({ box, onClose }: { box: Box; onClose: () => void }) {
       <Message title="How to Use Web Courier" onClose={onClose}>
         <p>1. Open a book page on Amazon.</p>
         <p>2. Click <b>Send to Courier (Amazon)</b> on your bookmarks bar.</p>
-        <p>3. The desktop opens in a new tab. Check the details and choose Save.</p>
+        <p>3. The desktop opens in a new tab. In The Bindery, choose where the package goes and unpack it.</p>
       </Message>
     )
   }

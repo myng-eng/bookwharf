@@ -1,21 +1,27 @@
 // The Bindery: the workbench for .bk files.
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
-import { type Draft, activate, change, closeBook, draftOf, getBench, newOnBench, openOnBench, recordOf, revert, save, useBench } from '../bench'
+import { type Draft, activate, change, closeBook, draftOf, getBench, newOnBench, openOnBench, recordOf, revert, save, show, useBench } from '../bench'
 import { fileName } from '../files'
 import { Icon, type IconName } from '../icons'
 import {
   type AwardResult, type Book, EBOOK_STATUS, type Ebook, type EbookStatus, LANGUAGES, RESULTS, type Via, availability, coverUrl,
-  isLatin, languageName, newEbook, newVia, safeUrl, sameTitle,
+  languageName, newEbook, newVia, safeUrl, sameTitle,
 } from '../model'
 import { type Field, NAME_KINDS, type Row, shownName } from '../names'
+import { NOTHING, SINGLES, type Single } from '../packages'
+import { usePref } from '../prefs'
 import { store, useStore } from '../store'
 import { type Win, closeWindow, openWindow } from '../wm'
+import { work } from '../work'
 import { Dialog } from './Dialog'
 import { Frame } from './Frame'
 import { MenuBar } from './Menu'
+import { Home, HomeFolder } from './Home'
+import { Packages } from './Packages'
 
 export const openBindery = (id?: string) => {
   if (id) openOnBench(id)
+  else show('home')
   openWindow('bindery')
 }
 
@@ -46,7 +52,7 @@ function Cover({ book, title, author }: { book: Book; title: string; author: str
   return <div className="cover"><b>{title || 'Untitled'}</b><span>{author}</span></div>
 }
 
-function Names({ field, rows, language, onChange }: { field: Field; rows: Row[]; language: string; onChange: (rows: Row[]) => void }) {
+function Names({ field, rows, language, fresh, onChange }: { field: Field; rows: Row[]; language: string; fresh: string[]; onChange: (rows: Row[]) => void }) {
   const label = field === 'title' ? 'Title' : 'Author'
   const patch = (i: number, part: Partial<Row>) => onChange(rows.map((r, n) => (n === i ? { ...r, ...part }
     // There is one original, so choosing it here takes it from the other row.
@@ -55,7 +61,7 @@ function Names({ field, rows, language, onChange }: { field: Field; rows: Row[];
     <div className="names" role="group" aria-label={label}>
       <p className="nhead"><span>Show</span>{label}</p>
       {rows.map((r, i) => (
-        <div className="nrow" key={i}>
+        <div className={fresh.includes(r.text) ? 'nrow isnew' : 'nrow'} key={i}>
           <button type="button" className="star" aria-pressed={r.shown} aria-label={`Show ${label.toLowerCase()} ${i + 1}`} title="Show this one"
             onClick={() => onChange(rows.map((o, n) => ({ ...o, shown: n === i })))}>{r.shown ? '★' : '☆'}</button>
           <select aria-label={`${label} ${i + 1} is`} value={r.kind} onChange={(e) => patch(i, { kind: e.target.value as Row['kind'] })}>
@@ -104,10 +110,10 @@ function ViaSlip({ via, onChange, onRemove }: { via: Via; onChange: (v: Via) => 
   )
 }
 
-function EbookSlip({ ebook, onChange, onRemove }: { ebook: Ebook; onChange: (e: Ebook) => void; onRemove: () => void }) {
+function EbookSlip({ ebook, fresh, onChange, onRemove }: { ebook: Ebook; fresh: boolean; onChange: (e: Ebook) => void; onRemove: () => void }) {
   const link = safeUrl(ebook.link)
   return (
-    <div className="slip">
+    <div className={fresh ? 'slip isnew' : 'slip'}>
       <p><b>Ebook</b><button type="button" className="button" onClick={onRemove}>Remove</button></p>
       <Line label="Title"><input value={ebook.title} onChange={(e) => onChange({ ...ebook, title: e.target.value })} /></Line>
       <Line label="Language">
@@ -136,6 +142,34 @@ function Worksheet({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => 
   const answer = (to: 'no' | 'unchecked') => (book.ebooks.length ? setAsking(to) : set({ noEbook: to === 'no' }))
   const head = (n: number) => <h2 className="shead"><b>{n}</b> {SECTIONS[n - 1]}</h2>
   const preview = recordOf(draft)
+  const fresh = draft.fresh ?? NOTHING
+  const dropOffer = (key: Single) => {
+    const offers = { ...draft.offers }
+    delete offers[key]
+    return offers
+  }
+  /** A field a package filled gets the orange bar and a ✕ beside it. */
+  const arriving = (key: Single, field: ReactNode) => {
+    const isNew = fresh.fields.includes(key)
+    return (
+      <div className={isNew ? 'arriving isnew' : 'arriving'}>
+        {field}
+        {isNew && <button type="button" className="button x" aria-label={`Leave out the new ${SINGLES[key].toLowerCase()}`}
+          onClick={() => onChange({ ...draft, book: { ...book, [key]: '' }, fresh: { ...fresh, fields: fresh.fields.filter((k) => k !== key) } })}>✕</button>}
+      </div>
+    )
+  }
+  /** Under a field: a value that differs from the book's own, to take or leave. */
+  const fromPackage = (key: Single) => {
+    const offer = draft.offers?.[key]
+    return !!offer && (
+      <div className="offer isnew">
+        <span>Package: {key === 'language' ? languageName(offer) : offer}</span>
+        <button type="button" className="button" onClick={() => onChange({ ...draft, book: { ...book, [key]: offer }, offers: dropOffer(key), fresh: { ...fresh, fields: [...fresh.fields, key] } })}>Use</button>
+        <button type="button" className="button x" aria-label={`Leave out the package's ${SINGLES[key].toLowerCase()}`} onClick={() => onChange({ ...draft, offers: dropOffer(key) })}>✕</button>
+      </div>
+    )
+  }
   return (
     <>
       <section className="sec" data-section="0">
@@ -153,18 +187,21 @@ function Worksheet({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => 
       <section className="sec" data-section="1">
         {head(2)}
         <div className="headline"><h1>{shownName(preview, 'title') || 'Untitled'}</h1><p>{shownName(preview, 'author')}</p></div>
-        <Names field="title" rows={draft.titles} language={book.language} onChange={(titles) => onChange({ ...draft, titles })} />
-        <Names field="author" rows={draft.authors} language={book.language} onChange={(authors) => onChange({ ...draft, authors })} />
-        <Line label="Original language">
+        <Names field="title" rows={draft.titles} language={book.language} fresh={fresh.title} onChange={(titles) => onChange({ ...draft, titles })} />
+        <Names field="author" rows={draft.authors} language={book.language} fresh={fresh.author} onChange={(authors) => onChange({ ...draft, authors })} />
+        {arriving('language', <Line label="Original language">
           <select value={book.language} onChange={(e) => set({ language: e.target.value })}>
             <option value="">Not set</option>
             {Object.entries(LANGUAGES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
           </select>
-        </Line>
-        <Line label="Cover link"><input value={book.cover ?? ''} placeholder="Empty: the ebook link gives the cover" onChange={(e) => set({ cover: e.target.value })} /></Line>
-        <label className="area"><span>Description:</span>
+        </Line>)}
+        {fromPackage('language')}
+        {arriving('cover', <Line label="Cover link"><input value={book.cover ?? ''} placeholder="Empty: the ebook link gives the cover" onChange={(e) => set({ cover: e.target.value })} /></Line>)}
+        {fromPackage('cover')}
+        {arriving('description', <label className="area"><span>Description:</span>
           <textarea lang={book.language || undefined} value={book.description ?? ''} onChange={(e) => set({ description: e.target.value })} />
-        </label>
+        </label>)}
+        {fromPackage('description')}
         <label className="area"><span>English description:</span>
           <textarea value={book.altDescription ?? ''} onChange={(e) => set({ altDescription: e.target.value })} />
         </label>
@@ -178,7 +215,7 @@ function Worksheet({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => 
           <label className="check"><input type="radio" name={radios} checked={hasEbook === 'unchecked'} onChange={() => answer('unchecked')} />Not checked</label>
         </div>
         {book.ebooks.map((e) => (
-          <EbookSlip key={e.id} ebook={e} onChange={(next) => set({ ebooks: book.ebooks.map((o) => (o.id === next.id ? next : o)) })}
+          <EbookSlip key={e.id} ebook={e} fresh={fresh.ebooks.includes(e.id)} onChange={(next) => set({ ebooks: book.ebooks.map((o) => (o.id === next.id ? next : o)) })}
             onRemove={() => set({ ebooks: book.ebooks.filter((o) => o.id !== e.id) })} />
         ))}
         {book.ebooks.length > 0 && <div className="buttons start-buttons"><button type="button" className="button" onClick={() => set({ ebooks: [...book.ebooks, newEbook(preview)] })}>+ Ebook</button></div>}
@@ -193,21 +230,8 @@ function Worksheet({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => 
   )
 }
 
-/** What a book still lacks, each with the part of the worksheet that fills it. */
-function work(book: Book): { label: string; done: boolean; section: number; next: string }[] {
-  const title = shownName(book, 'title')
-  return [
-    { label: 'Found via', done: book.vias.length > 0, section: 0, next: 'Say where you found it.' },
-    { label: 'Title and author', done: !!book.title && !!book.author, section: 1, next: 'Add the title and author.' },
-    { label: 'A title you can read', done: !!title && isLatin(title), section: 1, next: 'Add a Vietnamese, English or romanized title.' },
-    { label: 'Description', done: !!(book.description || book.altDescription), section: 1, next: 'Add a description.' },
-    { label: 'Ebook checked', done: availability(book) !== 'uncharted', section: 2, next: 'Check whether there is an ebook.' },
-    { label: 'Cover', done: !!coverUrl(book), section: 1, next: 'Add a cover link.' },
-  ]
-}
-
 type Asking = { kind: 'close'; id: string } | { kind: 'window' } | { kind: 'delete' | 'stale' | 'twins' | 'title' | 'about' } | null
-const TOOLBAR: [string, IconName][] = [['Save', 'documents'], ['Open', 'folder'], ['New', 'bk'], ['Twins', 'find'], ['Show in Explorer', 'explorer']]
+const TOOLBAR: [string, IconName][] = [['Home', 'home'], ['Save', 'documents'], ['Open', 'folder'], ['New', 'bk'], ['Packages', 'package'], ['Twins', 'find'], ['Show in Explorer', 'explorer']]
 let splashed = false
 
 export function Bindery({ win, active }: { win: Win; active: boolean }) {
@@ -216,6 +240,10 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
   const [asking, setAsking] = useState<Asking>(null)
   const [splash, setSplash] = useState(!splashed)
   const sheet = useRef<HTMLDivElement>(null)
+  const [home, setHome] = usePref('home', '')
+  const [note, setNote] = useState('')
+  const view = bench.view
+  const atBench = view === 'bench'
   useEffect(() => {
     if (!splash) return
     splashed = true
@@ -250,10 +278,12 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
   const jump = (n: number) => sheet.current?.querySelector(`[data-section="${n}"]`)?.scrollIntoView({ block: 'start' })
 
   const actions: Record<string, (() => void) | undefined> = {
-    Save: id && dirty(id) ? () => void commit(id) : undefined,
+    Home: () => show('home'),
+    Save: atBench && id && dirty(id) ? () => void commit(id) : undefined,
     Open: () => openWindow('folder', 'books'),
     New: newOnBench,
-    Twins: record ? () => setAsking({ kind: 'twins' }) : undefined,
+    Packages: () => show('packages'),
+    Twins: atBench && record ? () => setAsking({ kind: 'twins' }) : undefined,
     'Show in Explorer': () => openWindow('explorer', 'books'),
   }
   const menus = [
@@ -263,14 +293,14 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
       { label: 'Delete...', run: stored(id) ? () => setAsking({ kind: 'delete' }) : undefined }, null,
       { label: 'Close Book', run: id ? () => close(id) : undefined }, { label: 'Exit', key: 1, run: exit },
     ] },
-    { label: 'Book', items: SECTIONS.map((s, n) => ({ label: s, run: record ? () => jump(n) : undefined })) },
+    { label: 'Book', items: SECTIONS.map((s, n) => ({ label: s, run: atBench && record ? () => jump(n) : undefined })) },
     { label: 'Window', items: open.length ? open.map((k) => ({ label: fileOf(recordFor(k)), dot: k === id, run: () => activate(k) })) : [{ label: '(Empty)' }] },
     { label: 'Help', items: [{ label: 'About The Bindery', run: () => setAsking({ kind: 'about' }) }] },
   ]
   const onKeys = (e: KeyboardEvent) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault()
-      if (id) commit(id)
+      if (atBench && id) commit(id)
     }
   }
   const todo = record ? work(record) : []
@@ -280,16 +310,19 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
 
   return (
     <>
-      <Frame win={win} title={record ? `The Bindery - ${fileOf(record)}` : 'The Bindery'} icon="bindery" active={active} onClose={exit}>
+      <Frame win={win} title={view === 'home' ? 'The Bindery - Home' : view === 'packages' ? 'The Bindery - Packages' : record ? `The Bindery - ${fileOf(record)}` : 'The Bindery'} icon="bindery" active={active} onClose={exit}>
         <div className="bindery" onKeyDown={onKeys}>
           {splash && <div className="splash" role="status"><Icon name="bindery" /><div><h1>The Bindery</h1><p>A workbench for .bk files</p></div></div>}
           <MenuBar menus={menus} />
           <div className="tools">
             {TOOLBAR.map(([label, icon]) => (
-              <button key={label} type="button" className="button" disabled={!actions[label]} onClick={actions[label]}><Icon name={icon} size={16} />{label}</button>
+              <button key={label} type="button" className="button" disabled={!actions[label]} onClick={actions[label]}
+                aria-pressed={label === 'Home' ? view === 'home' : label === 'Packages' ? view === 'packages' : undefined}>
+                <Icon name={icon} size={16} />{label}{label === 'Packages' && bench.packages.length > 0 && ` (${bench.packages.length})`}
+              </button>
             ))}
           </div>
-          {draft && record ? (
+          {!home ? <div className="floor empty" /> : view === 'home' ? <Home /> : view === 'packages' ? <Packages onNothing={() => setNote('Nothing new in that package')} /> : draft && record ? (
             <div className="floor">
               <div className="specimen">
                 <p className="label">On the bench</p>
@@ -326,11 +359,12 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
             ))}
           </div>
           <p className="statusbar">
-            <span>{id && dirty(id) ? 'Changed, not saved' : id ? 'Saved' : ''}</span>
+            <span>{!atBench ? '' : id && dirty(id) ? (bench.drafts[id]?.packages ? 'Orange bar: new. Save keeps it, ✕ or Remove leaves it out.' : 'Changed, not saved') : note || (id ? 'Saved' : '')}</span>
             <span>{open.length} {open.length === 1 ? 'book' : 'books'} on the bench</span>
           </p>
         </div>
       </Frame>
+      {!home && !splash && <HomeFolder file={record && atBench ? fileOf(record) : ''} onCancel={() => closeWindow(win.key)} onDone={() => setHome('books')} />}
       {asking?.kind === 'close' && <Ask text={`Save changes to ${fileOf(recordFor(asking.id))}?`} onCancel={shut} choices={[
         ['Yes', () => { shut(); if (commit(asking.id)) closeBook(asking.id) }], ['No', () => { shut(); closeBook(asking.id) }]]} />}
       {asking?.kind === 'window' && <Ask text="Save the changed books?" onCancel={shut} choices={[
