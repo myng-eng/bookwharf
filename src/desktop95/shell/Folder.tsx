@@ -1,6 +1,6 @@
 // A folder window, and Explorer, which adds the tree and shows one folder after another in place.
 import { type DragEvent, type KeyboardEvent, type MouseEvent, useRef, useState } from 'react'
-import { BOOK_DRAG, FOLDERS, type FolderId, type Item, type Order, childFolders, contents, isFolder, kilobytes, sorted, stamp } from '../files'
+import { BOOKS_DRAG, BOOK_DRAG, FOLDERS, type FolderId, type Item, type Order, childFolders, contents, isFolder, kilobytes, sorted, stamp } from '../files'
 import { Icon, TOOLS } from '../icons'
 import { HOLDING, RESTING, SEABED } from '../locker'
 import { AVAILABILITY } from '../model'
@@ -10,6 +10,7 @@ import { useStore } from '../store'
 import { type Win, closeWindow, openWindow, setArg } from '../wm'
 import { useBand } from './Band'
 import { fileCommands, useFileMenu } from './FileMenu'
+import { openBooks } from './openBooks'
 import { Frame } from './Frame'
 import { Select } from './Select'
 import { type Entry, MenuBar } from './Menu'
@@ -54,7 +55,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
   const open = (item: Item) => (item.folder ? go(item.folder) : onOpen(item))
   const file = useFileMenu(open)
   const { books, one } = fileCommands(selected)
-  const openSelected = selected.length === 1 ? () => open(selected[0]) : books.length ? () => books.forEach(open) : undefined
+  const openSelected = selected.length === 1 ? () => open(selected[0]) : books.length ? () => openBooks(books.map((b) => b.id)) : undefined
   const remove = books.length ? () => file.remove(books) : undefined
   const properties = one && (() => file.properties(selected))
   const selectAll = items.length ? () => setSelection({ ids, anchor: ids[0] }) : undefined
@@ -107,7 +108,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
     onFocus: (e: { target: Element }) => { if (e.target.matches(':focus-visible') && !isPicked(item)) pick(item) },
     // A click selects and a double click opens. Enter arrives as a click with no count.
     onClick: (e: { detail: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) =>
-      (e.detail === 0 ? open(item) : pick(item, { toggle: e.ctrlKey || e.metaKey, range: e.shiftKey })),
+      (e.detail === 0 ? (isPicked(item) && books.length > 1 ? openBooks(books.map((b) => b.id), item.id) : open(item)) : pick(item, { toggle: e.ctrlKey || e.metaKey, range: e.shiftKey })),
     onDoubleClick: (e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) open(item) },
     // A right click on a file outside the selection moves the selection to it.
     onContextMenu: (e: MouseEvent) => {
@@ -118,6 +119,8 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
     draggable: item.icon === 'bk' && !item.binned,
     onDragStart: (e: DragEvent) => {
       e.dataTransfer.setData(BOOK_DRAG, item.id)
+      // Dragging one of a selection takes them all.
+      if (isPicked(item) && books.length > 1) e.dataTransfer.setData(BOOKS_DRAG, books.map((b) => b.id).join('\n'))
       e.dataTransfer.effectAllowed = 'copy'
     },
   })

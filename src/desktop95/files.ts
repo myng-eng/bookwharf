@@ -45,6 +45,8 @@ export const isFolder = (id: string): id is FolderId => id in FOLDERS
 
 /** What a dragged .bk file carries: the book's id. Nothing from outside the desktop has this type. */
 export const BOOK_DRAG = 'application/x-bookwharf-bk'
+/** With it, the ids of every book selected when one of them is dragged, one to a line. */
+export const BOOKS_DRAG = 'application/x-bookwharf-bks'
 
 export const childFolders = (id: FolderId) => (Object.keys(FOLDERS) as FolderId[]).filter((k) => FOLDERS[k].parent === id)
 

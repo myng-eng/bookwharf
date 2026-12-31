@@ -1,7 +1,7 @@
 // The Chart Room: the workbench for .bk files.
 import { type DragEvent, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
-import { type Draft, type View, activate, change, closeBook, draftOf, getBench, newOnBench, openOnBench, recordOf, revert, save, show, useBench } from '../bench'
-import { BOOK_DRAG, fileName } from '../files'
+import { type Draft, type View, activate, change, closeBook, closeBooks, draftOf, getBench, newOnBench, openOnBench, recordOf, revert, save, show, useBench } from '../bench'
+import { BOOKS_DRAG, BOOK_DRAG, fileName } from '../files'
 import { ToTheLocker, sendDown } from './Locker'
 import { Icon, type IconName } from '../icons'
 import { CHART, course, mark } from '../voyage'
@@ -24,21 +24,20 @@ import { Home, HomeFolder } from './Home'
 import { Packages } from './Packages'
 import { Select } from './Select'
 import { editEntries, textBox } from './TextMenu'
+import { DeckList, DeckTabs } from './DeckTabs'
+import { openBindery, openBooks } from './openBooks'
 
-export const openBindery = (id?: string) => {
-  if (id) openOnBench(id)
-  else show('home')
-  openWindow('bindery')
-}
+export { openBindery }
 
 const SECTIONS = ['Intel', 'Book', 'Ships', "Captain's Log"]
 
 /** A message with its answers. The first is the default unless `cancel` is. */
-function Ask({ text, choices, onCancel, toLocker }: { text: string; choices: [string, () => void][]; onCancel: () => void; toLocker?: boolean }) {
+function Ask({ text, names, choices, onCancel, toLocker }: { text: string; names?: string[]; choices: [string, () => void][]; onCancel: () => void; toLocker?: boolean }) {
   return (
     <Dialog title="Chart Room" onClose={onCancel}>
       <div className="body">
         {toLocker ? <ToTheLocker><p>{text}</p></ToTheLocker> : <p>{text}</p>}
+        {names && <p>{names.slice(0, 5).map((n, i) => <span key={i}>{n}<br /></span>)}{names.length > 5 && `and ${names.length - 5} more`}</p>}
         <div className="buttons center">
           {choices.map(([label, run], i) => <button key={label} type="button" className={i === 0 ? 'button default' : 'button'} onClick={run}>{label}</button>)}
           <button type="button" className="button" onClick={onCancel}>Cancel</button>
@@ -221,7 +220,7 @@ function Worksheet({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => 
   )
 }
 
-type Asking = { kind: 'close'; id: string } | { kind: 'window' } | { kind: 'delete' | 'stale' | 'twins' | 'title' | 'about' } | null
+type Asking = { kind: 'close'; id: string } | { kind: 'closing'; ids: string[]; unsaved: string[]; window: boolean } | { kind: 'list' | 'delete' | 'stale' | 'twins' | 'title' | 'about' } | null
 /** Actions only, `null` draws a divider. The places to go are the tabs below. */
 const TOOLBAR: ([string, IconName] | null)[] = [['New', 'bk'], ['Open', 'folder'], ['Save', 'documents'], null, ['Twins', 'find'], ['Explorer', 'explorer']]
 const PLACES: [View, string, IconName][] = [['home', 'Home', 'home'], ['bench', 'Deck', 'bk'], ['packages', 'Crates', 'package']]
@@ -249,7 +248,8 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
     return () => clearTimeout(t)
   }, [splash])
 
-  const stored = (id: string) => data.books.records.find((b) => b.id === id)
+  const byId = new Map(data.books.records.map((b) => [b.id, b]))
+  const stored = (id: string) => byId.get(id)
   const recordFor = (id: string) => (bench.drafts[id] ? recordOf(bench.drafts[id]) : stored(id))
   // A book deleted elsewhere leaves the bench, unless it has edits waiting.
   const open = bench.open.filter((id) => stored(id) || bench.drafts[id])
@@ -267,12 +267,24 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
     const d = getBench().drafts[key]
     if (!d) return true
     const s = stored(key)
-    if (!anyway && s && d.base && s.updatedAt !== d.base) return setAsking({ kind: 'stale' }), false
-    if (!save(key)) return setAsking({ kind: 'title' }), false
+    // The question that follows is about the book in front, so bring this one there.
+    if (!anyway && s && d.base && s.updatedAt !== d.base) return activate(key), setAsking({ kind: 'stale' }), false
+    if (!save(key)) return activate(key), setAsking({ kind: 'title' }), false
     return true
   }
   const close = (key: string) => (dirty(key) ? (activate(key), setAsking({ kind: 'close', id: key })) : closeBook(key))
-  const exit = () => (open.some(dirty) ? setAsking({ kind: 'window' }) : closeWindow(win.key))
+  const finish = (ids: string[], window: boolean) => {
+    closeBooks(ids)
+    setAsking(null)
+    if (window) closeWindow(win.key)
+  }
+  /** Closes several books, and the Chart Room with them if `window`, asking once about unsaved ones. */
+  const closeMany = (ids: string[], window: boolean) => {
+    const unsaved = ids.filter(dirty)
+    if (unsaved.length) setAsking({ kind: 'closing', ids, unsaved, window })
+    else finish(ids, window)
+  }
+  const exit = () => closeMany(getBench().open, true)
   const jump = (n: number) => sheet.current?.querySelector(`[data-section="${n}"]`)?.scrollIntoView({ block: 'start' })
 
   const actions: Record<string, (() => void) | undefined> = {
@@ -292,7 +304,8 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
       { label: 'New Book', run: newOnBench }, { label: 'Open...', run: actions.Open }, null,
       { label: 'Save', run: actions.Save }, { label: 'Revert', run: id && dirty(id) && stored(id) ? () => revert(id) : undefined },
       { label: 'Delete...', run: stored(id) ? () => setAsking({ kind: 'delete' }) : undefined }, null,
-      { label: 'Close Book', run: id ? () => close(id) : undefined }, { label: 'Exit', key: 1, run: exit },
+      { label: 'Close Book', run: id ? () => close(id) : undefined },
+      { label: 'Close Books...', key: 6, run: open.length ? () => setAsking({ kind: 'list' }) : undefined }, { label: 'Exit', key: 1, run: exit },
     ] },
     { label: 'Edit', items: editEntries(field?.isConnected ? field : null) },
     { label: 'View', items: [
@@ -301,7 +314,10 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
       null, { label: 'Show in Explorer', key: 8, run: actions.Explorer },
     ] },
     { label: 'Book', items: SECTIONS.map((s, n) => ({ label: s, run: atBench && record ? () => jump(n) : undefined })) },
-    { label: 'Window', items: open.length ? open.map((k) => ({ label: fileOf(recordFor(k)), dot: k === id, run: () => activate(k) })) : [{ label: '(Empty)' }] },
+    { label: 'Window', items: open.length ? [
+      ...open.slice(0, 9).map((k): Entry => ({ label: fileOf(recordFor(k)), dot: k === id, run: () => activate(k) })),
+      ...(open.length > 9 ? [null, { label: 'More Books...', run: () => setAsking({ kind: 'list' }) }] : []),
+    ] : [{ label: '(Empty)' }] },
     { label: 'Help', items: [{ label: 'About the Chart Room', run: () => setAsking({ kind: 'about' }) }] },
   ]
   const onKeys = (e: KeyboardEvent) => {
@@ -317,9 +333,10 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
     if (!carriesBook(e)) return
     e.preventDefault()
     if (view === 'packages' && bench.packages.length + bench.shipments.length) return
-    const book = stored(e.dataTransfer.getData(BOOK_DRAG))
-    if (!book) return
-    openOnBench(book.id)
+    const held = e.dataTransfer.getData(BOOK_DRAG)
+    const ids = (e.dataTransfer.getData(BOOKS_DRAG) || held).split('\n').filter(stored)
+    if (!ids.length) return
+    openBooks(ids, stored(held) ? held : undefined)
     focusWindow(win.key)
   }
   const todo = record ? work(record) : []
@@ -383,14 +400,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
           ) : (
             <div className="floor empty"><p>The deck is empty. Drag a book here, or choose one from Home.</p></div>
           )}
-          <div className="booktabs" role="tablist" aria-label="Books on deck">
-            {open.map((k) => (
-              <span key={k} className={k === id ? 'on' : ''}>
-                <button type="button" role="tab" aria-selected={k === id} onClick={() => activate(k)}>{fileOf(recordFor(k))}{dirty(k) && ' ●'}</button>
-                <button type="button" className="shut" aria-label={`Close ${fileOf(recordFor(k))}`} onClick={() => close(k)}>✕</button>
-              </span>
-            ))}
-          </div>
+          <DeckTabs ids={open} active={id} name={(k) => fileOf(recordFor(k))} unsaved={dirty} onPick={activate} onClose={close} onMore={() => setAsking({ kind: 'list' })} />
           {status && <p className="statusbar">
             <span>{!atBench ? '' : id && dirty(id) ? (bench.drafts[id]?.packages ? 'Orange bar: new. Save keeps it, ✕ or Remove leaves it out.' : 'Changed, not saved') : note || (id ? 'Saved' : '')}</span>
             <span>{open.length} {open.length === 1 ? 'book' : 'books'} on deck</span>
@@ -400,9 +410,13 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
       {!home && !splash && <HomeFolder file={record && atBench ? fileOf(record) : ''} onCancel={() => closeWindow(win.key)} onDone={() => setHome('books')} />}
       {asking?.kind === 'close' && <Ask text={`Save changes to ${fileOf(recordFor(asking.id))}?`} onCancel={shut} choices={[
         ['Yes', () => { shut(); if (commit(asking.id)) closeBook(asking.id) }], ['No', () => { shut(); closeBook(asking.id) }]]} />}
-      {asking?.kind === 'window' && <Ask text="Save the changed books?" onCancel={shut} choices={[
-        ['Yes', () => { shut(); if (open.filter(dirty).every((k) => commit(k))) closeWindow(win.key) }],
-        ['No', () => { open.filter(dirty).forEach((k) => (stored(k) ? revert(k) : closeBook(k))); shut(); closeWindow(win.key) }]]} />}
+      {asking?.kind === 'list' && <DeckList ids={open} active={id} name={(k) => fileOf(recordFor(k))} unsaved={dirty} onCancel={shut}
+        onGo={(k) => { activate(k); shut() }} onClose={(ids) => closeMany(ids, false)} />}
+      {asking?.kind === 'closing' && <Ask onCancel={shut}
+        text={asking.unsaved.length === 1 ? `Save changes to ${fileOf(recordFor(asking.unsaved[0]!))}?` : `Save changes to ${asking.unsaved.length} books?`}
+        names={asking.unsaved.length > 1 ? asking.unsaved.map((k) => fileOf(recordFor(k))) : undefined} choices={[
+          ['Yes', () => { shut(); if (asking.unsaved.every((k) => commit(k))) finish(asking.ids, asking.window) }],
+          ['No', () => finish(asking.ids, asking.window)]]} />}
       {asking?.kind === 'delete' && <Ask text={`Send ${fileOf(record)} to Davy Jones' Locker?`} onCancel={shut} toLocker
         choices={[['Yes', () => { const name = fileOf(record); store.remove('books', id); closeBook(id); shut(); sendDown(name) }]]} />}
       {asking?.kind === 'stale' && <Ask text="This book was changed elsewhere since you started editing it." onCancel={shut}

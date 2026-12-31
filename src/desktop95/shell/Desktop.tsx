@@ -18,6 +18,7 @@ import { Dialog } from './Dialog'
 import { Phrasebook, openPhrasebook } from './Phrasebook'
 import { Sink } from './Locker'
 import { TextMenu } from './TextMenu'
+import { OpenAsk } from './openBooks'
 import { Tooltip } from './Tooltip'
 import { Find } from './Find'
 import { FolderWindow } from './Folder'
@@ -348,6 +349,7 @@ export function Desktop() {
         </Dialog>
       )}
       <TextMenu />
+      <OpenAsk />
       <Tooltip />
       {!networkShown && !file && <SaveFailed onNetwork={() => openWindow('network')} />}
     </div>

@@ -13,6 +13,8 @@ const EDGE = 12, STEP = 8
  */
 export function useBand(selector: string, choose: (hits: string[]) => void, done: (hits: string[], space: HTMLElement) => void) {
   const [box, setBox] = useState<Box | null>(null)
+  // A modal box covers the page, so the box is drawn inside it, measured from its corner.
+  const host = useRef<Element>(null)
   const stop = useRef<() => void>(undefined)
   const start = (e: ReactPointer) => {
     const space = e.currentTarget as HTMLElement
@@ -22,6 +24,7 @@ export function useBand(selector: string, choose: (hits: string[]) => void, done
     if (e.clientX - edges().left >= space.clientWidth * scale || e.clientY - edges().top >= space.clientHeight * scale) return
     e.preventDefault()
     stop.current?.()
+    host.current = space.closest('dialog')
     // Kept against the contents, so the box stays put as they scroll.
     const from = { x: e.clientX + space.scrollLeft * scale, y: e.clientY + space.scrollTop * scale }
     let at = { x: e.clientX, y: e.clientY }
@@ -33,7 +36,8 @@ export function useBand(selector: string, choose: (hits: string[]) => void, done
       dragged = true
       const left = Math.max(r.left, Math.min(x, at.x)), right = Math.min(r.right, Math.max(x, at.x))
       const top = Math.max(r.top, Math.min(y, at.y)), bottom = Math.min(r.bottom, Math.max(y, at.y))
-      setBox({ left: left / scale, top: top / scale, width: Math.max(0, right - left) / scale, height: Math.max(0, bottom - top) / scale })
+      const corner = host.current?.getBoundingClientRect()
+      setBox({ left: (left - (corner?.left ?? 0)) / scale, top: (top - (corner?.top ?? 0)) / scale, width: Math.max(0, right - left) / scale, height: Math.max(0, bottom - top) / scale })
       // What has scrolled out of sight is still inside the box.
       const next = [...space.querySelectorAll<HTMLElement>(selector)].filter((el) => {
         const b = el.getBoundingClientRect()
@@ -69,5 +73,5 @@ export function useBand(selector: string, choose: (hits: string[]) => void, done
     space.addEventListener('pointerup', end)
     space.addEventListener('pointercancel', end)
   }
-  return { start, element: box && createPortal(<div className="band" aria-hidden="true" style={box} />, document.body) }
+  return { start, element: box && createPortal(<div className="band" aria-hidden="true" style={box} />, host.current ?? document.body) }
 }

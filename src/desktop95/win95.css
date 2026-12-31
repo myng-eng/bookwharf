@@ -335,7 +335,17 @@ div.cover b { font-size: 13px; line-height: 16px; }
 .todo .what { flex: 1; }
 .meter { height: 15px; padding: 2px; box-shadow: var(--sunken); }
 .meter i { display: block; height: 11px; background: repeating-linear-gradient(90deg, var(--navy) 0 7px, transparent 7px 9px); }
-.booktabs { flex: none; display: flex; min-height: 20px; margin-top: 2px; overflow-x: auto; }
+.booktabs { flex: none; display: flex; min-height: 20px; margin-top: 2px; overflow: hidden; }
+.booktabs > span { flex: 0 1 180px; min-width: 0; }
+.booktabs.over > span { flex: 1 1 0; }
+.booktabs [role=tab] { flex: 1; min-width: 0; display: flex; white-space: pre; text-align: left; }
+.booktabs [role=tab] > span { overflow: hidden; text-overflow: ellipsis; }
+.booktabs > span.more { flex: none; width: 52px; justify-content: center; padding: 0 0 1px; }
+.decklist { display: flex; gap: 8px; }
+.decklist .pane { flex: 1; min-width: 0; height: 170px; }
+.decklist .item { display: flex; max-width: 100%; height: 16px; text-align: left; white-space: nowrap; }
+.decklist .item > span { overflow: hidden; text-overflow: ellipsis; }
+.decklist .choices { display: grid; gap: 6px; align-content: start; min-width: 72px; }
 .booktabs > span { display: flex; align-items: center; gap: 2px; padding: 0 4px 1px 8px; white-space: nowrap; box-shadow: inset 1px -1px #000, inset -1px 0 #000, inset 2px -2px var(--shadow); }
 .booktabs > span.on { background: #fff; font-weight: 700; }
 .booktabs button { padding: 2px; }
