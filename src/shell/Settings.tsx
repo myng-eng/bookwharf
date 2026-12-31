@@ -1,9 +1,22 @@
 // The Control Panel windows: the GitHub connection, and a backup to keep.
-import { useState } from 'react'
+import { type ReactNode, useId, useState } from 'react'
 import { serialize } from '../data'
 import { store, useStore } from '../store'
 import { Icon } from '../icons'
+import { type Win, closeWindow } from '../wm'
 import { Dialog } from './Dialog'
+import { Frame } from './Frame'
+
+/** A titled box. Drawn here because browsers disagree on where a fieldset puts its legend. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <div className="group" role="group" aria-labelledby={id}>
+      <span className="caption" id={id}>{title}</span>
+      {children}
+    </div>
+  )
+}
 
 const counted = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
 
@@ -21,7 +34,8 @@ function Ask({ title, text, action, onYes, onNo }: { title: string; text: string
   )
 }
 
-export function Network({ onClose }: { onClose: () => void }) {
+export function Network({ win, active }: { win: Win; active: boolean }) {
+  const onClose = () => closeWindow(win.key)
   const { connection, status } = useStore()
   const [repo, setRepo] = useState(connection?.repo ?? 'myng-eng/bookwharf-data')
   const [token, setToken] = useState('')
@@ -59,7 +73,7 @@ export function Network({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <Dialog title="Network" sheet onClose={onClose}>
+      <Frame win={win} title="Network" icon="network" active={active}>
         <form onSubmit={async (e) => {
           e.preventDefault()
           // OK and Apply both connect what was typed; only OK then closes.
@@ -70,8 +84,7 @@ export function Network({ onClose }: { onClose: () => void }) {
           <div className="tabs" aria-hidden="true"><span>GitHub</span></div>
           <div className="page">
             <div className="intro"><Icon name="network" /><p>Where your catalog is saved.</p></div>
-            <fieldset>
-              <legend>Connection</legend>
+            <Group title="Connection">
               <label className="line"><span>Data repository:</span>
                 <input value={repo} readOnly={!editing} onChange={(e) => setRepo(e.target.value)} autoCapitalize="none" spellCheck={false} />
               </label>
@@ -88,22 +101,21 @@ export function Network({ onClose }: { onClose: () => void }) {
                   <button type="button" className="button" onClick={() => setRemoving(true)}>Remove</button>
                 </div>
               )}
-            </fieldset>
-            <fieldset>
-              <legend>Status</legend>
+            </Group>
+            <Group title="Status">
               <p role="status">{message}</p>
               <div className="buttons">
                 <button type="button" className="button" disabled={!connection || status.state === 'saving'} onClick={() => void store.sync()}>Sync Now</button>
               </div>
-            </fieldset>
+            </Group>
           </div>
           <div className="buttons">
-            <button type="submit" className="button default" disabled={busy}>OK</button>
+            <button type="submit" className="button default" data-first disabled={busy}>OK</button>
             <button type="button" className="button" onClick={onClose}>Cancel</button>
             <button type="submit" className="button" data-apply="yes" disabled={busy || !changed}>Apply</button>
           </div>
         </form>
-      </Dialog>
+      </Frame>
       {removing && (
         <Ask title="Network" action="Remove" text="Remove the token from this device? Your books stay in this browser and on GitHub."
           onNo={() => setRemoving(false)} onYes={() => { store.unlink(); setRemoving(false); setReplacing(false); setToken('') }} />
@@ -123,28 +135,28 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function Backup({ onClose }: { onClose: () => void }) {
+export function Backup({ win, active }: { win: Win; active: boolean }) {
+  const onClose = () => closeWindow(win.key)
   const { data } = useStore()
   return (
-    <Dialog title="Backup" sheet onClose={onClose}>
+    <Frame win={win} title="Backup" icon="backup" active={active}>
       <form onSubmit={(e) => { e.preventDefault(); onClose() }}>
         <div className="tabs" aria-hidden="true"><span>Backup</span></div>
         <div className="page">
           <div className="intro"><Icon name="backup" /><p>A copy you keep yourself.</p></div>
-          <fieldset>
-            <legend>This computer</legend>
+          <Group title="This computer">
             <p>{counted(data.books.records.length, 'book')} and {counted(data.awards.records.length, 'award')}.</p>
             <p>Saves one file with all of them.</p>
             <div className="buttons"><button type="button" className="button" onClick={download}>Save Backup...</button></div>
-          </fieldset>
+          </Group>
         </div>
         <div className="buttons">
-          <button type="submit" className="button default">OK</button>
+          <button type="submit" className="button default" data-first>OK</button>
           <button type="button" className="button" onClick={onClose}>Cancel</button>
           <button type="button" className="button" disabled>Apply</button>
         </div>
       </form>
-    </Dialog>
+    </Frame>
   )
 }
 

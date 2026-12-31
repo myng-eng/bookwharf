@@ -1,6 +1,6 @@
 import { type KeyboardEvent as ReactKeys, type PointerEvent as ReactPointer, type ReactNode, useEffect, useRef } from 'react'
 import { GLYPHS, Icon, type IconName } from '../icons'
-import { type Win, closeWindow, focusWindow, minimize, place, resize, scale, toggleMax } from '../wm'
+import { type Win, closeWindow, focusWindow, isSheet, minimize, place, resize, scale, toggleMax } from '../wm'
 
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
 
@@ -30,6 +30,7 @@ export function Frame({ win, title, icon, active, onClose, children }: {
 }) {
   const ref = useRef<HTMLElement>(null)
   const close = onClose ?? (() => closeWindow(win.key))
+  const sheet = isSheet(win.app)
   useEffect(() => {
     const el = ref.current
     if (!active || !el || el.contains(document.activeElement)) return
@@ -48,33 +49,37 @@ export function Frame({ win, title, icon, active, onClose, children }: {
   // The title bar takes arrows to move, and Shift with arrows to resize.
   const onTitleKeys = (e: ReactKeys) => {
     const step = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[e.key]
-    if (!step || win.max || e.target !== e.currentTarget) return
+    if (!step || win.max || e.target !== e.currentTarget || (sheet && e.shiftKey)) return
     e.preventDefault()
     const [dx, dy] = step
     place(win.key, e.shiftKey ? resize(win, 'se', dx, dy) : { ...win, x: win.x + dx, y: win.y + dy })
   }
   return (
     <section ref={ref} data-key={win.key} tabIndex={-1} role="dialog" aria-label={title} hidden={win.min}
-      className={`frame${active ? ' active' : ''}${win.max ? ' max' : ''}`}
-      style={win.max ? { zIndex: win.z } : { left: win.x, top: win.y, width: win.w, height: win.h, zIndex: win.z }}
+      className={`frame${sheet ? ' sheet' : ''}${active ? ' active' : ''}${win.max ? ' max' : ''}`}
+      style={win.max ? { zIndex: win.z } : { left: win.x, top: win.y, width: win.w, height: sheet ? undefined : win.h, zIndex: win.z }}
       onPointerDownCapture={() => focusWindow(win.key)} onFocus={() => focusWindow(win.key)}
       onKeyDown={(e) => {
         // A message box or a menu inside handles its own Escape first.
-        if (e.key !== 'Escape' || e.defaultPrevented || (e.target as Element).closest('dialog, [role=menu], input, textarea, select')) return
+        // Escape is a property sheet's Cancel, even from inside a field.
+        const busy = sheet ? 'dialog, [role=menu]' : 'dialog, [role=menu], input, textarea, select'
+        if (e.key !== 'Escape' || e.defaultPrevented || (e.target as Element).closest(busy)) return
         e.preventDefault()
         close()
       }}>
-      <div className="titlebar" tabIndex={0} aria-label={`${title}. Arrow keys move, Shift and arrow keys resize.`}
-        onPointerDown={move} onKeyDown={onTitleKeys} onDoubleClick={(e) => { if (!(e.target as Element).closest('button')) toggleMax(win.key) }}>
+      <div className="titlebar" tabIndex={0} aria-label={`${title}. Arrow keys move${sheet ? '' : ', Shift and arrow keys resize'}.`}
+        onPointerDown={move} onKeyDown={onTitleKeys} onDoubleClick={(e) => { if (!sheet && !(e.target as Element).closest('button')) toggleMax(win.key) }}>
         <Icon name={icon} size={16} />
         <p>{title}</p>
-        <button type="button" className="icon" aria-label="Minimize" title="Minimize" onClick={() => minimize(win.key)}><span>{GLYPHS.min}</span></button>
-        <button type="button" className="icon" aria-label={win.max ? 'Restore' : 'Maximize'} title={win.max ? 'Restore' : 'Maximize'}
-          onClick={() => toggleMax(win.key)}><span>{win.max ? GLYPHS.restore : GLYPHS.max}</span></button>
+        {sheet ? <button type="button" className="icon" aria-label="Help" disabled><span>?</span></button> : <>
+          <button type="button" className="icon" aria-label="Minimize" title="Minimize" onClick={() => minimize(win.key)}><span>{GLYPHS.min}</span></button>
+          <button type="button" className="icon" aria-label={win.max ? 'Restore' : 'Maximize'} title={win.max ? 'Restore' : 'Maximize'}
+            onClick={() => toggleMax(win.key)}><span>{win.max ? GLYPHS.restore : GLYPHS.max}</span></button>
+        </>}
         <button type="button" className="icon close" aria-label="Close" title="Close" onClick={close}><span>{GLYPHS.close}</span></button>
       </div>
       {children}
-      {!win.max && EDGES.map((edge) => <div key={edge} className={`edge ${edge}`} aria-hidden="true" onPointerDown={size(edge)} />)}
+      {!win.max && !sheet && EDGES.map((edge) => <div key={edge} className={`edge ${edge}`} aria-hidden="true" onPointerDown={size(edge)} />)}
     </section>
   )
 }

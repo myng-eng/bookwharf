@@ -181,15 +181,15 @@ u { text-underline-offset: 1px; }
 }
 
 /* Property sheets: tabs over a raised page, OK, Cancel and Apply under it. */
-.dialog.sheet { width: 366px; }
-.titlebar .cap:disabled { color: #000; font-weight: 700; }
-.titlebar p + .cap:disabled + .cap { margin-left: 0; }
+.frame.sheet > form { min-height: 0; overflow: auto; }
+.titlebar .icon:disabled { color: #000; font-weight: 700; }
 .tabs { display: flex; padding: 6px 6px 0; position: relative; z-index: 1; }
 .tabs span { padding: 4px 9px 5px; margin-bottom: -2px; background: var(--face); box-shadow: inset 1px 1px #fff, inset -1px 0 #0a0a0a, inset -2px 0 #808080; }
 .page { display: flex; flex-direction: column; gap: 10px; min-height: 250px; margin: 0 6px; padding: 10px; box-shadow: var(--window); }
 .intro { display: flex; align-items: center; gap: 10px; }
-.page fieldset { min-width: 0; display: grid; gap: 7px; padding: 6px 9px 9px; border: 1px solid var(--shadow); box-shadow: inset 1px 1px #fff, 1px 1px #fff; }
-.page legend { padding: 0 3px; }
+.group { position: relative; min-width: 0; display: grid; gap: 7px; margin-top: 5px; padding: 11px 9px 9px; border: 1px solid var(--shadow); box-shadow: inset 1px 1px #fff, 1px 1px #fff; }
+/* Centred on the top line, as the period's group boxes were. */
+.group > .caption { position: absolute; top: -7px; left: 6px; padding: 0 3px; line-height: 13px; background: var(--face); }
 .line { display: grid; grid-template-columns: 92px 1fr; align-items: center; }
 .line input { min-width: 0; height: 21px; padding: 2px 5px; border: 0; background: #fff; box-shadow: var(--sunken); user-select: text; }
 .line input:read-only { background: var(--face); }

@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointer, useEffect, useState } from 'react'
-import { type Applet, FOLDERS, type FolderId, type Item, isFolder } from '../files'
+import { FOLDERS, type FolderId, type Item, isFolder } from '../files'
 import { Icon, type IconName } from '../icons'
 import { usePref } from '../prefs'
 import { useStore } from '../store'
@@ -69,6 +69,8 @@ const START: Entry[] = [
 ]
 
 const titleOf = (w: Win) => {
+  if (w.app === 'network') return { title: 'Network', icon: 'network' as const }
+  if (w.app === 'backup') return { title: 'Backup', icon: 'backup' as const }
   const id: FolderId = isFolder(w.arg) ? w.arg : 'c'
   return w.app === 'explorer' ? { title: `Exploring - ${FOLDERS[id].name}`, icon: 'explorer' as const } : { title: FOLDERS[id].name, icon: FOLDERS[id].icon }
 }
@@ -127,8 +129,8 @@ function Tray({ note }: { note: string }) {
 export function Desktop() {
   const windows = useWindows()
   const [file, setFile] = useState('')
-  const [applet, setApplet] = useState<Applet | null>(null)
-  const open = (item: Item) => (item.applet ? setApplet(item.applet) : setFile(item.name))
+  const open = (item: Item) => (item.applet ? openWindow(item.applet) : setFile(item.name))
+  const networkShown = windows.some((w) => w.app === 'network' && !w.min)
   const top = topOf(windows)
   useEffect(() => {
     addEventListener('resize', rescale)
@@ -138,13 +140,16 @@ export function Desktop() {
     <div className="screen">
       <main className="workspace">
         <Icons />
-        {windows.map((w) => <FolderWindow key={w.key} win={w} active={top?.key === w.key} onOpen={open} />)}
+        {windows.map((w) => {
+          const props = { win: w, active: top?.key === w.key }
+          if (w.app === 'network') return <Network key={w.key} {...props} />
+          if (w.app === 'backup') return <Backup key={w.key} {...props} />
+          return <FolderWindow key={w.key} {...props} onOpen={open} />
+        })}
       </main>
       <Taskbar windows={windows} active={top?.key} />
       {file && <OpenWith name={file} onClose={() => setFile('')} />}
-      {applet === 'network' && <Network onClose={() => setApplet(null)} />}
-      {applet === 'backup' && <Backup onClose={() => setApplet(null)} />}
-      {!applet && !file && <SaveFailed onNetwork={() => setApplet('network')} />}
+      {!networkShown && !file && <SaveFailed onNetwork={() => openWindow('network')} />}
     </div>
   )
 }

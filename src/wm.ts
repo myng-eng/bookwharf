@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react'
 import { readPref, writePref } from './prefs'
 
-export type App = 'folder' | 'explorer'
+export type App = 'folder' | 'explorer' | 'network' | 'backup'
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Win extends Rect {
   /** One window per folder, and one Explorer, so opening again brings it forward. */
@@ -18,7 +18,9 @@ export interface Area { w: number; h: number }
 
 export const TASKBAR = 28
 export const MIN_SIZE = { w: 200, h: 130 }
-const SIZES: Record<App, [number, number]> = { folder: [430, 300], explorer: [640, 420] }
+const SIZES: Record<App, [number, number]> = { folder: [430, 300], explorer: [640, 420], network: [366, 420], backup: [366, 330] }
+/** Property sheets keep their own size: they move, but never resize or maximize. */
+export const isSheet = (app: App) => app === 'network' || app === 'backup'
 
 /** Keeps the size sensible and enough of the title bar on screen to drag the window back. */
 export function fit(r: Rect, area: Area): Rect {
@@ -54,7 +56,8 @@ export function opened(list: Win[], app: App, arg: string, area: Area): Win[] {
   if (list.some((w) => w.key === key)) return list.map((w) => (w.key === key ? { ...w, z, min: false, arg } : w))
   const [w, h] = SIZES[app]
   const step = (list.length % 8) * 22
-  return [...list, { key, app, arg, z, min: false, max: false, ...fit({ x: 100 + step, y: 24 + step, w, h }, area) }]
+  const x = isSheet(app) ? Math.round((area.w - w) / 2) : 100 + step
+  return [...list, { key, app, arg, z, min: false, max: false, ...fit({ x, y: 24 + step, w, h }, area) }]
 }
 
 /** The window keyboard input goes to. */

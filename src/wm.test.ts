@@ -12,6 +12,11 @@ describe('windows', () => {
     expect(topOf(list).key).toBe('folder:books')
     expect(list[1].min).toBe(true)
   })
+  it('opens a property sheet in the middle, once', () => {
+    const list = opened(opened([], 'network', '', area), 'network', '', area)
+    expect(list).toHaveLength(1)
+    expect([list[0].x, list[0].y]).toEqual([(area.w - list[0].w) / 2, 24])
+  })
   it('keeps a title bar within reach', () => {
     const r = fit({ x: 5000, y: -40, w: 10, h: 9000 }, area)
     expect(r).toEqual({ x: 1140, y: 0, w: MIN_SIZE.w, h: 700 })
