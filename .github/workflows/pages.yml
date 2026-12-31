@@ -18,11 +18,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      # The test branch is served beside the app, at /test/. If it breaks, the app still deploys.
+      # The desktop-95 branch is served beside the app, at /test/. If it breaks, the app still deploys.
       - if: github.ref == 'refs/heads/main'
         continue-on-error: true
         run: |
-          git fetch --depth=1 origin test
+          git fetch --depth=1 origin desktop-95
           git worktree add "$RUNNER_TEMP/test" FETCH_HEAD
           cd "$RUNNER_TEMP/test"
           npm ci
