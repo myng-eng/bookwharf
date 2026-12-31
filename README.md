@@ -32,7 +32,7 @@ The data repo holds `awards.json` and up to 16 book files, `books-0.json` to `bo
 
 ## Desktop '95
 
-This branch is an alternative look, served beside the app at `/test/`. It is for desktop screens (1024px and wider) and light only. It keeps its own browser storage (`bookwharf95:`), so it asks for the GitHub token again, and it saves to the same data repo. It works as a desktop: see [design.md](design.md) for the windows and programs, and [missing.md](missing.md) for what it leaves out. To take it down, delete the branch and run the deploy workflow on `main`.
+This branch is an alternative look, served beside the app at `/desktop-95/`. It is for desktop screens (1024px and wider) and light only. It keeps its own browser storage (`bookwharf95:`), so it asks for the GitHub token again, and it saves to the same data repo. It works as a desktop: see [design.md](design.md) for the windows and programs, and [missing.md](missing.md) for what it leaves out. To take it down, delete the branch and run the deploy workflow on `main`.
 
 ## Develop
 
@@ -44,7 +44,7 @@ npm run dev
 npm test
 ```
 
-A push to `main` tests, builds and deploys to GitHub Pages. The same deploy serves the `desktop-95` branch, if there is one, at `/test/` with its own browser storage. After pushing to `desktop-95`, run the workflow on `main` to publish it.
+A push to `main` tests, builds and deploys to GitHub Pages. The same deploy serves the `desktop-95` branch, if there is one, at `/desktop-95/` with its own browser storage. After pushing to `desktop-95`, run the workflow on `main` to publish it.
 
 ## Adding from Amazon
 
