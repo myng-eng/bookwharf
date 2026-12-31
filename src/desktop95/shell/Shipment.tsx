@@ -1,4 +1,4 @@
-// A list from List Clipper, waiting in The Bindery: what unpacking it would do, and taking the last one back.
+// A list from Dragnet, waiting in the Chart Room: what unpacking it would do, and taking the last one back.
 import { useState } from 'react'
 import { discardShipment, undoUnpack, unpackShipment, useBench } from '../bench'
 import { type Count, type Shipment, plan } from '../clipper'
@@ -76,7 +76,7 @@ export function ShipmentSheet({ shipment }: { shipment: Shipment }) {
         </Dialog>
       )}
       {asking === 'discard' && (
-        <Dialog title="The Bindery" onClose={shut}>
+        <Dialog title="Chart Room" onClose={shut}>
           <div className="body">
             <p>Delete package "{shipment.name}"?</p>
             <div className="buttons center">

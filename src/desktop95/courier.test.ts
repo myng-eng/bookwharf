@@ -7,7 +7,7 @@ const page = {
   url: 'https://www.amazon.co.jp/dp/B000000000', description: '説明',
 }
 
-describe('Web Courier', () => {
+describe('Carrier Gull', () => {
   it('reads an arrival and ignores other addresses', () => {
     expect(arrival('#/books')).toBeNull()
     expect(arrival('#/import/nonsense')).toEqual({ source: 'amazon', book: null })

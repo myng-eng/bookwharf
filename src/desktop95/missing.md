@@ -4,7 +4,7 @@ This look was restarted as a plain 1995 desktop, where the only trace of Bookwha
 
 ## Books and awards
 
-The Bindery (double click a .bk file) reads and edits books, adds one by hand or from a Web Courier package, and deletes to the Recycle Bin. Still missing:
+The Chart Room (double click a .bk file) reads and edits books, adds one by hand or from a Carrier Gull package, and deletes to the Davy Jones' Locker. Still missing:
 
 - Reading a book without opening it for editing.
 - Awards: an .awd file still shows "Open With".
@@ -14,11 +14,11 @@ The Bindery (double click a .bk file) reads and edits books, adds one by hand or
 
 ## Importing and translating
 
-Web Courier delivers a page from Amazon to The Bindery as a package. Phrasebook translates highlighted text from the right-click menu. Still missing:
+Carrier Gull delivers a page from Amazon to The Chart Room as a package. Parrot translates highlighted text from the right-click menu. Still missing:
 
 - Creating a new award while saying where a book was found.
 - Automatic translation of imports.
-- A bookmarklet taken from the main app opens the main app, so take a new one from Web Courier.
+- A bookmarklet taken from the main app opens the main app, so take a new one from Carrier Gull.
 
 ## The catalog
 
@@ -31,4 +31,4 @@ The desktop keeps its own files. What is added or changed in the main app after 
 
 ## In the desktop itself
 
-Greyed out or empty until built, in folder windows: New, Delete, Rename, Properties, Undo, Cut, Copy, Paste, Select All, Find, Help, Run, Shut Down, Documents, Taskbar settings, MS-DOS Prompt. Right-click menus on files and selecting several files are also not there. A .bk file drags only onto The Bindery, not between folders.
+Greyed out or empty until built, in folder windows: New, Delete, Rename, Properties, Undo, Cut, Copy, Paste, Select All, Find, Help, Run, Shut Down, Documents, Taskbar settings, MS-DOS Prompt. Right-click menus on files and selecting several files are also not there. A .bk file drags only onto The Chart Room, not between folders.

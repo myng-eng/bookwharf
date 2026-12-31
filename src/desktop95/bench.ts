@@ -1,4 +1,4 @@
-// What is on The Bindery's bench: the open books, edits not yet saved, and packages waiting. Kept in the browser.
+// What is on the Chart Room's bench: the open books, edits not yet saved, and packages waiting. Kept in the browser.
 import { useSyncExternalStore } from 'react'
 import { type Shipment, type Unpacked, plan, reverse } from './clipper'
 import { type Book, newBook, tidyNames } from './model'
@@ -25,7 +25,7 @@ export interface Bench {
   active: string
   drafts: Record<string, Draft>
   packages: Package[]
-  /** Lists from List Clipper, each one package of many books. */
+  /** Lists from Dragnet, each one package of many books. */
   shipments: Shipment[]
   /** The last list unpacked, which can be taken back. */
   unpacked?: Unpacked

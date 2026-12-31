@@ -1,4 +1,4 @@
-// List Clipper: a wizard that reads a list of books, one table at a time, and sends it to The Bindery.
+// Dragnet: a wizard that reads a list of books, one table at a time, and sends it to the Chart Room.
 import { type ClipboardEvent, type ReactNode, useId, useState } from 'react'
 import { deliverShipment } from '../bench'
 import {
@@ -315,7 +315,7 @@ export function Clipper({ win, active }: { win: Win; active: boolean }) {
   )
 
   return (
-    <Frame win={win} title="List Clipper" icon="clipper" active={active}>
+    <Frame win={win} title="Dragnet" icon="clipper" active={active}>
       <div className="wizard clipper">
         <nav className="steptree" aria-label="Steps">
           <ul>
@@ -377,7 +377,7 @@ export function Clipper({ win, active }: { win: Win; active: boolean }) {
             </div>
             {used[0] && <Group title="Preview"><Preview table={used[0].table} rows={2} /></Group>}
             <Group title="List Type">
-              {([['award', 'Award'], ['social', 'Social Media'], ['personal', 'Personal']] as const).map(([type, text]) => (
+              {([['award', 'Bounty List'], ['social', 'Tavern Rumour'], ['personal', "Captain's Hunch"]] as const).map(([type, text]) => (
                 <label key={type} className="check"><input type="radio" name={radios} checked={job.type === type} onChange={() => save({ ...job, type })} />{text}</label>
               ))}
             </Group>
@@ -390,7 +390,7 @@ export function Clipper({ win, active }: { win: Win; active: boolean }) {
           {shipment && summary && <>
             {shipment.award && <p>Award: {shipment.award.title} ({summary.award?.created ? 'new' : 'existing'})</p>}
             <Counts names={shipment.tables.map((t) => t.name)} counts={summary.tables} />
-            <p role="status">{unchecked > 0 ? `To check: ${unchecked}` : `Click Finish to send ${summary.created.length + summary.changed.length} books to The Bindery.`}</p>
+            <p role="status">{unchecked > 0 ? `To check: ${unchecked}` : `Click Finish to send ${summary.created.length + summary.changed.length} books to the Chart Room.`}</p>
           </>}
         </div>
       </div>
@@ -405,7 +405,7 @@ export function Clipper({ win, active }: { win: Win; active: boolean }) {
         </div>
       </div>
       {asking && (
-        <Dialog title="List Clipper" onClose={() => setAsking(null)}>
+        <Dialog title="Dragnet" onClose={() => setAsking(null)}>
           <div className="body">
             <p>{asking === 'resume' ? `Resume import of ${page?.name}?` : 'Cancel this import?'}</p>
             <div className="buttons center">

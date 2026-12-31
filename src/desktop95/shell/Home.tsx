@@ -1,4 +1,4 @@
-// The Bindery's first screen: how finished each book is. And the question it asks before that.
+// The Chart Room's first screen: how finished each book is. And the question it asks before that.
 import { useEffect, useState } from 'react'
 import { openOnBench } from '../bench'
 import { FOLDERS, childFolders, fileName } from '../files'
@@ -35,7 +35,7 @@ export function Home() {
             ))}
           </tbody>
         </table>
-        {!rows.length && <p>There are no books yet. Choose New, or send one from Web Courier.</p>}
+        {!rows.length && <p>There are no books yet. Choose New, or send one from Carrier Gull.</p>}
       </div>
     </div>
   )
@@ -58,7 +58,7 @@ export function HomeFolder({ file, onDone, onCancel }: { file: string; onDone: (
   if (step) {
     const at = books[Math.floor(((step - 1) / 10) * books.length)]
     return (
-      <Dialog title="The Bindery" onClose={onCancel}>
+      <Dialog title="Chart Room" onClose={onCancel}>
         <div className="body">
           <p role="status">Indexing C:\Books...</p>
           <div className="meter" aria-hidden="true"><i style={{ width: `${step * 10}%` }} /></div>
@@ -70,7 +70,7 @@ export function HomeFolder({ file, onDone, onCancel }: { file: string; onDone: (
   return (
     <Dialog title="Choose Your Home Folder" onClose={onCancel}>
       <div className="body">
-        <p>{file ? <>Before opening <b>{file}</b>, The Bindery needs to know where your books are kept.</> : 'Where are your books kept?'}</p>
+        <p>{file ? <>Before opening <b>{file}</b>, the Chart Room needs to know where your books are kept.</> : 'Where are your books kept?'}</p>
         <div className="folderpick" role="listbox" aria-label="Folders in (C:)">
           {childFolders('c').map((f) => (
             <button key={f} type="button" role="option" aria-selected={picked === f} onClick={() => setPicked(f)}><Icon name="folder" size={16} />{FOLDERS[f].name}</button>

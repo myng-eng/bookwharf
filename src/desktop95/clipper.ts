@@ -1,4 +1,4 @@
-// List Clipper's rules, apart from its window: what a list's rows become, and what unpacking them would change.
+// Dragnet's rules, apart from its window: what a list's rows become, and what unpacking them would change.
 // A source only has to give tables of text. Everything here works the same for all of them.
 import type { Data } from './data'
 import { type AwardResult, type Award, type Book, type Via, isLatin, newAward, newBook, newVia } from './model'
@@ -223,7 +223,7 @@ export interface AwardFacts { id: string; title: string; native: string; languag
 
 export interface Item extends Omit<Entry, 'key' | 'source' | 'split' | 'leftOut' | 'ok'> { table: number }
 
-/** What List Clipper sends to The Bindery: one package however many books it lists. */
+/** What Dragnet sends to the Chart Room: one package however many books it lists. */
 export interface Shipment {
   id: string
   name: string

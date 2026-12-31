@@ -1,4 +1,4 @@
-// Phrasebook: translation for the whole desktop, and the language downloads it needs.
+// Parrot: translation for the whole desktop, and the language downloads it needs.
 import { useEffect, useRef, useState } from 'react'
 import { LANGUAGES, isLatin, languageName } from '../model'
 import { type Target, detect, hasTranslator, translate } from '../translate'
@@ -68,7 +68,7 @@ function Book({ win, active }: { win: Win; active: boolean }) {
   }
   const languages = Object.keys(LANGUAGES).filter((c) => c !== 'other').sort((a, b) => languageName(a).localeCompare(languageName(b)))
   return (
-    <Frame win={win} title="Phrasebook" icon="phrasebook" active={active}>
+    <Frame win={win} title="Parrot" icon="phrasebook" active={active}>
       <form onSubmit={(e) => { e.preventDefault(); void run(from, to, text) }}>
         <Tabs tabs={{ translate: 'Translate', languages: 'Languages' }} value={tab} onChange={setTab} />
         <div className="page" role="tabpanel">

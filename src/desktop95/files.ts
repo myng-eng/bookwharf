@@ -32,7 +32,7 @@ export const FOLDERS = {
   programs: { name: 'Program Files', icon: 'folder', parent: 'c' },
   windows: { name: 'Windows', icon: 'folder', parent: 'c' },
   network: { name: 'Network Neighborhood', icon: 'network', parent: 'desktop' },
-  bin: { name: 'Recycle Bin', icon: 'bin', parent: 'desktop' },
+  bin: { name: "Davy Jones' Locker", icon: 'bin', parent: 'desktop' },
 } as const satisfies Record<string, { name: string; icon: IconName; parent: string | null }>
 export type FolderId = keyof typeof FOLDERS
 export const isFolder = (id: string): id is FolderId => id in FOLDERS

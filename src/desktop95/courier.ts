@@ -1,4 +1,4 @@
-// Web Courier's rules, apart from its windows: what arrives from a page.
+// Carrier Gull's rules, apart from its windows: what arrives from a page.
 import { readFound, toBook } from './amazon'
 import type { Book } from './model'
 
