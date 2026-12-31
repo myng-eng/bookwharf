@@ -1,27 +1,31 @@
-// Language downloads for the browser's built-in translator.
+// The roost: every parrot, finding one still at sea, and adopting it, which downloads its language into the browser's translator.
 import { useEffect, useState } from 'react'
 import { languageName } from '../model'
+import { PARROTS } from '../parrots'
+import { usePref } from '../prefs'
 import { useStore } from '../store'
 import { type Model, downloadModel, hasTranslator, isForeign, modelFor } from '../translate'
+import { Flag } from './Flag'
+import { Parrot } from './Parrot'
 
 const STATUS: Record<Model, string> = {
-  available: 'Ready', downloadable: 'Not downloaded', downloading: 'Downloading', unavailable: 'Not supported',
+  available: 'Aboard', downloadable: 'Ship located', downloading: 'Boarding', unavailable: "Can't be tamed",
 }
 /** Offered even before the catalog holds a book in them. */
 const USUAL = ['ja', 'zh-Hans', 'ko', 'fr', 'de']
 
+/** The languages whose ship is located from the start: the usual ones and those of the books. */
 export function useLanguages() {
   const { data } = useStore()
   return [...new Set([...USUAL, ...data.books.records.map((b) => b.language).filter(isForeign)])]
-    .sort((a, b) => languageName(a).localeCompare(languageName(b)))
 }
 
-function Language({ code }: { code: string }) {
+function Bird({ code, located, onLocate }: { code: string; located: boolean; onLocate: () => void }) {
   const [model, setModel] = useState<Model | null>(null)
   const [share, setShare] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => { void modelFor(code).then(setModel) }, [code])
-  const download = async () => {
+  const adopt = async () => {
     setFailed(false)
     setShare(0)
     try {
@@ -32,32 +36,35 @@ function Language({ code }: { code: string }) {
     }
     setShare(null)
   }
+  // One already downloaded, by translating, is aboard wherever its ship is.
+  const atSea = !located && model !== 'available'
+  const name = atSea ? '???' : PARROTS[code].name
+  const status = atSea ? 'Somewhere in the sea' : failed ? 'Flew off' : share !== null ? `Boarding ${Math.round(share * 100)}%` : model && STATUS[model]
   return (
-    <tr>
-      <td>{languageName(code)}</td>
-      <td role="status">{failed ? 'Failed' : share !== null ? `Downloading ${Math.round(share * 100)}%` : model && STATUS[model]}</td>
-      <td>
-        {share !== null
-          ? <span className="bar" aria-hidden="true"><i style={{ width: `${share * 100}%` }} /></span>
+    <li>
+      <Parrot code={code} size={48} atSea={atSea} />
+      <p><b>{name}</b><br /><Flag language={code} />{languageName(code)}<br /><span role="status">{status}</span></p>
+      {share !== null
+        ? <span className="meter" aria-hidden="true"><i style={{ width: `${share * 100}%` }} /></span>
+        : atSea
+          ? <button type="button" className="button" onClick={onLocate}>Locate Ship<span className="sr"> for {languageName(code)}</span></button>
           : model && model !== 'available' && model !== 'unavailable' && (
-            <button type="button" className="button" onClick={() => void download()}>Download<span className="sr"> {languageName(code)}</span></button>
+            <button type="button" className="button" onClick={() => void adopt()}>Adopt<span className="sr"> {name}</span></button>
           )}
-      </td>
-    </tr>
+    </li>
   )
 }
 
-export const NO_TRANSLATOR = 'This browser has no built-in translation. Recent Chrome on a computer has it.'
+export const NO_TRANSLATOR = 'Parrots cannot live in this browser. Recent Chrome on a computer has built-in translation.'
 
-export function Languages() {
-  const codes = useLanguages()
+export function Roost() {
+  const listed = useLanguages()
+  // Ships located by hand, kept on this device.
+  const [found, setFound] = usePref<string[]>('found', [])
   if (!hasTranslator()) return <p>{NO_TRANSLATOR}</p>
-  return (
-    <div className="listview">
-      <table>
-        <thead><tr><th>Language</th><th>Status</th><th><span className="sr">Download</span></th></tr></thead>
-        <tbody>{codes.map((c) => <Language key={c} code={c} />)}</tbody>
-      </table>
-    </div>
-  )
+  const codes = Object.keys(PARROTS).sort((a, b) => Number(!listed.includes(a)) - Number(!listed.includes(b)) || languageName(a).localeCompare(languageName(b)))
+  return <>
+    <p>Adopt a parrot once and it stays aboard this browser.</p>
+    <ul className="roost">{codes.map((c) => <Bird key={c} code={c} located={listed.includes(c) || found.includes(c)} onLocate={() => setFound([...found, c])} />)}</ul>
+  </>
 }

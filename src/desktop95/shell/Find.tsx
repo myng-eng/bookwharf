@@ -20,7 +20,7 @@ export function Find({ win, active }: { win: Win; active: boolean }) {
   const found = asked === null ? [] : findBooks(data.books.records, asked)
     .map((b) => ({ book: b, name: fileName(shownName(b, 'title'), 'bk') }))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
-  const asFile = (id: string, name: string): Item => ({ id, name, icon: 'bk', type: 'MAP File' })
+  const asFile = (id: string, name: string): Item => ({ id, name, icon: 'bk', type: 'TRE File' })
   return (
     <>
     <Frame win={win} active={active} title="Find: All Files" icon="find">

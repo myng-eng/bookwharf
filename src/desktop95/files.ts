@@ -54,7 +54,7 @@ const folderItem = (id: FolderId): Item => ({
 })
 
 /** The extension on screen. Saved files keep the stored one. */
-export const SHOWN = { bk: 'map', awd: 'bty' } as const
+export const SHOWN = { bk: 'tre', awd: 'bty' } as const
 /** A name a disk would accept. */
 export const fileName = (title: string, kind: keyof typeof SHOWN) => `${title.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled'}.${SHOWN[kind]}`
 

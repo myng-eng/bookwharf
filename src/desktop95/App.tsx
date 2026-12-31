@@ -3,6 +3,7 @@ import { type SourceId, arrival } from './courier'
 import { watchPage } from './store'
 import { noteReceived } from './shell/Courier'
 import { deliver } from './bench'
+import { shownName } from './names'
 import { openBindery } from './shell/Bindery'
 import { readPref, writePref } from './prefs'
 import { Desktop } from './shell/Desktop'
@@ -26,6 +27,9 @@ function takeAddress() {
   noteReceived(came.source)
   openBindery()
   deliver(came.source, came.book)
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  closeWindow('flight')
+  openWindow('flight', shownName(came.book, 'title'))
 }
 // A book that was waiting on the form Carrier Gull used to have becomes a package.
 const waiting = readPref<{ source: SourceId; book: Book } | null>('incoming', null)

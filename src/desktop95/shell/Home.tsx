@@ -8,7 +8,9 @@ import { type Book, newBook } from '../model'
 import { shownName } from '../names'
 import { usePref } from '../prefs'
 import { useStore } from '../store'
+import { voyage } from '../voyage'
 import { work } from '../work'
+import { Art } from './Art'
 import { Dialog } from './Dialog'
 
 const PARTS = work(newBook()).map((w) => w.short)
@@ -38,7 +40,7 @@ export function Home() {
                 <td>{r.name}</td>
                 <td>{r.author}</td>
                 {r.checks.map((c) => <td key={c.label}><i className={c.done ? 'y' : ''} data-tip={`${c.label}: ${c.done ? 'done' : 'missing'}`} /><span className="sr">{c.done ? 'done' : 'missing'}</span></td>)}
-                <td>{r.done === PARTS.length ? '✓ Finished' : `${r.done} of ${PARTS.length}`}</td>
+                <td className="voyage"><Art art={voyage(r.done, PARTS.length)} grid={[100, 18]} width={80} height={18} />{r.done === PARTS.length ? 'Finished' : `${r.done} of ${PARTS.length}`}</td>
               </tr>
             ))}
           </tbody>

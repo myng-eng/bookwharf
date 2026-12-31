@@ -124,7 +124,7 @@ u { text-underline-offset: 1px; }
 .details.books th.author { width: 110px; }
 .details.books th.treasure { width: 90px; }
 .details.books th.left { width: 62px; }
-.details.books th.type { width: 56px; }
+.details.books th.type { width: 92px; }
 .details td.left { text-align: right; }
 .details td { text-overflow: ellipsis; }
 .details td { height: 17px; padding: 0 6px; overflow: hidden; white-space: nowrap; }
@@ -212,6 +212,13 @@ u { text-underline-offset: 1px; }
 .area textarea { height: 92px; resize: none; line-height: 14px; }
 .start-buttons { justify-content: flex-start; align-items: center; }
 .center { text-align: center; }
+.scene { padding: 2px; line-height: 0; background: #fff; box-shadow: var(--sunken); }
+.scene svg { overflow: hidden; }
+.receiving { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; }
+.receiving .meter i { animation: fill linear both; }
+.flight { animation: fly 1.2s linear both; }
+@keyframes fill { from { width: 0; } to { width: 100%; } }
+@keyframes fly { from { transform: translateX(-110px); } to { transform: translateX(120px); } }
 .bookmarklet { display: inline-flex; text-decoration: none; cursor: grab; }
 .listview { max-height: 132px; overflow: auto; flex: none; background: #fff; box-shadow: var(--sunken); padding: 2px; }
 .listview table { width: 100%; border-collapse: collapse; }
@@ -219,13 +226,22 @@ u { text-underline-offset: 1px; }
 .listview td { height: 23px; padding: 0 5px; white-space: nowrap; }
 .listview td .ico { vertical-align: -4px; margin-right: 4px; }
 .listview .button { min-height: 19px; }
-.bar { display: block; width: 66px; height: 13px; padding: 2px; box-shadow: var(--sunken); }
-.bar i { display: block; height: 9px; background: var(--navy); }
+.parrot { display: block; flex: none; }
+.say { display: flex; gap: 10px; }
+.say figure { flex: none; align-self: flex-end; width: 96px; text-align: center; font-weight: 700; }
+.say figure div { display: flex; justify-content: center; }
+.say > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.say .line { grid-template-columns: 28px 1fr; }
+.bubble { height: 110px; resize: none; padding: 6px 8px; border: 1px solid #000; background: #fff; line-height: 14px; user-select: text; }
+.roost { height: 290px; overflow: auto; padding: 2px; background: #fff; box-shadow: var(--sunken); list-style: none; }
+.roost li { display: grid; grid-template-columns: 48px 1fr 86px; gap: 6px; align-items: center; padding: 4px 3px; border-bottom: 1px solid #dfdfdf; }
+.roost p { line-height: 14px; }
+.roost .button { min-width: 0; }
+.roost .flag { width: 16px; height: 12px; margin-right: 4px; vertical-align: -2px; outline: 1px solid #808080; }
 .wizard { flex: 1; min-height: 0; display: grid; grid-template-columns: 112px 1fr; }
-.wizard .art { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 4px; padding: 18px 6px 10px; background: var(--navy); color: #fff; text-align: center; }
-.wizard .art .ico { width: 64px; height: 64px; }
-.wizard .art b { font-size: 16px; line-height: 18px; }
-.wizard .art span { margin-top: auto; }
+.wizard .art { position: relative; min-height: 250px; margin: 4px; overflow: hidden; color: #fff; }
+.wizard .art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wizard .art span { position: absolute; bottom: 8px; width: 100%; text-align: center; }
 .steppage { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; padding: 10px 12px; line-height: 14px; }
 .steppage h2 { font-size: 14px; }
 .steppage > * { flex: none; }
@@ -267,7 +283,7 @@ u { text-underline-offset: 1px; }
 .specimen, .todo-pane { flex: none; display: flex; flex-direction: column; gap: 6px; width: 148px; padding: 7px; overflow: auto; box-shadow: var(--thin); }
 .specimen > *, .todo-pane > * { flex: none; }
 .label { font-weight: 700; color: #404040; text-transform: uppercase; }
-.mat { display: grid; place-items: center; height: 172px; background: repeating-linear-gradient(0deg, #006000 0 15px, #2a8a2a 15px 16px); box-shadow: var(--sunken); }
+.mat { display: grid; place-items: center; height: 172px; background: repeating-linear-gradient(180deg, #b07840 0 17px, #704818 17px 19px); box-shadow: var(--sunken); }
 .cover { width: 96px; height: 140px; box-shadow: 4px 4px #000; }
 img.cover { object-fit: cover; }
 div.cover { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; padding: 6px; overflow: hidden; background: #800000; color: #fff; text-align: center; overflow-wrap: anywhere; }
@@ -293,8 +309,8 @@ div.cover b { font-size: 13px; line-height: 16px; }
 .slip .ship { display: flex; align-items: center; gap: 4px; }
 .slip .flag { width: 16px; height: 12px; outline: 1px solid #808080; }
 .button.todo { justify-content: flex-start; text-align: left; }
-.todo .mark { flex: none; width: 10px; text-align: center; font-weight: 700; color: #800000; }
-.todo.done .mark { color: #006000; }
+.todo .mark { flex: none; line-height: 0; }
+.course { padding: 2px; line-height: 0; background: #fff; box-shadow: var(--sunken); }
 .todo .what { flex: 1; }
 .meter { height: 15px; padding: 2px; box-shadow: var(--sunken); }
 .meter i { display: block; height: 11px; background: repeating-linear-gradient(90deg, var(--navy) 0 7px, transparent 7px 9px); }
@@ -302,9 +318,9 @@ div.cover b { font-size: 13px; line-height: 16px; }
 .booktabs > span { display: flex; align-items: center; gap: 2px; padding: 0 4px 1px 8px; white-space: nowrap; box-shadow: inset 1px -1px #000, inset -1px 0 #000, inset 2px -2px var(--shadow); }
 .booktabs > span.on { background: #fff; font-weight: 700; }
 .booktabs button { padding: 2px; }
-.splash { position: absolute; z-index: 5; inset: 0; margin: auto; width: 300px; height: 96px; display: flex; align-items: center; gap: 16px; padding: 18px; background: var(--face); box-shadow: var(--window); }
-.splash .ico { width: 56px; height: 56px; }
-.splash h1 { font-size: 20px; line-height: 24px; }
+.splash { position: absolute; z-index: 5; inset: 0; margin: auto; width: min(360px, 100%); height: fit-content; aspect-ratio: 9 / 5; padding: 6px; line-height: 0; background: var(--face); box-shadow: var(--window); }
+.floor.empty.dock { flex-direction: column; gap: 10px; overflow: auto; }
+.dock .scene { width: min(480px, 100%); aspect-ratio: 15 / 7; flex: none; }
 /* What a package brought, not yet saved. */
 .isnew { position: relative; }
 .isnew::before { content: ''; position: absolute; left: -6px; top: 0; bottom: 0; width: 3px; background: #ff8000; }
@@ -325,13 +341,14 @@ div.cover b { font-size: 13px; line-height: 16px; }
 .chart th { position: sticky; top: -2px; height: 18px; padding: 0 3px; overflow: hidden; background: var(--face); box-shadow: var(--out); font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
 .chart th button { width: 100%; height: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: inherit; }
 .chart th.who { width: 20%; text-align: left; }
-.chart th.sum { width: 74px; text-align: left; }
+.chart th.sum { width: 144px; text-align: left; }
 .chart td { height: 23px; padding: 0 3px; overflow: hidden; border-bottom: 1px solid #dfdfdf; white-space: nowrap; text-overflow: ellipsis; }
 .chart td i { display: block; height: 13px; border: 1px solid var(--shadow); background: #fff; }
 .chart td i.y { border-color: #000; background: var(--navy); }
 .chart tr.on td { background: var(--navy); color: #fff; }
 .chart tr.on td i.y { background: #1084d0; }
 .chart > p { padding: 10px; }
+.chart td.voyage svg { margin-right: 4px; vertical-align: middle; }
 
 /* Packages. */
 .waiting { flex: none; display: flex; flex-direction: column; gap: 6px; width: 170px; padding: 7px; box-shadow: var(--thin); }

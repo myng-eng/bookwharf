@@ -1,12 +1,14 @@
-// Parrot: translation for the whole desktop, and the language downloads it needs.
+// Parrot: translation for the whole desktop, done by the parrot of the language, and the roost to adopt them from.
 import { useEffect, useRef, useState } from 'react'
 import { LANGUAGES, isLatin, languageName } from '../model'
+import { PARROTS } from '../parrots'
 import { type Target, detect, hasTranslator, translate } from '../translate'
 import { type Win, closeWindow, openWindow } from '../wm'
 import { Tabs } from './Courier'
 import { Frame } from './Frame'
+import { Parrot } from './Parrot'
 import { Select } from './Select'
-import { Languages, NO_TRANSLATOR } from './Translation'
+import { NO_TRANSLATOR, Roost } from './Translation'
 
 interface Asked { text: string; to: Target; n: number }
 export const openPhrasebook = (text = '', to: Target = 'en') => openWindow('phrasebook', JSON.stringify({ text, to, n: Date.now() }))
@@ -18,6 +20,9 @@ const asked = (arg: string): Asked => {
     return { text: '', to: 'en', n: 0 }
   }
 }
+
+/** Who does the translating: the parrot of each side that is not English. Two work by way of English. */
+const birdsFor = (from: string, to: Target) => (from ? [...new Set([from, to])].filter((c) => c in PARROTS) : [])
 
 export function Phrasebook({ win, active }: { win: Win; active: boolean }) {
   // A new request from the menu starts afresh.
@@ -41,12 +46,12 @@ function Book({ win, active }: { win: Win; active: boolean }) {
     setBusy(true)
     setNote('')
     try {
-      const out = await translate(source, target, value, (share) => { if (turn === latest.current) setNote(`Downloading ${Math.round(share * 100)}%`) })
+      const out = await translate(source, target, value, (share) => { if (turn === latest.current) setNote(`Boarding ${Math.round(share * 100)}%`) })
       if (turn !== latest.current) return
       setResult(out)
       setNote('')
     } catch {
-      if (turn === latest.current) setNote('Could not translate this. Try another language, or press Translate again.')
+      if (turn === latest.current) setNote(`${birdsFor(source, target).map((c) => PARROTS[c].name).join(' and ') || 'The parrot'} could not translate this. Try again.`)
     }
     if (turn === latest.current) setBusy(false)
   }
@@ -63,35 +68,43 @@ function Book({ win, active }: { win: Win; active: boolean }) {
       await navigator.clipboard.writeText(result)
       setNote('Copied.')
     } catch {
-      setNote('This browser did not allow copying.')
+      setNote('Cannot copy.')
     }
   }
+  const birds = birdsFor(from, to)
   const languages = Object.keys(LANGUAGES).filter((c) => c !== 'other').sort((a, b) => languageName(a).localeCompare(languageName(b)))
   return (
-    <Frame win={win} title="Parrot" icon="phrasebook" active={active}>
+    <Frame win={win} title={tab === 'languages' ? 'Parrot - The Roost' : 'Parrot'} icon="phrasebook" active={active}>
       <form onSubmit={(e) => { e.preventDefault(); void run(from, to, text) }}>
-        <Tabs tabs={{ translate: 'Translate', languages: 'Languages' }} value={tab} onChange={setTab} />
+        <Tabs tabs={{ translate: 'Translate', languages: 'Parrots' }} value={tab} onChange={setTab} />
         <div className="page" role="tabpanel">
-          {tab === 'languages' ? <>
-            <p>Languages into English. Each is downloaded once and kept by the browser.</p>
-            <Languages />
-          </> : !hasTranslator() ? <p>{NO_TRANSLATOR}</p> : <>
+          {tab === 'languages' ? <Roost /> : !hasTranslator() ? <p>{NO_TRANSLATOR}</p> : <>
             <label className="line"><span>From:</span>
               <Select value={from} onChange={(v) => { setFrom(v); setResult('') }} options={[['', 'Choose a language'], ...languages.map((c) => [c, languageName(c)] as const)]} />
             </label>
             <label className="area"><span className="sr">Text</span>
               <textarea data-first value={text} lang={isLatin(text) ? undefined : from || undefined} onChange={(e) => { setText(e.target.value); setResult('') }} />
             </label>
-            <label className="line"><span>To:</span>
-              <Select value={to} onChange={(v) => { setTo(v as Target); setResult('') }} options={[['en', 'English'], ['vi', 'Vietnamese']]} />
-            </label>
-            <label className="area"><span className="sr">Translation</span><textarea readOnly value={result} /></label>
+            <div className="say">
+              <figure>
+                <div>{birds.map((c) => <Parrot key={c} code={c} size={birds.length > 1 ? 48 : 96} />)}</div>
+                <figcaption>{birds.map((c) => PARROTS[c].name).join(' & ')}</figcaption>
+              </figure>
+              <div>
+                <label className="line"><span>To:</span>
+                  <Select value={to} onChange={(v) => { setTo(v as Target); setResult('') }} options={[['en', 'English'], ['vi', 'Vietnamese']]} />
+                </label>
+                <textarea className="bubble" aria-label="Translation" readOnly value={result} />
+              </div>
+            </div>
             <p role="status">{note}</p>
           </>}
         </div>
         <div className="buttons">
-          <button type="submit" className="button default" disabled={busy || tab !== 'translate' || !hasTranslator() || !text.trim()}>Translate</button>
-          <button type="button" className="button" disabled={!result || tab !== 'translate'} onClick={() => void copy()}>Copy</button>
+          {tab === 'translate' && <>
+            <button type="submit" className="button default" disabled={busy || !hasTranslator() || !text.trim()}>Translate</button>
+            <button type="button" className="button" disabled={!result} onClick={() => void copy()}>Copy</button>
+          </>}
           <button type="button" className="button" onClick={() => closeWindow(win.key)}>Close</button>
         </div>
       </form>

@@ -3,9 +3,10 @@ import { type DragEvent, type KeyboardEvent, type ReactNode, useEffect, useId, u
 import { type Draft, type View, activate, change, closeBook, draftOf, getBench, newOnBench, openOnBench, recordOf, revert, save, show, useBench } from '../bench'
 import { BOOK_DRAG, fileName } from '../files'
 import { Icon, type IconName } from '../icons'
+import { CHART, course, mark } from '../voyage'
 import {
   AVAILABILITY, type AwardResult, type Book, EBOOK_STATUS, type Ebook, type EbookStatus, LANGUAGES, RESULTS, type Via, VIA_TYPES, availability, coverUrl,
-  languageFlag, languageName, newEbook, newVia, safeUrl, sameTitle,
+  languageName, newEbook, newVia, safeUrl, sameTitle,
 } from '../model'
 import { type Field, NAME_KINDS, type Row, shownName } from '../names'
 import { NOTHING, SINGLES, type Single } from '../packages'
@@ -13,7 +14,9 @@ import { usePref } from '../prefs'
 import { store, useStore } from '../store'
 import { type Win, closeWindow, focusWindow, openWindow } from '../wm'
 import { work } from '../work'
+import { Art } from './Art'
 import { Dialog } from './Dialog'
+import { Flag } from './Flag'
 import { Frame } from './Frame'
 import { type Entry, MenuBar } from './Menu'
 import { Home, HomeFolder } from './Home'
@@ -27,11 +30,6 @@ export const openBindery = (id?: string) => {
   openWindow('bindery')
 }
 
-// Only the flags languageFlag can name, not the whole set.
-const FLAGS = import.meta.glob<string>(
-  '../../../node_modules/flag-icons/flags/4x3/{gb,vn,jp,cn,tw,kr,sa,bd,cz,dk,nl,fi,fr,de,gr,il,in,hu,is,id,it,no,ir,pl,pt,ro,ru,es,se,th,tr,ua,pk}.svg',
-  { eager: true, query: '?url', import: 'default' },
-)
 const SECTIONS = ['Intel', 'Book', 'Ships', "Captain's Log"]
 
 /** A message with its answers. The first is the default unless `cancel` is. */
@@ -111,10 +109,9 @@ export function ViaSlip({ via, onChange, onRemove }: { via: Via; onChange: (v: V
 
 function EbookSlip({ ebook, fresh, onChange, onRemove }: { ebook: Ebook; fresh: boolean; onChange: (e: Ebook) => void; onRemove: () => void }) {
   const link = safeUrl(ebook.link)
-  const flag = languageFlag(ebook.language)
   return (
     <div className={fresh ? 'slip isnew' : 'slip'}>
-      <p><b className="ship"><Icon name="ship" size={16} />{flag && <img className="flag" src={FLAGS[`../../../node_modules/flag-icons/flags/4x3/${flag}.svg`]} alt="" />}{ebook.language && ebook.language !== 'other' ? `${languageName(ebook.language)} ship` : 'Ship'}</b><button type="button" className="button" onClick={onRemove}>Remove</button></p>
+      <p><b className="ship"><Icon name="ship" size={16} /><Flag language={ebook.language} />{ebook.language && ebook.language !== 'other' ? `${languageName(ebook.language)} ship` : 'Ship'}</b><button type="button" className="button" onClick={onRemove}>Remove</button></p>
       <Line label="Title"><input value={ebook.title} onChange={(e) => onChange({ ...ebook, title: e.target.value })} /></Line>
       <Line label="Language">
         <Select value={ebook.language} onChange={(language) => onChange({ ...ebook, language })} options={[['', 'Not set'], ...Object.entries(LANGUAGES)]} />
@@ -335,7 +332,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
       <Frame win={win} title={view === 'home' ? 'Chart Room - Home' : view === 'packages' ? 'Chart Room - Crates' : record ? `Chart Room - ${fileOf(record)}` : 'Chart Room'} icon="bindery" active={active} onClose={exit}>
         <div className="bindery" onKeyDown={onKeys} onDragOver={over} onDrop={drop}
           onFocus={(e) => { const box = textBox(e.target); if (box) setField(box) }}>
-          {splash && <div className="splash" role="status"><Icon name="bindery" /><div><h1>Chart Room</h1><p>Where books are charted</p></div></div>}
+          {splash && <div className="splash" role="status"><span className="sr">Chart Room. Where books are charted</span><Art art={CHART} grid={[180, 100]} width="100%" height="100%" /></div>}
           <MenuBar menus={menus} />
           {tools && (
             <div className="tools">
@@ -373,11 +370,11 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
                 <p>Click an item to go there.</p>
                 {todo.map((t) => (
                   <button key={t.label} type="button" className={t.done ? 'button todo done' : 'button todo'} onClick={() => jump(t.section)}>
-                    <span className="mark" aria-hidden="true">{t.done ? '✓' : '!'}</span><span className="what">{t.label}</span>
+                    <span className="mark"><Art art={mark(t.done)} grid={[16, 16]} width={16} height={16} /></span><span className="what">{t.label}</span>
                     <span aria-hidden="true">▶</span><span className="sr">{t.done ? ', done' : ', missing'}</span>
                   </button>
                 ))}
-                <div className="meter" aria-hidden="true"><i style={{ width: `${(todo.filter((t) => t.done).length / todo.length) * 100}%` }} /></div>
+                <div className="course"><Art art={course(todo.filter((t) => t.done).length, todo.length)} grid={[124, 30]} width="100%" height={32} /></div>
                 <p>{todo.filter((t) => t.done).length} of {todo.length} done</p>
                 {next && <><p className="label">Next</p><p>{next.next}</p></>}
               </div>}
