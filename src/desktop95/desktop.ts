@@ -46,21 +46,31 @@ export function layout(ids: string[], spots: Spots, room: Room): Spots {
 export const packed = (ids: string[], room: Room): Spots => Object.fromEntries(ids.map((id, n) => [id, cell(n, room)]))
 
 /**
- * What to remember after an icon is let go at a point. An icon the screen had no room for keeps its own
- * place, to return to, unless the dropped one now has it.
+ * What to remember after icons are dragged by some distance, the one held first. They keep their arrangement
+ * where there is room. An icon the screen had no room for keeps its own place, to return to, unless one of
+ * these now has it.
  */
-export function dropped(id: string, at: Spot, spots: Spots, shown: Spots, room: Room): Spots {
-  const others = Object.entries(shown).filter(([k]) => k !== id)
-  const to = free(at, others.map(([, s]) => s), room)
-  const kept = Object.entries(spots).map(([k, s]): [string, Spot] => {
-    const clash = k !== id && cellAt(s, room) === cellAt(to, room)
-    return [k, clash ? shown[k]! : s]
-  })
-  return { ...Object.fromEntries(kept), [id]: to }
+export function dropped(group: string[], by: Spot, spots: Spots, shown: Spots, room: Room): Spots {
+  const { cols, rows } = count(room)
+  // The group stops at the screen's edge as one, so none of it is squashed against the others.
+  const within = (d: number, at: number[], max: number) => Math.max(-Math.min(...at), Math.min(d, Math.max(0, max - Math.max(...at))))
+  const last = spot(cols - 1, rows - 1), first = cell(0, room)
+  const dx = within(by.x, group.map((id) => shown[id]!.x - first.x), last.x - first.x)
+  const dy = within(by.y, group.map((id) => shown[id]!.y - first.y), last.y - first.y)
+  const taken = Object.entries(shown).filter(([k]) => !group.includes(k)).map(([, s]) => s)
+  const landed: Spots = {}
+  for (const id of group) {
+    const to = free({ x: shown[id]!.x + dx, y: shown[id]!.y + dy }, taken, room)
+    landed[id] = to
+    taken.push(to)
+  }
+  const used = Object.values(landed).map((s) => cellAt(s, room))
+  const kept = Object.entries(spots).map(([k, s]): [string, Spot] => [k, used.includes(cellAt(s, room)) && !group.includes(k) ? shown[k]! : s])
+  return { ...Object.fromEntries(kept), ...landed }
 }
-/** The order after an icon is let go among packed ones. */
-export function moved(ids: string[], id: string, at: Spot, room: Room): string[] {
-  const rest = ids.filter((k) => k !== id)
-  rest.splice(Math.min(rest.length, cellAt(at, room)), 0, id)
+/** The order after icons are let go among packed ones, at the point the held one reached. */
+export function moved(ids: string[], group: string[], at: Spot, room: Room): string[] {
+  const rest = ids.filter((k) => !group.includes(k))
+  rest.splice(Math.min(rest.length, cellAt(at, room)), 0, ...ids.filter((k) => group.includes(k)))
   return rest
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NONE, choose } from './select'
+import { NONE, choose, banded } from './select'
 
 const order = ['a', 'b', 'c', 'd']
 const b = choose(NONE, order, 'b')
@@ -20,5 +20,12 @@ describe('choose', () => {
   })
   it('picks one when there is no anchor to run from', () => {
     expect(choose(NONE, order, 'c', { range: true }).ids).toEqual(['c'])
+  })
+})
+
+describe('a box dragged over files', () => {
+  it('flips what it touches and keeps the rest', () => {
+    expect(banded([], ['a', 'b'])).toEqual(['a', 'b'])
+    expect(banded(['a', 'c'], ['a', 'b'])).toEqual(['c', 'b'])
   })
 })

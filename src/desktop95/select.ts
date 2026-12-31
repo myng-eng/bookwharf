@@ -2,6 +2,10 @@
 export interface Selection { ids: string[]; anchor: string }
 export const NONE: Selection = { ids: [], anchor: '' }
 
+/** The selection while a box is dragged over `hits`. With Ctrl it flips them and keeps the rest of `was`. */
+export const banded = (was: string[], hits: string[]): string[] =>
+  [...was.filter((k) => !hits.includes(k)), ...hits.filter((k) => !was.includes(k))]
+
 /** The selection after `id` is chosen from the files in `order`. */
 export function choose(was: Selection, order: string[], id: string, keys: { toggle?: boolean; range?: boolean } = {}): Selection {
   if (keys.range && order.includes(was.anchor)) {

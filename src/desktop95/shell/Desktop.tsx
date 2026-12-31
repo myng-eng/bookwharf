@@ -6,9 +6,11 @@ import { Icon, type IconName } from '../icons'
 import type { Book } from '../model'
 import { shownName } from '../names'
 import { usePref } from '../prefs'
+import { banded } from '../select'
 import { store, useStore } from '../store'
 import type { Status } from '../sync'
 import { type Win, area, cascadeAll, focusWindow, minimize, minimizeAll, openWindow, rescale, scale, topOf, useWindows } from '../wm'
+import { useBand } from './Band'
 import { Courier, CourierSettings, Flight, Setup, openCourier } from './Courier'
 import { Bindery, openBindery } from './Bindery'
 import { Clipper, openClipper } from './Clipper'
@@ -50,8 +52,10 @@ function Icons() {
   const [spots, setSpots] = usePref<Spots>('spots', {})
   const [auto, setAuto] = usePref('auto', false)
   const [saved, setOrder] = usePref<string[]>('order', [])
-  const [picked, setPicked] = useState('')
-  const [ghost, setGhost] = useState<(Spot & { id: string }) | null>(null)
+  const [picked, setPicked] = useState<string[]>([])
+  const [ghost, setGhost] = useState<Spot | null>(null)
+  const before = useRef<string[]>([])
+  const band = useBand('[data-band]', (hits) => setPicked(banded(before.current, hits)), (_, desk) => desk.focus())
   const [menu, setMenu] = useState<Spot | null>(null)
   const menuRef = useOutside(!!menu, () => setMenu(null))
   const [, resized] = useState(0)
@@ -97,44 +101,66 @@ function Icons() {
     { label: 'Properties', key: 1 },
   ]
 
+  const open = (id: string) => ICONS.find((i) => i.id === id)!.run()
+
   const move = (id: string) => (e: ReactPointer) => {
-    setPicked(id)
-    const from = shown[id]!
-    let to: Spot | null = null
+    if (e.button !== 0) return
+    const toggle = e.ctrlKey || e.metaKey
+    if (toggle && picked.includes(id)) return setPicked(picked.filter((k) => k !== id))
+    // Pressing one of a group holds the whole group, to drag it.
+    const group = toggle ? [...picked, id] : picked.includes(id) ? picked : [id]
+    setPicked(group)
+    let by: Spot | null = null
     drag(e, (dx, dy) => {
-      if (!to && Math.abs(dx) + Math.abs(dy) < 3) return
-      to = { x: from.x + dx, y: from.y + dy }
-      setGhost({ id, ...to })
+      if (!by && Math.abs(dx) + Math.abs(dy) < 3) return
+      by = { x: dx, y: dy }
+      setGhost(by)
     }, (cancelled) => {
       setGhost(null)
-      if (!to || cancelled) return
-      if (auto) setOrder(moved(order, id, to, room))
-      else setSpots(dropped(id, to, spots, shown, room))
+      if (cancelled) return
+      // A plain click on one of a group leaves just that one.
+      if (!by) { if (!toggle) setPicked([id]); return }
+      const held = [id, ...group.filter((k) => k !== id)]
+      if (auto) setOrder(moved(order, held, { x: shown[id]!.x + by.x, y: shown[id]!.y + by.y }, room))
+      else setSpots(dropped(held, by, spots, shown, room))
     })
   }
 
   return (
     <div className="desk" tabIndex={-1}
-      onPointerDown={(e) => { if (e.target === e.currentTarget) setPicked('') }}
+      onPointerDown={(e) => {
+        if (e.target !== e.currentTarget || e.button !== 0) return
+        before.current = e.ctrlKey || e.metaKey ? picked : []
+        setPicked(before.current)
+        e.currentTarget.focus()
+        band.start(e)
+      }}
+      onKeyDown={(e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); setPicked(ids) }
+      }}
       onContextMenu={(e) => {
         if (e.target !== e.currentTarget) return
         e.preventDefault()
-        setPicked('')
+        setPicked([])
         setMenu({ x: Math.max(0, Math.min(e.clientX / scale, innerWidth / scale - 320)), y: Math.max(0, Math.min(e.clientY / scale, innerHeight / scale - 190)) })
       }}>
       {ICONS.map((i) => (
-        <button key={i.id} type="button" className={picked === i.id ? 'deskicon picked' : 'deskicon'} style={{ left: shown[i.id]!.x, top: shown[i.id]!.y }}
-          onPointerDown={move(i.id)} onFocus={() => setPicked(i.id)} onClick={(e) => { if (e.detail === 0) i.run() }} onDoubleClick={i.run}>
+        <button key={i.id} type="button" data-band={i.id} className={picked.includes(i.id) ? 'deskicon picked' : 'deskicon'}
+          aria-pressed={picked.includes(i.id)} style={{ left: shown[i.id]!.x, top: shown[i.id]!.y }}
+          onPointerDown={move(i.id)} onFocus={(e) => { if (e.target.matches(':focus-visible') && !picked.includes(i.id)) setPicked([i.id]) }}
+          onClick={(e) => { if (e.detail === 0) (picked.includes(i.id) ? picked : [i.id]).forEach(open) }}
+          onDoubleClick={(e) => { if (!e.ctrlKey && !e.metaKey) i.run() }}>
           <Icon name={i.icon} />
           <span>{i.label}</span>
         </button>
       ))}
-      {ghost && (
-        <div className="deskicon ghost" aria-hidden="true" style={{ left: ghost.x, top: ghost.y }}>
-          <Icon name={ICONS.find((i) => i.id === ghost.id)!.icon} />
-          <span>{ICONS.find((i) => i.id === ghost.id)!.label}</span>
+      {ghost && ICONS.filter((i) => picked.includes(i.id)).map((i) => (
+        <div key={i.id} className="deskicon ghost" aria-hidden="true" style={{ left: shown[i.id]!.x + ghost.x, top: shown[i.id]!.y + ghost.y }}>
+          <Icon name={i.icon} />
+          <span>{i.label}</span>
         </div>
-      )}
+      ))}
+      {band.element}
       {menu && (
         <div className="textmenu" ref={menuRef} style={{ left: menu.x, top: menu.y }} onContextMenu={(e) => e.preventDefault()} onPointerDown={(e) => e.stopPropagation()}>
           <List items={entries} onDone={() => setMenu(null)} />

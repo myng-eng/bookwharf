@@ -1,13 +1,14 @@
 // A folder window, and Explorer, which adds the tree and shows one folder after another in place.
-import { type DragEvent, type KeyboardEvent, type MouseEvent, useState } from 'react'
+import { type DragEvent, type KeyboardEvent, type MouseEvent, useRef, useState } from 'react'
 import { BOOK_DRAG, FOLDERS, type FolderId, type Item, type Order, childFolders, contents, isFolder, kilobytes, sorted, stamp } from '../files'
 import { Icon, TOOLS } from '../icons'
 import { HOLDING, RESTING, SEABED } from '../locker'
 import { AVAILABILITY } from '../model'
 import { usePref } from '../prefs'
-import { NONE, type Selection, choose } from '../select'
+import { NONE, type Selection, banded, choose } from '../select'
 import { useStore } from '../store'
 import { type Win, closeWindow, openWindow, setArg } from '../wm'
+import { useBand } from './Band'
 import { fileCommands, useFileMenu } from './FileMenu'
 import { Frame } from './Frame'
 import { Select } from './Select'
@@ -31,6 +32,12 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
   const [statusbar, setStatusbar] = usePref('statusbar', true)
   const [order, setOrder] = useState<{ by: Order; reverse: boolean }>({ by: 'name', reverse: false })
   const [selection, setSelection] = useState<Selection>(NONE)
+  const before = useRef<string[]>([])
+  const band = useBand('[data-band]', (hits) => setSelection({ ids: banded(before.current, hits), anchor: hits[0] ?? '' }), (hits, pane) => {
+    // Delete and Enter then work on what was boxed.
+    const hit = hits[0] === undefined ? undefined : pane.querySelector<HTMLElement>(`[data-band="${CSS.escape(hits[0])}"]`)
+    ;(hit ?? pane).focus({ preventScroll: true })
+  })
 
   const items = sorted(contents(id, data), order.by, order.reverse)
   const ids = items.map((i) => i.id)
@@ -94,6 +101,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
   }
   const press = (item: Item) => ({
     'data-item': true,
+    'data-band': item.id,
     'aria-pressed': isPicked(item),
     // Tab into the files selects, as the arrows do. A pointer selects in onClick, with its modifiers.
     onFocus: (e: { target: Element }) => { if (e.target.matches(':focus-visible') && !isPicked(item)) pick(item) },
@@ -155,10 +163,16 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
   const under = id === 'bin' && (look !== 'details' || !items.length)
   const files = (
     <div className={under ? `pane files locker${items.length ? '' : ' empty'}` : 'pane files'}
-      style={under ? { backgroundImage: `${items.length ? HOLDING : RESTING}, ${SEABED}` } : undefined} onKeyDown={onKeys} tabIndex={items.length ? undefined : 0}
-      onPointerDown={(e) => { if (!(e.target as Element).closest('button')) setSelection(NONE) }}>
+      style={under ? { backgroundImage: `${items.length ? HOLDING : RESTING}, ${SEABED}` } : undefined} onKeyDown={onKeys} tabIndex={items.length ? -1 : 0}
+      onPointerDown={(e) => {
+        if ((e.target as Element).closest('button') || e.button !== 0) return
+        before.current = e.ctrlKey || e.metaKey ? selection.ids : []
+        setSelection(before.current.length ? selection : NONE)
+        band.start(e)
+      }}>
       {under && !items.length && <p>Nothing lies below.</p>}
       {view}
+      {band.element}
     </div>
   )
   return (
