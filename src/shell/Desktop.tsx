@@ -1,165 +1,141 @@
 import { type PointerEvent as ReactPointer, useEffect, useState } from 'react'
-import { Menu, SAVE_STATE } from '../layout'
-import type { ViewMode } from '../model'
+import { FOLDERS, type FolderId, isFolder } from '../files'
+import { Icon, type IconName } from '../icons'
 import { usePref } from '../prefs'
 import { useStore } from '../store'
-import { AwardApp, BookApp } from '../views/RecordApps'
-import { BulkForm } from '../views/BulkForm'
-import { Folder } from '../views/Folder'
-import { Pix, type PixName } from '../views/Pixel'
-import { Settings } from '../views/Settings'
-import { Wizard } from '../views/Wizard'
-import { type Win, cascadeAll, closeWindow, focusWindow, minimize, minimizeAll, openWindow, setArg, topOf, useWindows } from '../wm'
-import { useContextMenu } from './ContextMenu'
-import { Frame, drag } from './Frame'
+import type { Status } from '../sync'
+import { type Win, area, focusWindow, minimize, openWindow, rescale, topOf, useWindows } from '../wm'
+import { FolderWindow } from './Folder'
+import { drag } from './Frame'
+import { type Entry, List, useOutside } from './Menu'
+import { OpenWith } from './OpenWith'
 
-const PROGRAMS: { id: string; label: string; icon: PixName; open: () => void }[] = [
-  { id: 'books', label: 'Books', icon: 'ri-folder', open: () => openWindow('books') },
-  { id: 'awards', label: 'Awards', icon: 'ri-folder', open: () => openWindow('awards') },
-  { id: 'wizard', label: 'Import from Amazon', icon: 'ri-wizard', open: () => openWindow('wizard') },
-  { id: 'settings', label: 'Settings', icon: 'ri-settings', open: () => openWindow('settings') },
+const ICONS: { id: FolderId; label: string; icon: IconName }[] = [
+  { id: 'computer', label: 'My Computer', icon: 'computer' },
+  { id: 'network', label: 'Network Neighborhood', icon: 'network' },
+  { id: 'bin', label: 'Recycle Bin', icon: 'bin' },
+  { id: 'books', label: 'Books', icon: 'folder' },
+  { id: 'awards', label: 'Awards', icon: 'folder' },
 ]
-
 type Spots = Record<string, { x: number; y: number }>
 
 /** The icons on the desktop. Drag to move; double click or Enter opens. */
 function Icons() {
-  const [spots, setSpots] = usePref<Spots>('icons', {})
+  const [spots, setSpots] = usePref<Spots>('spots', {})
   const [picked, setPicked] = useState('')
-  const [context, contextMenu] = useContextMenu()
   return (
-    <div className="desk" onPointerDown={(e) => { if (e.target === e.currentTarget) setPicked('') }}
-      onContextMenu={(e) => context(e, [
-        { label: 'New book', run: () => openWindow('book', 'new') },
-        { label: 'New award', run: () => openWindow('award', 'new') },
-        { label: 'Cascade windows', run: cascadeAll },
-        { label: 'Minimize all windows', run: minimizeAll },
-        { label: 'Arrange icons', run: () => setSpots({}) },
-      ])}>
-      {PROGRAMS.map((p, i) => {
-        const at = spots[p.id] ?? { x: 8, y: 8 + i * 88 }
+    <div className="desk" onPointerDown={(e) => { if (e.target === e.currentTarget) setPicked('') }}>
+      {ICONS.map((i, n) => {
+        const at = spots[i.id] ?? { x: 2, y: 4 + n * 76 }
+        const open = () => openWindow('folder', i.id)
         const move = (e: ReactPointer) => {
-          setPicked(p.id)
+          setPicked(i.id)
           drag(e, (dx, dy) => {
-            if (Math.abs(dx) + Math.abs(dy) < 4) return
-            setSpots({ ...spots, [p.id]: { x: Math.max(0, Math.min(innerWidth - 90, at.x + dx)), y: Math.max(0, Math.min(innerHeight - 130, at.y + dy)) } })
+            if (Math.abs(dx) + Math.abs(dy) < 3) return
+            const room = area()
+            setSpots({ ...spots, [i.id]: { x: Math.max(0, Math.min(room.w - 76, at.x + dx)), y: Math.max(0, Math.min(room.h - 60, at.y + dy)) } })
           })
         }
         return (
-          <button key={p.id} type="button" className={picked === p.id ? 'deskicon picked' : 'deskicon'} style={{ left: at.x, top: at.y }}
-            onPointerDown={move} onClick={(e) => { if (e.detail === 0) p.open() }} onDoubleClick={p.open}
-            onContextMenu={(e) => { setPicked(p.id); context(e, [{ label: 'Open', run: p.open }]) }}>
-            <Pix name={p.icon} size={40} />
-            <span>{p.label}</span>
+          <button key={i.id} type="button" className={picked === i.id ? 'deskicon picked' : 'deskicon'} style={{ left: at.x, top: at.y }}
+            onPointerDown={move} onFocus={() => setPicked(i.id)} onClick={(e) => { if (e.detail === 0) open() }} onDoubleClick={open}>
+            <Icon name={i.icon} />
+            <span>{i.label}</span>
           </button>
         )
       })}
-      {contextMenu}
     </div>
   )
 }
 
-export function Desktop() {
-  const windows = useWindows()
-  const [mode, setMode] = usePref<ViewMode>('mode', 'original')
-  const { status } = useStore()
-  const top = topOf(windows)
-  useEffect(() => { document.title = 'Bookwharf 95' }, [])
+const START: Entry[] = [
+  { label: 'Programs', icon: 'programs', items: [
+    { label: 'Accessories', icon: 'programs', items: [{ label: '(Empty)' }] },
+    { label: 'StartUp', icon: 'folder', items: [{ label: '(Empty)' }] },
+    { label: 'MS-DOS Prompt', icon: 'terminal' },
+    { label: 'Explorer', icon: 'explorer', run: () => openWindow('explorer', 'books') },
+  ] },
+  { label: 'Documents', icon: 'documents', items: [{ label: '(Empty)' }] },
+  { label: 'Settings', icon: 'settings', items: [{ label: '(Empty)' }] },
+  { label: 'Find', icon: 'find', items: [{ label: '(Empty)' }] },
+  { label: 'Help', icon: 'help' },
+  { label: 'Run...', icon: 'run' },
+  null,
+  { label: 'Shut Down...', key: 2, icon: 'shutdown' },
+]
 
-  return (
-    <div className="screen">
-      <main className="workspace">
-        <Icons />
-        {windows.map((win) => <Program key={win.key} win={win} active={top?.key === win.key} mode={mode} setMode={setMode} />)}
-      </main>
-      {/* Saving is silent while it works. A problem gets a balloon that says what to do. */}
-      {(status.state === 'error' || status.state === 'offline') && (
-        <div className="balloon" role="alert">
-          <p>{status.state === 'error' ? status.message : 'You are offline. Changes are kept in this browser and saved when you reconnect.'}</p>
-          {status.state === 'error' && <button type="button" className="button" onClick={() => openWindow('settings', 'data')}>Fix in Settings</button>}
-        </div>
-      )}
-      <Taskbar windows={windows} active={top?.key} />
-    </div>
-  )
+const titleOf = (w: Win) => {
+  const id: FolderId = isFolder(w.arg) ? w.arg : 'c'
+  return w.app === 'explorer' ? { title: `Exploring - ${FOLDERS[id].name}`, icon: 'explorer' as const } : { title: FOLDERS[id].name, icon: FOLDERS[id].icon }
 }
-
-/** Which program runs in a window. */
-function Program({ win, active, mode, setMode }: { win: Win; active: boolean; mode: ViewMode; setMode: (m: ViewMode) => void }) {
-  if (win.app === 'book') return <BookApp win={win} active={active} mode={mode} />
-  if (win.app === 'award') return <AwardApp win={win} active={active} mode={mode} />
-  if (win.app === 'wizard') return <Wizard win={win} active={active} />
-  if (win.app === 'books' || win.app === 'awards') {
-    return (
-      <Frame win={win} active={active} icon="ri-folder" title={win.app === 'books' ? 'Books' : 'Awards'}>
-        <Folder kind={win.app} mode={mode} setMode={setMode} />
-      </Frame>
-    )
-  }
-  if (win.app === 'bulk') {
-    return (
-      <Frame win={win} active={active} icon="ri-bk" title="Bulk add books">
-        <div className="doc"><BulkForm onClose={() => closeWindow(win.key)} /></div>
-      </Frame>
-    )
-  }
-  return (
-    <Frame win={win} active={active} icon="ri-settings" title="Settings">
-      <div className="doc"><Settings tab={win.arg} onTab={(tab) => setArg(win.key, tab)} /></div>
-    </Frame>
-  )
+const SAVE_STATE: Record<Status['state'], string> = {
+  local: 'Kept in this browser only', pending: 'Waiting to save to GitHub', saving: 'Saving to GitHub', saved: 'Saved to GitHub',
+  offline: 'Offline, kept in this browser', error: 'Not on GitHub, kept in this browser',
 }
 
 function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
+  const [start, setStart] = useState(false)
+  const ref = useOutside(start, () => setStart(false))
   const { status } = useStore()
-  const [titles, setTitles] = useState<Record<string, { title: string; icon: string }>>({})
-  // Each window names itself in its title bar; the taskbar reads it from there.
-  useEffect(() => {
-    const next = Object.fromEntries(windows.map((w) => {
-      const bar = document.querySelector(`[data-key="${CSS.escape(w.key)}"] > .titlebar`)
-      return [w.key, { title: bar?.querySelector('p')?.textContent ?? w.app, icon: bar?.querySelector('use')?.getAttribute('href')?.slice(1) ?? 'ri-doc' }]
-    }))
-    if (JSON.stringify(next) !== JSON.stringify(titles)) setTitles(next)
-  })
   return (
     <nav className="taskbar" aria-label="Taskbar">
-      <Menu className="task start" panel="startmenu" button={<><Pix name="ri-computer" />Start</>}>
-        <span className="banner" aria-hidden="true">Bookwharf 95</span>
-        <div>
-          {PROGRAMS.map((p) => <button key={p.id} type="button" className="item" onClick={p.open}><Pix name={p.icon} />{p.label}</button>)}
-          <hr />
-          <button type="button" className="item" onClick={() => openWindow('book', 'new')}><Pix name="ri-bk" />New book</button>
-          <button type="button" className="item" onClick={() => openWindow('bulk')}><Pix name="ri-bk" />Bulk add books</button>
-          <button type="button" className="item" onClick={() => openWindow('award', 'new')}><Pix name="ri-awd" />New award</button>
-          <hr />
-          <button type="button" className="item" onClick={cascadeAll}>Cascade windows</button>
-          <button type="button" className="item" onClick={minimizeAll}>Minimize all windows</button>
-        </div>
-      </Menu>
-      <div className="tasks">
-        {windows.map((w) => (
-          <button key={w.key} type="button" className="task" aria-pressed={active === w.key} title={titles[w.key]?.title}
-            onClick={() => (active === w.key ? minimize(w.key) : focusWindow(w.key))}>
-            <Pix name={(titles[w.key]?.icon ?? 'ri-doc') as PixName} /><span>{titles[w.key]?.title}</span>
-          </button>
-        ))}
-      </div>
-      <div className="tray">
-        <button type="button" title={SAVE_STATE[status.state]} aria-label={`${SAVE_STATE[status.state]}. Open Settings`} onClick={() => openWindow('settings', 'data')}>
-          <Pix name="ri-floppy" />
+      <div ref={ref}>
+        <button type="button" className="button start" aria-haspopup="menu" aria-expanded={start} onClick={() => setStart(!start)}>
+          <Icon name="computer" size={16} />Start
         </button>
-        <Clock />
+        {start && (
+          <div className="startmenu">
+            <span className="banner" aria-hidden="true">Desktop <b>95</b></span>
+            <List items={START} icon={32} onDone={() => setStart(false)} />
+          </div>
+        )}
       </div>
+      <div className="tasks">
+        {windows.map((w) => {
+          const { title, icon } = titleOf(w)
+          return (
+            <button key={w.key} type="button" className="button task" aria-pressed={active === w.key} title={title}
+              onClick={() => (active === w.key ? minimize(w.key) : focusWindow(w.key))}>
+              <Icon name={icon} size={16} /><span>{title}</span>
+            </button>
+          )
+        })}
+      </div>
+      <Tray note={SAVE_STATE[status.state]} />
     </nav>
   )
 }
 
-function Clock() {
-  const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+function Tray({ note }: { note: string }) {
+  const now = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
   const [time, setTime] = useState(now)
   useEffect(() => {
     const tick = setInterval(() => setTime(now()), 10_000)
     return () => clearInterval(tick)
   }, [])
-  return <p className="clock">{time}</p>
+  return (
+    <p className="tray" title={note}>
+      <Icon name="volume" size={16} /><span>{time}</span><span className="sr">. {note}</span>
+    </p>
+  )
+}
+
+export function Desktop() {
+  const windows = useWindows()
+  const [file, setFile] = useState('')
+  const top = topOf(windows)
+  useEffect(() => {
+    addEventListener('resize', rescale)
+    return () => removeEventListener('resize', rescale)
+  }, [])
+  return (
+    <div className="screen">
+      <main className="workspace">
+        <Icons />
+        {windows.map((w) => <FolderWindow key={w.key} win={w} active={top?.key === w.key} onFile={setFile} />)}
+      </main>
+      <Taskbar windows={windows} active={top?.key} />
+      {file && <OpenWith name={file} onClose={() => setFile('')} />}
+    </div>
+  )
 }

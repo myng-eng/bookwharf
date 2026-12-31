@@ -1,6 +1,6 @@
 import { type KeyboardEvent as ReactKeys, type PointerEvent as ReactPointer, type ReactNode, useEffect, useRef } from 'react'
-import { Pix, type PixName } from '../views/Pixel'
-import { type Win, closeWindow, focusWindow, minimize, place, resize, toggleMax } from '../wm'
+import { GLYPHS, Icon, type IconName } from '../icons'
+import { type Win, closeWindow, focusWindow, minimize, place, resize, scale, toggleMax } from '../wm'
 
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
 
@@ -10,7 +10,7 @@ export function drag(e: ReactPointer, move: (dx: number, dy: number) => void) {
   const from = { x: e.clientX, y: e.clientY }
   const target = e.currentTarget as HTMLElement
   target.setPointerCapture(e.pointerId)
-  const onMove = (m: PointerEvent) => move(m.clientX - from.x, m.clientY - from.y)
+  const onMove = (m: PointerEvent) => move((m.clientX - from.x) / scale, (m.clientY - from.y) / scale)
   const stop = () => {
     target.removeEventListener('pointermove', onMove)
     target.removeEventListener('pointerup', stop)
@@ -23,7 +23,7 @@ export function drag(e: ReactPointer, move: (dx: number, dy: number) => void) {
 
 /** One window: title bar with its three buttons, sides to resize by, then whatever the program shows. */
 export function Frame({ win, title, icon, active, onClose, children }: {
-  win: Win; title: string; icon: PixName; active: boolean
+  win: Win; title: string; icon: IconName; active: boolean
   /** Replaces plain closing, for a program that has something to ask first. */
   onClose?: () => void
   children: ReactNode
@@ -60,18 +60,18 @@ export function Frame({ win, title, icon, active, onClose, children }: {
       onPointerDownCapture={() => focusWindow(win.key)} onFocus={() => focusWindow(win.key)}
       onKeyDown={(e) => {
         // A message box or a menu inside handles its own Escape first.
-        if (e.key !== 'Escape' || e.defaultPrevented || (e.target as Element).closest('dialog, [popover], input, textarea, select')) return
+        if (e.key !== 'Escape' || e.defaultPrevented || (e.target as Element).closest('dialog, [role=menu], input, textarea, select')) return
         e.preventDefault()
         close()
       }}>
       <div className="titlebar" tabIndex={0} aria-label={`${title}. Arrow keys move, Shift and arrow keys resize.`}
         onPointerDown={move} onKeyDown={onTitleKeys} onDoubleClick={(e) => { if (!(e.target as Element).closest('button')) toggleMax(win.key) }}>
-        <Pix name={icon} />
+        <Icon name={icon} size={16} />
         <p>{title}</p>
-        <button type="button" className="icon" aria-label="Minimize" title="Minimize" onClick={() => minimize(win.key)}><span><Pix name="rg-min" size={10} /></span></button>
+        <button type="button" className="icon" aria-label="Minimize" title="Minimize" onClick={() => minimize(win.key)}><span>{GLYPHS.min}</span></button>
         <button type="button" className="icon" aria-label={win.max ? 'Restore' : 'Maximize'} title={win.max ? 'Restore' : 'Maximize'}
-          onClick={() => toggleMax(win.key)}><span><Pix name={win.max ? 'rg-restore' : 'rg-max'} size={10} /></span></button>
-        <button type="button" className="icon close" aria-label="Close" title="Close" onClick={close}><span><Pix name="rg-close" size={10} /></span></button>
+          onClick={() => toggleMax(win.key)}><span>{win.max ? GLYPHS.restore : GLYPHS.max}</span></button>
+        <button type="button" className="icon close" aria-label="Close" title="Close" onClick={close}><span>{GLYPHS.close}</span></button>
       </div>
       {children}
       {!win.max && EDGES.map((edge) => <div key={edge} className={`edge ${edge}`} aria-hidden="true" onPointerDown={size(edge)} />)}

@@ -32,7 +32,7 @@ The data repo holds `awards.json` and up to 16 book files, `books-0.json` to `bo
 
 ## Desktop '95
 
-This branch is an alternative look, served beside the app at `/desktop-95/`. It is for desktop screens (1024px and wider) and light only. It keeps its own browser storage (`bookwharf95:`), so it asks for the GitHub token again, and it saves to the same data repo. It works as a desktop: see [design.md](design.md) for the windows and programs, and [missing.md](missing.md) for what it leaves out. To take it down, delete the branch and run the deploy workflow on `main`.
+This branch is a plain 1995 desktop over the same catalog, served beside the app at `/desktop-95/`. Books and awards are `.bk` and `.awd` files. It cannot yet open, add or edit them, or connect to GitHub; see [missing.md](missing.md) and [design.md](design.md). It keeps its own browser storage (`bookwharf95:`), and a browser already connected keeps syncing with the same data repo. To take it down, delete the branch and run the deploy workflow on `main`.
 
 ## Develop
 
@@ -45,7 +45,3 @@ npm test
 ```
 
 A push to `main` tests, builds and deploys to GitHub Pages. The same deploy serves the `desktop-95` branch, if there is one, at `/desktop-95/` with its own browser storage. After pushing to `desktop-95`, run the workflow on `main` to publish it.
-
-## Adding from Amazon
-
-Open **Import from Amazon** on the desktop and drag **Add to Bookwharf** to the bookmarks bar. Click it on an Amazon book page to open the import wizard filled in. It works on desktop browsers and reads the page in your own tab; if Amazon changes its pages, fields may come through empty (`src/amazon.ts`).

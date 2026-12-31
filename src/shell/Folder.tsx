@@ -1,0 +1,168 @@
+// A folder window, and Explorer, which adds the tree and shows one folder after another in place.
+import { type KeyboardEvent, useState } from 'react'
+import { FOLDERS, type FolderId, type Item, type Order, childFolders, contents, isFolder, kilobytes, sorted, stamp } from '../files'
+import { Icon, TOOLS } from '../icons'
+import { usePref } from '../prefs'
+import { useStore } from '../store'
+import { type Win, closeWindow, openWindow, setArg } from '../wm'
+import { Frame } from './Frame'
+import { type Entry, MenuBar } from './Menu'
+
+type Look = 'large' | 'small' | 'list' | 'details'
+const LOOKS: Record<Look, string> = { large: 'Large Icons', small: 'Small Icons', list: 'List', details: 'Details' }
+const ORDERS: Record<Order, string> = { name: 'by Name', type: 'by Type', size: 'by Size', date: 'by Date' }
+const EDITS = ['cut', 'copy', 'paste', 'undo', 'delete', 'properties'] as const
+
+export function FolderWindow({ win, active, onFile }: { win: Win; active: boolean; onFile: (name: string) => void }) {
+  const { data } = useStore()
+  const explorer = win.app === 'explorer'
+  const id: FolderId = isFolder(win.arg) ? win.arg : 'c'
+  const folder = FOLDERS[id]
+  const [look, setLook] = usePref<Look>(explorer ? 'look:explorer' : 'look:folder', explorer ? 'details' : 'large')
+  const [toolbar, setToolbar] = usePref(explorer ? 'toolbar:explorer' : 'toolbar:folder', explorer)
+  const [statusbar, setStatusbar] = usePref('statusbar', true)
+  const [order, setOrder] = useState<{ by: Order; reverse: boolean }>({ by: 'name', reverse: false })
+  const [picked, setPicked] = useState('')
+
+  const items = sorted(contents(id, data), order.by, order.reverse)
+  const selected = items.find((i) => i.id === picked)
+  const go = (next: FolderId) => {
+    setPicked('')
+    if (explorer) setArg(win.key, next)
+    else openWindow('folder', next)
+  }
+  const open = (item: Item) => (item.folder ? go(item.folder) : onFile(item.name))
+  const up = folder.parent && (() => go(folder.parent!))
+  const sortBy = (by: Order) => setOrder({ by, reverse: order.by === by && !order.reverse })
+
+  const menus: { label: string; items: Entry[] }[] = [
+    { label: 'File', items: [
+      { label: 'Open', run: selected && (() => open(selected)) },
+      null,
+      { label: 'New', key: 2 }, { label: 'Delete', key: 0 }, { label: 'Rename', key: 4 }, { label: 'Properties', key: 1 },
+      null,
+      { label: 'Close', run: () => closeWindow(win.key) },
+    ] },
+    { label: 'Edit', items: [{ label: 'Undo' }, null, { label: 'Cut', key: 2 }, { label: 'Copy' }, { label: 'Paste' }, null, { label: 'Select All', key: 7 }] },
+    { label: 'View', items: [
+      { label: 'Toolbar', checked: toolbar, run: () => setToolbar(!toolbar) },
+      { label: 'Status Bar', key: 7, checked: statusbar, run: () => setStatusbar(!statusbar) },
+      null,
+      ...(Object.keys(LOOKS) as Look[]).map((l): Entry => ({ label: LOOKS[l], dot: look === l, run: () => setLook(l) })),
+      null,
+      { label: 'Arrange Icons', key: 8, items: (Object.keys(ORDERS) as Order[]).map((o): Entry => ({ label: ORDERS[o], key: 3, dot: order.by === o, run: () => setOrder({ by: o, reverse: false }) })) },
+      { label: 'Options...' },
+    ] },
+    ...(explorer ? [{ label: 'Tools', items: [{ label: 'Find' }, { label: 'Go to...' }] as Entry[] }] : []),
+    { label: 'Help', items: [{ label: 'Help Topics' }, null, { label: 'About' }] },
+  ]
+
+  // Arrows walk the files, Enter opens, Backspace goes up.
+  const onKeys = (e: KeyboardEvent) => {
+    if (e.key === 'Backspace' && up) return up()
+    const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key]
+    if (!step) return
+    const all = [...e.currentTarget.querySelectorAll<HTMLElement>('[data-item]')]
+    const next = all[all.indexOf(document.activeElement as HTMLElement) + step]
+    if (!next) return
+    e.preventDefault()
+    next.focus()
+  }
+  const press = (item: Item) => ({
+    'data-item': true,
+    onFocus: () => setPicked(item.id),
+    // A click selects and a double click opens. Enter arrives as a click with no count.
+    onClick: (e: { detail: number }) => (e.detail === 0 ? open(item) : setPicked(item.id)),
+    onDoubleClick: () => open(item),
+  })
+
+  const bytes = (selected ? [selected] : items).reduce((n, i) => n + (i.bytes ?? 0), 0)
+  const view = items.length === 0 ? null : look === 'details' ? (
+    <table className="details">
+      <thead><tr>
+        {(['name', 'size', 'type', 'date'] as const).map((o) => (
+          <th key={o} scope="col" className={o} aria-sort={order.by === o ? (order.reverse ? 'descending' : 'ascending') : undefined}>
+            <button type="button" onClick={() => sortBy(o)}>{o === 'date' ? 'Modified' : o[0].toUpperCase() + o.slice(1)}</button>
+          </th>
+        ))}
+      </tr></thead>
+      <tbody>{items.map((i) => (
+        <tr key={i.id}>
+          <td><button type="button" className={picked === i.id ? 'item picked' : 'item'} {...press(i)}><Icon name={i.icon} size={16} /><span>{i.name}</span></button></td>
+          <td className="size">{i.bytes ? kilobytes(i.bytes) : ''}</td>
+          <td>{i.type}</td>
+          <td>{i.modified ? stamp(i.modified) : ''}</td>
+        </tr>
+      ))}</tbody>
+    </table>
+  ) : (
+    <ul className={`icons ${look}`}>
+      {items.map((i) => (
+        <li key={i.id}>
+          <button type="button" className={picked === i.id ? 'item picked' : 'item'} {...press(i)}>
+            <Icon name={i.icon} size={look === 'large' ? 32 : 16} /><span>{i.name}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+
+  const files = (
+    <div className="pane files" onKeyDown={onKeys} tabIndex={items.length ? undefined : 0}
+      onPointerDown={(e) => { if (!(e.target as Element).closest('button')) setPicked('') }}>
+      {view}
+    </div>
+  )
+  return (
+    <Frame win={win} active={active} icon={explorer ? 'explorer' : folder.icon} title={explorer ? `Exploring - ${folder.name}` : folder.name}>
+      <MenuBar menus={menus} />
+      {toolbar && (
+        <div className="toolbar">
+          <label className="combo"><Icon name={folder.icon} size={16} />
+            <select aria-label="Folder" value={id} onChange={(e) => go(e.target.value as FolderId)}>
+              {(Object.keys(FOLDERS) as FolderId[]).map((k) => <option key={k} value={k}>{FOLDERS[k].name}</option>)}
+            </select>
+          </label>
+          <button type="button" className="tool gap" title="Up One Level" aria-label="Up One Level" disabled={!up} onClick={() => up && up()}><Icon name="up" size={16} /></button>
+          {EDITS.map((t, n) => <button key={t} type="button" className={n === 0 || n === 3 || n === 4 ? 'tool gap' : 'tool'} title={t} aria-label={t} disabled>{TOOLS[t]}</button>)}
+          {(Object.keys(LOOKS) as Look[]).map((l, n) => (
+            <button key={l} type="button" className={n === 0 ? 'tool gap' : 'tool'} title={LOOKS[l]} aria-label={LOOKS[l]} aria-pressed={look === l} onClick={() => setLook(l)}>{TOOLS[l]}</button>
+          ))}
+        </div>
+      )}
+      {explorer ? (
+        <div className="split">
+          <div className="side"><p className="head">All Folders</p><div className="pane"><Tree at={id} go={go} /></div></div>
+          <div className="main"><p className="head">Contents of '{folder.name}'</p>{files}</div>
+        </div>
+      ) : files}
+      {statusbar && (
+        <p className="statusbar">
+          <span>{selected ? '1 object(s) selected' : `${items.length} object(s)`}</span>
+          <span>{bytes > 0 && kilobytes(bytes)}</span>
+        </p>
+      )}
+    </Frame>
+  )
+}
+
+function Tree({ at, go }: { at: FolderId; go: (id: FolderId) => void }) {
+  const [shut, setShut] = usePref<FolderId[]>('shut', ['network'])
+  const branch = (id: FolderId) => {
+    const inside = childFolders(id)
+    const open = !shut.includes(id)
+    return (
+      <li key={id}>
+        {inside.length > 0
+          ? <button type="button" className="twist" aria-expanded={open} aria-label={`${open ? 'Collapse' : 'Expand'} ${FOLDERS[id].name}`}
+            onClick={() => setShut(open ? [...shut, id] : shut.filter((k) => k !== id))}>{open ? '-' : '+'}</button>
+          : <span className="twist none" />}
+        <button type="button" className={at === id ? 'item picked' : 'item'} aria-current={at === id || undefined} onClick={() => go(id)}>
+          <Icon name={FOLDERS[id].icon} size={16} /><span>{FOLDERS[id].name}</span>
+        </button>
+        {inside.length > 0 && open && <ul>{inside.map(branch)}</ul>}
+      </li>
+    )
+  }
+  return <ul className="tree">{branch('desktop')}</ul>
+}

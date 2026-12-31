@@ -2,13 +2,13 @@
 import { useSyncExternalStore } from 'react'
 import { readPref, writePref } from './prefs'
 
-export type App = 'books' | 'awards' | 'book' | 'award' | 'bulk' | 'settings' | 'wizard'
+export type App = 'folder' | 'explorer'
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Win extends Rect {
-  /** One window per program and file, so opening it again brings it forward. */
+  /** One window per folder, and one Explorer, so opening again brings it forward. */
   key: string
   app: App
-  /** A record id, "new", a settings tab, or what the bookmarklet read. */
+  /** The folder shown. */
   arg: string
   z: number
   min: boolean
@@ -16,18 +16,16 @@ export interface Win extends Rect {
 }
 export interface Area { w: number; h: number }
 
-export const TASKBAR = 40
-export const MIN_SIZE = { w: 320, h: 220 }
-const SIZES: Record<App, [number, number]> = {
-  books: [760, 500], awards: [640, 420], book: [560, 600], award: [540, 580], bulk: [560, 620], settings: [520, 500], wizard: [660, 540],
-}
+export const TASKBAR = 28
+export const MIN_SIZE = { w: 200, h: 130 }
+const SIZES: Record<App, [number, number]> = { folder: [430, 300], explorer: [640, 420] }
 
 /** Keeps the size sensible and enough of the title bar on screen to drag the window back. */
 export function fit(r: Rect, area: Area): Rect {
   const w = Math.min(Math.max(r.w, MIN_SIZE.w), Math.max(area.w, MIN_SIZE.w))
   const h = Math.min(Math.max(r.h, MIN_SIZE.h), Math.max(area.h, MIN_SIZE.h))
-  const x = Math.min(Math.max(r.x, 80 - w), area.w - 80)
-  const y = Math.min(Math.max(r.y, 0), Math.max(0, area.h - 30))
+  const x = Math.min(Math.max(r.x, 60 - w), area.w - 60)
+  const y = Math.min(Math.max(r.y, 0), Math.max(0, area.h - 20))
   return { x, y, w, h }
 }
 
@@ -47,18 +45,16 @@ export function resize(r: Rect, edge: string, dx: number, dy: number): Rect {
   return { x, y, w, h }
 }
 
-export const keyOf = (app: App, arg: string) => (app === 'book' || app === 'award' ? `${app}:${arg}` : app)
+export const keyOf = (app: App, arg: string) => (app === 'folder' ? `folder:${arg}` : app)
 
 /** The same list with that window open, restored and on top. A new one is placed a step down from the last. */
 export function opened(list: Win[], app: App, arg: string, area: Area): Win[] {
   const key = keyOf(app, arg)
   const z = Math.max(0, ...list.map((w) => w.z)) + 1
-  if (list.some((w) => w.key === key)) {
-    return list.map((w) => (w.key === key ? { ...w, z, min: false, arg: arg || w.arg } : w))
-  }
+  if (list.some((w) => w.key === key)) return list.map((w) => (w.key === key ? { ...w, z, min: false, arg } : w))
   const [w, h] = SIZES[app]
-  const step = (list.length % 8) * 28
-  return [...list, { key, app, arg, z, min: false, max: false, ...fit({ x: 112 + step, y: 16 + step, w, h }, area) }]
+  const step = (list.length % 8) * 22
+  return [...list, { key, app, arg, z, min: false, max: false, ...fit({ x: 100 + step, y: 24 + step, w, h }, area) }]
 }
 
 /** The window keyboard input goes to. */
@@ -67,12 +63,22 @@ export const topOf = (list: Win[]) => list.filter((w) => !w.min).sort((a, b) => 
 export function cascade(list: Win[], area: Area): Win[] {
   const order = [...list].sort((a, b) => a.z - b.z)
   return list.map((w) => {
-    const step = order.indexOf(w) * 28
-    return { ...w, max: false, min: false, ...fit({ x: 24 + step, y: 16 + step, w: w.w, h: w.h }, area) }
+    const step = order.indexOf(w) * 22
+    return { ...w, max: false, min: false, ...fit({ x: 8 + step, y: 8 + step, w: w.w, h: w.h }, area) }
   })
 }
 
-export const area = (): Area => ({ w: Math.max(innerWidth, 1024), h: innerHeight - TASKBAR })
+/** How much the whole screen is enlarged. Pointer positions and the viewport are divided by it. */
+export let scale = 1
+/** The largest step that keeps pixels square and leaves at least 800 by 500. */
+export function scaleFor(width: number, height: number, ratio: number) {
+  return [2, 1.5].find((s) => Number.isInteger(s * ratio) && width / s >= 800 && height / s >= 500) ?? 1
+}
+export function rescale() {
+  scale = scaleFor(innerWidth, innerHeight, devicePixelRatio)
+  document.documentElement.style.zoom = String(scale)
+}
+export const area = (): Area => ({ w: innerWidth / scale, h: innerHeight / scale - TASKBAR })
 
 const restore = (): Win[] => {
   const saved = typeof localStorage === 'undefined' ? null : readPref<Win[] | null>('windows', null)
@@ -102,21 +108,7 @@ export const focusWindow = (key: string) => {
 export const minimize = (key: string) => patch(key, { min: true })
 export const toggleMax = (key: string) => patch(key, { max: !windows.find((w) => w.key === key)?.max })
 export const place = (key: string, rect: Rect) => patch(key, fit(rect, area()))
-export const setArg = (key: string, arg: string) => patch(key, { arg })
 export const minimizeAll = () => set(windows.map((w) => ({ ...w, min: true })))
 export const cascadeAll = () => set(cascade(windows, area()))
-
-/** Opens what an in-app address names, as in "#/books/ID" or "#/settings/data". */
-export function openPath(hash: string) {
-  const [page, id = '', action] = hash.replace(/^#\/?/, '').split('/')
-  if (page === 'import') return openWindow('wizard', id)
-  if (page === 'settings') return openWindow('settings', id)
-  if (page !== 'books' && page !== 'awards') return
-  if (id === 'bulk') return openWindow('bulk')
-  if (!id) return openWindow(page)
-  const one = page === 'books' ? 'book' : 'award'
-  if (action === 'edit') editing.add(keyOf(one, id))
-  openWindow(one, id)
-}
-/** Files asked to open ready for editing. */
-export const editing = new Set<string>()
+/** Shows another folder in the same window, as Explorer does. */
+export const setArg = (key: string, arg: string) => patch(key, { arg })

@@ -1,5 +1,4 @@
-import './retro-kit.css'
-import './desktop.css'
+import './win95.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'

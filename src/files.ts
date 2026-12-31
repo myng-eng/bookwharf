@@ -1,0 +1,66 @@
+// The disk the shell shows: a few fixed folders, with the catalog as .bk and .awd files.
+import type { Data } from './data'
+import type { IconName } from './icons'
+import type { Award, Book } from './model'
+
+export interface Item {
+  id: string
+  name: string
+  icon: IconName
+  type: string
+  /** Set on folders and drives that open. */
+  folder?: FolderId
+  bytes?: number
+  modified?: string
+}
+export const FOLDERS = {
+  desktop: { name: 'Desktop', icon: 'folder', parent: null },
+  computer: { name: 'My Computer', icon: 'computer', parent: 'desktop' },
+  a: { name: '3½ Floppy (A:)', icon: 'drive', parent: 'computer' },
+  c: { name: '(C:)', icon: 'drive', parent: 'computer' },
+  awards: { name: 'Awards', icon: 'folder', parent: 'c' },
+  books: { name: 'Books', icon: 'folder', parent: 'c' },
+  programs: { name: 'Program Files', icon: 'folder', parent: 'c' },
+  windows: { name: 'Windows', icon: 'folder', parent: 'c' },
+  network: { name: 'Network Neighborhood', icon: 'network', parent: 'desktop' },
+  bin: { name: 'Recycle Bin', icon: 'bin', parent: 'desktop' },
+} as const satisfies Record<string, { name: string; icon: IconName; parent: string | null }>
+export type FolderId = keyof typeof FOLDERS
+export const isFolder = (id: string): id is FolderId => id in FOLDERS
+
+export const childFolders = (id: FolderId) => (Object.keys(FOLDERS) as FolderId[]).filter((k) => FOLDERS[k].parent === id)
+
+const folderItem = (id: FolderId): Item => ({
+  id, folder: id, name: FOLDERS[id].name, icon: FOLDERS[id].icon,
+  type: id === 'a' ? '3½ Inch Floppy Disk' : id === 'c' ? 'Local Disk' : 'File Folder',
+})
+
+/** A name a disk would accept. */
+export const fileName = (title: string, extension: string) => `${title.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled'}.${extension}`
+
+const record = (r: Book | Award, extension: 'bk' | 'awd'): Item => ({
+  id: r.id, name: fileName(r.title || r.altTitles[0] || '', extension), icon: extension, type: `${extension.toUpperCase()} File`,
+  bytes: new TextEncoder().encode(JSON.stringify(r)).length, modified: r.updatedAt,
+})
+
+export function contents(id: FolderId, data: Data): Item[] {
+  if (id === 'books') return data.books.records.map((b) => record(b, 'bk'))
+  if (id === 'awards') return data.awards.records.map((a) => record(a, 'awd'))
+  return childFolders(id).map(folderItem)
+}
+
+export type Order = 'name' | 'type' | 'size' | 'date'
+export function sorted(items: Item[], by: Order, reverse = false): Item[] {
+  const name = (a: Item, b: Item) => a.name.localeCompare(b.name, undefined, { numeric: true })
+  const compare: Record<Order, (a: Item, b: Item) => number> = {
+    name,
+    type: (a, b) => a.type.localeCompare(b.type) || name(a, b),
+    size: (a, b) => (a.bytes ?? 0) - (b.bytes ?? 0) || name(a, b),
+    date: (a, b) => (a.modified ?? '').localeCompare(b.modified ?? '') || name(a, b),
+  }
+  // Folders stay ahead of files, as on a disk.
+  return [...items].sort((a, b) => Number(!a.folder) - Number(!b.folder) || (reverse ? -1 : 1) * compare[by](a, b))
+}
+
+export const kilobytes = (bytes: number) => `${Math.max(1, Math.ceil(bytes / 1024)).toLocaleString('en-US')}KB`
+export const stamp = (iso: string) => new Date(iso).toLocaleString('en-US', { month: 'numeric', day: 'numeric', year: '2-digit', hour: 'numeric', minute: '2-digit' }).replace(',', '')

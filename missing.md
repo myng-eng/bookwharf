@@ -1,43 +1,32 @@
 # Missing from Desktop '95
 
-What the main app does that this look does not. Each was dropped because it does not fit a mid-1990s desktop. Records are unaffected: both save the same data.
+This look was restarted as a plain 1995 desktop, where the only trace of Bookwharf is the `.bk` and `.awd` files. What the main app does is to be rebuilt inside it, as programs and windows of the period. Both save the same data.
+
+## Books and awards
+
+- Reading a book or an award. A double click shows "Open With", and no program there can open the file yet.
+- Adding, bulk adding, editing and deleting.
+- Search, sort choices beyond Arrange Icons, and filters.
+- Folders by availability, grouping, and the availability colours.
+- "Found via", award results, and an award's list of books.
+- Original or Latin names, covers, flags, and the missing Latin name mark.
+- Duplicate title warnings.
+
+## Importing and settings
+
+- The Amazon bookmarklet. Its link opens the desktop and adds nothing.
+- Translation to English.
+- Connecting, syncing by hand, replacing or removing the GitHub token. A browser already connected keeps syncing; a new one cannot connect.
+- The JSON backup.
+- A warning when saving fails. The save state shows only as the clock's tooltip.
+
+A half-filled book or award draft stays in the browser, unused until its form is rebuilt.
 
 ## Screens
 
-| Dropped | Instead |
-| --- | --- |
-| Phone and tablet layouts | One desktop layout, 1024px or wider |
-| Dark theme and the theme setting | Light only |
-| A page address for each book, award and list | An address still opens its window, then clears |
-| Browser Back and Forward between screens | Close or minimize the window |
+- Phone and tablet layouts, and a dark theme.
+- A page address for each book, award and list, and browser Back and Forward.
 
-## Browsing
+## In the desktop itself
 
-| Dropped | Instead |
-| --- | --- |
-| Detail cards | The Details view |
-| Cover shelf, with flag and medal pins | The Thumbnails view, covers only |
-| Cover size slider and title placement | One thumbnail size |
-| Grouping by status, award year, language or author, and folding groups | A subfolder for each status; sorting and Filters for the rest |
-| A to Z rail | Sort by title and Find |
-| Languages in the sidebar | The Language filter |
-| Removable filter chips | A count on the Filters button, and Clear |
-| Award cards with status counts, and "With books" or "No books yet" sections | A Books column, sortable; counts inside the `.awd` file |
-| The "!" for a missing Latin name in lists | Shown inside the `.bk` file |
-| Award medal artwork | The result written as a word |
-
-## Reading and adding
-
-| Dropped | Instead |
-| --- | --- |
-| Previous and next between records | Open several windows side by side |
-| "Back to …" after following a link | The earlier window is still open |
-| Amazon import filling the Add book form | The import wizard, one step at a time |
-| The bookmarklet setup in Settings | The wizard's first page |
-
-## Icons and controls
-
-| Dropped | Instead |
-| --- | --- |
-| Line icons | Pixel icons |
-| Sidebar drawer and icon strip | The folder tree, shown or hidden from View |
+Greyed out or empty until built: New, Delete, Rename, Properties, Undo, Cut, Copy, Paste, Select All, Find, Help, Run, Shut Down, Documents, Settings, MS-DOS Prompt. Right-click menus, selecting several files and dragging files are also not there.
