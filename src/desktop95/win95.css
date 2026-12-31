@@ -33,6 +33,8 @@ u { text-underline-offset: 1px; }
 .deskicon { position: absolute; display: grid; justify-items: center; align-content: start; gap: 3px; width: 76px; color: #fff; text-align: center; touch-action: none; }
 .deskicon span { padding: 0 2px; }
 .deskicon:focus-visible { outline: none; }
+.desk:focus { outline: none; }
+.deskicon.ghost { opacity: .5; pointer-events: none; z-index: 1; }
 
 /* A selected name is dithered blue with a dotted edge. */
 .picked span, .deskicon.picked span { background: repeating-conic-gradient(#3f3fff 0 25%, #000080 0 50%) 0 0 / 2px 2px; color: #fff; outline: 1px dotted #ff0; outline-offset: -1px; }

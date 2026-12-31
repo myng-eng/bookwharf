@@ -5,16 +5,17 @@ import { type Win, closeWindow, focusWindow, hasHelp, isSheet, minimize, place, 
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
 
 /** Follows the pointer from a press until it lifts. */
-export function drag(e: ReactPointer, move: (dx: number, dy: number) => void) {
+export function drag(e: ReactPointer, move: (dx: number, dy: number) => void, end?: (cancelled: boolean) => void) {
   if (e.button !== 0) return
   const from = { x: e.clientX, y: e.clientY }
   const target = e.currentTarget as HTMLElement
   target.setPointerCapture(e.pointerId)
   const onMove = (m: PointerEvent) => move((m.clientX - from.x) / scale, (m.clientY - from.y) / scale)
-  const stop = () => {
+  const stop = (last: PointerEvent) => {
     target.removeEventListener('pointermove', onMove)
     target.removeEventListener('pointerup', stop)
     target.removeEventListener('pointercancel', stop)
+    end?.(last.type === 'pointercancel')
   }
   target.addEventListener('pointermove', onMove)
   target.addEventListener('pointerup', stop)

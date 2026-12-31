@@ -33,7 +33,7 @@ Only the wording changes: code, saved files and this document's Data section kee
 
 ## Screen
 
-- **Desktop:** teal. My Computer, Network Neighborhood, Davy Jones' Locker, Books, Awards, Carrier Gull, Parrot, Dragnet. Icons drag; double click or Enter opens. A selected name is dithered blue with a dotted edge.
+- **Desktop:** teal. My Computer, Network Neighborhood, Davy Jones' Locker, Books, Awards, Carrier Gull, Parrot, Dragnet. Icons sit one to a grid cell (`desktop.ts`): a dragged one follows the pointer as a faded copy and snaps to the nearest free cell when let go. Right click has Arrange Icons (by Name, by Type, Auto Arrange) and Line up Icons. Double click or Enter opens. A selected name is dithered blue with a dotted edge.
 - **Taskbar:** Start, one button per window, a tray with the clock. Right-click: Cascade, Minimize All Windows.
 - **Start menu:** a grey side banner reading "Desktop 95"; Programs, Documents, Settings, Find, Help, Run, Shut Down. Documents lists the last 12 books opened or saved on this device.
 - **Find:** Start, Find, or Tools in Explorer. Find Now lists books by any title or author, ships' included, without accents. Double click opens one in The Chart Room.
