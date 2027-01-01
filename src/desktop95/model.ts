@@ -3,20 +3,23 @@ export type Availability = 'uncharted' | 'landlocked' | 'inharbor' | 'sailed'
 export type AwardResult = 'winner' | 'shortlisted' | 'longlisted' | ''
 export type ViewMode = 'original' | 'latin'
 
-/** '' is a name not yet labelled. 'ml' is a machine's translation, trusted least. */
-export type NameKind = 'original' | 'vi' | 'en' | 'roman' | 'ml' | 'other' | ''
+/** '' is a name not yet labelled. */
+export type NameKind = 'original' | 'vi' | 'en' | 'roman' | 'other' | ''
 
 export interface Titled {
   title: string
   altTitles: string[]
   /** What each name is, by its text. See names.ts. */
   titleKinds?: Record<string, NameKind>
+  /** The names a machine translated, whatever their language. They are trusted least. */
+  machineTitles?: string[]
 }
 
 export interface Named extends Titled {
   author: string
   altAuthors: string[]
   authorKinds?: Record<string, NameKind>
+  machineAuthors?: string[]
   language: string
 }
 
@@ -116,15 +119,15 @@ export interface Shown {
   noLatin: boolean
 }
 /** In the Latin view a non-Latin name gives way to the first Latin alternative. */
-function pick(main: string, alts: string[], mode: ViewMode, kinds: Record<string, NameKind> = {}): Shown {
+function pick(main: string, alts: string[], mode: ViewMode, machine: string[] = []): Shown {
   const text = main || (alts.find((a) => a.trim()) ?? '')
   if (mode === 'original' || (main && isLatin(main))) return { text, noLatin: false }
   const all = alts.filter((a) => a.trim() && isLatin(a))
-  const latin = all.find((a) => kinds[a] !== 'ml') ?? all[0]
+  const latin = all.find((a) => !machine.includes(a)) ?? all[0]
   return latin ? { text: latin, noLatin: false } : { text, noLatin: !isLatin(text) }
 }
-export const shownTitle = (r: Titled, mode: ViewMode) => pick(r.title, r.altTitles, mode, r.titleKinds)
-export const shownAuthor = (r: Named, mode: ViewMode) => pick(r.author, r.altAuthors, mode, r.authorKinds)
+export const shownTitle = (r: Titled, mode: ViewMode) => pick(r.title, r.altTitles, mode, r.machineTitles)
+export const shownAuthor = (r: Named, mode: ViewMode) => pick(r.author, r.altAuthors, mode, r.machineAuthors)
 
 const filled = (alts: string[]) => alts.map((a) => a.trim()).filter(Boolean)
 /** Drops the alternative names left blank in the form. */

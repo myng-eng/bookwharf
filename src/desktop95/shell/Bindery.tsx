@@ -82,7 +82,7 @@ function Names({ field, rows, language, fresh, onChange }: { field: Field; rows:
         <div className={fresh.includes(r.text) ? 'nrow isnew' : 'nrow'} key={i}>
           <button type="button" className="star" aria-pressed={r.shown} aria-label={`Show ${label.toLowerCase()} ${i + 1}`} data-tip="Show this one"
             onClick={() => onChange(rows.map((o, n) => ({ ...o, shown: n === i })))}>{r.shown ? '★' : '☆'}</button>
-          <Select label={`${label} ${i + 1} is`} value={r.kind} options={Object.entries(NAME_KINDS)} icons={{ ml: <Parrot code={language in PARROTS ? language : 'pt'} size={14} head /> }} onChange={(v) => patch(i, { kind: v as Row['kind'], paste: undefined })} />
+          <Select label={`${label} ${i + 1} is${r.machine ? ', machine translated' : ''}`} value={r.kind} options={Object.entries(NAME_KINDS)} icons={r.machine ? { [r.kind]: <Parrot code={language in PARROTS ? language : 'pt'} size={14} head /> } : undefined} onChange={(v) => patch(i, { kind: v as Row['kind'], paste: undefined })} />
           <input aria-label={`${label} ${i + 1}`} value={r.text} lang={r.kind === 'original' ? language || undefined : undefined}
             data-first={(field === 'title' && i === 0) || undefined} onChange={(e) => patch(i, retype(r, e.target.value, pasted()))} />
           <button type="button" className="button x" aria-label={`Remove ${label.toLowerCase()} ${i + 1}`} disabled={rows.length === 1}

@@ -73,11 +73,14 @@ const oneOf = <T extends string>(r: Raw, key: string, allowed: readonly T[]): T 
   return v
 }
 
-const KINDS: readonly NameKind[] = ['original', 'vi', 'en', 'roman', 'ml', 'other', '']
+const KINDS: readonly NameKind[] = ['original', 'vi', 'en', 'roman', 'other', '']
 function kinds(r: Raw, key: 'titleKinds' | 'authorKinds') {
   if (r[key] === undefined) return {}
   const entries = Object.entries(obj(r[key], `"${key}"`)).map(([name, kind]): [string, NameKind] => [name, KINDS.includes(kind as NameKind) ? (kind as NameKind) : ''])
   return { [key]: Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : 1))) }
+}
+function machine(r: Raw, key: 'machineTitles' | 'machineAuthors') {
+  return r[key] === undefined ? {} : { [key]: list(r[key], `"${key}"`).map(String).sort() }
 }
 const optional = (r: Raw, key: 'shownTitle' | 'shownAuthor') => (str(r, key) ? { [key]: str(r, key) } : {})
 
@@ -118,7 +121,7 @@ const parsers: { [K in Kind]: (r: Raw) => Data[K]['records'][number] } = {
     notes: str(r, 'notes'), ...(str(r, 'cover') && { cover: str(r, 'cover') }),
     ...(str(r, 'description') && { description: str(r, 'description') }),
     ...(str(r, 'altDescription') && { altDescription: str(r, 'altDescription') }), ...stamps(r),
-    ...kinds(r, 'titleKinds'), ...kinds(r, 'authorKinds'), ...optional(r, 'shownTitle'), ...optional(r, 'shownAuthor'),
+    ...kinds(r, 'titleKinds'), ...kinds(r, 'authorKinds'), ...machine(r, 'machineTitles'), ...machine(r, 'machineAuthors'), ...optional(r, 'shownTitle'), ...optional(r, 'shownAuthor'),
   }),
   awards: (r) => ({
     id: need(r, 'id'), ...titled(r), language: str(r, 'language'),

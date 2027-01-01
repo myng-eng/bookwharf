@@ -51,7 +51,7 @@ function Book({ win, active }: { win: Win; active: boolean }) {
       const out = await translate(source, target, value, (share) => { if (turn === latest.current) setNote(`Boarding ${Math.round(share * 100)}%`) })
       if (turn !== latest.current) return
       setResult(out)
-      if (source !== target) remember(out, true)
+      if (source !== target) remember(out, target)
       setNote('')
     } catch {
       if (turn === latest.current) setNote(`${birdsFor(source, target).map((c) => PARROTS[c].name).join(' and ') || 'The parrot'} could not translate this. Try again.`)

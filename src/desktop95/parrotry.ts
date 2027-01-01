@@ -17,23 +17,23 @@ export function setSquawking(on: boolean) {
 }
 export const useSquawking = () => useSyncExternalStore(subscribe, isSquawking, () => false)
 
-/** `ml` is false for a name taken from the catalog. */
-export interface Recent { text: string; ml: boolean }
+/** `into` is the language a machine translated it into. A name from the catalog has none. */
+export interface Recent { text: string; into?: 'en' | 'vi' }
 let recent: Recent[] = []
 export const recentTranslations = () => recent
-export function remember(text: string, ml: boolean) {
+export function remember(text: string, into?: Recent['into']) {
   const line = text.trim()
-  if (line) recent = [{ text: line, ml }, ...recent.filter((r) => r.text !== line)].slice(0, 5)
+  if (line) recent = [{ text: line, into }, ...recent.filter((r) => r.text !== line)].slice(0, 5)
 }
 
 // A field's change is reported while execCommand runs, so a flag up for that long says where the text came from.
 let pasting: Pasted = null
 export const pasted = () => pasting
-export function pasteRecent(box: HTMLInputElement | HTMLTextAreaElement, { text, ml }: Recent) {
+export function pasteRecent(box: HTMLInputElement | HTMLTextAreaElement, { text, into }: Recent) {
   box.focus()
   // Added to other words, it says nothing about the field as a whole.
   const whole = box.selectionStart === 0 && box.selectionEnd === box.value.length
-  pasting = whole ? (ml ? 'ml' : 'catalog') : null
+  pasting = whole ? (into ?? 'catalog') : null
   try {
     document.execCommand('insertText', false, text)
   } finally {

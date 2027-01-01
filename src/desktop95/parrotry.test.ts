@@ -5,29 +5,38 @@ import { recentTranslations, remember } from './parrotry'
 import { detect, mostly, translate } from './translate'
 import type { Book, NameKind } from './model'
 
-const book = (altTitles: string[], titleKinds: Record<string, NameKind>) => ({
-  title: '容疑者Xの献身', altTitles, titleKinds, author: '東野圭吾', altAuthors: [], language: 'ja',
+const book = (altTitles: string[], titleKinds: Record<string, NameKind>, machineTitles?: string[]) => ({
+  title: '容疑者Xの献身', altTitles, titleKinds, machineTitles, author: '東野圭吾', altAuthors: [], language: 'ja',
 }) as unknown as Book
 
 describe('a machine translated name', () => {
-  const b = book(['Devotion of X', 'Yogisha X no Kenshin'], { '容疑者Xの献身': 'original', 'Devotion of X': 'ml', 'Yogisha X no Kenshin': 'roman' })
+  const b = book(['Devotion of X', 'Yogisha X no Kenshin'], { '容疑者Xの献身': 'original', 'Devotion of X': 'en', 'Yogisha X no Kenshin': 'roman' }, ['Devotion of X'])
+  it('keeps its language and its mark through the rows', () => {
+    expect(rowsOf(b, 'title')[1]).toMatchObject({ kind: 'en', machine: true })
+    expect(withRows(b, 'title', rowsOf(b, 'title')).machineTitles).toEqual(['Devotion of X'])
+  })
   it('is shown in the Latin view only when there is no other', () => {
     expect(shownTitle(b, 'latin').text).toBe('Yogisha X no Kenshin')
-    expect(shownTitle(book(['Devotion of X'], { 'Devotion of X': 'ml' }), 'latin').text).toBe('Devotion of X')
+    expect(shownTitle(book(['Devotion of X'], {}, ['Devotion of X']), 'latin').text).toBe('Devotion of X')
   })
   it('does not lead when there is no original', () => {
-    const rows = rowsOf(b, 'title').map((r) => ({ ...r, kind: r.kind === 'original' ? '' as const : r.kind })).reverse()
-    expect(withRows(b, 'title', [...rows].sort((x) => (x.kind === 'ml' ? -1 : 1))).title).not.toBe('Devotion of X')
+    const rows = [{ text: 'Devotion of X', kind: 'en' as const, shown: true, machine: true }, { text: 'Yogisha', kind: 'roman' as const, shown: false }]
+    expect(withRows(b, 'title', rows).title).toBe('Yogisha')
   })
-  it('is not taken as the catalog\'s English', () => {
+  it('loses the mark when the same words are entered by hand', () => {
+    const again = [...rowsOf(b, 'title'), { text: 'Devotion of X', kind: 'en' as const, shown: false }]
+    expect(withRows(b, 'title', again).machineTitles).toBeUndefined()
+  })
+  it('is not taken as the catalog\'s English, and an official name added beside it is', () => {
     expect(catalogEnglish([b], '容疑者Xの献身')).toBeUndefined()
-    expect(catalogEnglish([book(['The Devotion of Suspect X'], { 'The Devotion of Suspect X': 'en' })], '容疑者Xの献身')).toBe('The Devotion of Suspect X')
+    const both = book(['Devotion of X', 'The Devotion of Suspect X'], { 'Devotion of X': 'en', 'The Devotion of Suspect X': 'en' }, ['Devotion of X'])
+    expect(catalogEnglish([both], '容疑者Xの献身')).toBe('The Devotion of Suspect X')
   })
 })
 
 describe('recent translations', () => {
   it('keeps the last five, newest first, each once', () => {
-    for (const t of ['a', 'b', 'c', 'd', 'e', 'f', 'c', '  ']) remember(t, true)
+    for (const t of ['a', 'b', 'c', 'd', 'e', 'f', 'c', '  ']) remember(t, 'en')
     expect(recentTranslations().map((r) => r.text)).toEqual(['c', 'f', 'e', 'd', 'b'])
   })
 })
@@ -44,22 +53,23 @@ describe('the language of a name in the catalog', () => {
   })
 })
 
-describe('the ML label on a row', () => {
+describe('the machine mark on a row', () => {
   const row = (text: string, kind: NameKind): Row => ({ text, kind, shown: false })
-  const pasted = retype(row('告白', 'original'), 'Confessions', 'ml')
-  it('marks a translation that replaces a row, whatever the row was', () => {
-    expect(pasted.kind).toBe('ml')
-    expect(retype(row('Dune', 'en'), 'Dune and more', null).kind).toBe('en')
+  const pasted = retype(row('告白', 'original'), 'Confessions', 'en')
+  it('comes with a translation that replaces a row, beside its language', () => {
+    expect(pasted).toMatchObject({ kind: 'en', machine: true })
+    expect(retype(row('', ''), 'Lời thú tội', 'vi')).toMatchObject({ kind: 'vi', machine: true })
+    expect(retype(row('Dune', 'en'), 'Dune and more', null).machine).toBeUndefined()
   })
   it('stays through edits, and goes with undo or a fresh start', () => {
-    expect(retype(pasted, 'Confession', null).kind).toBe('ml')
-    expect(retype(pasted, '告白', null).kind).toBe('original')
-    expect(retype(retype(pasted, '告白', null), 'Confessions', null).kind).toBe('ml')
-    expect(retype(pasted, '', null).kind).toBe('original')
-    expect(retype(pasted, 'K', null).kind).toBe('original')
+    expect(retype(pasted, 'Confession', null).machine).toBe(true)
+    expect(retype(pasted, '告白', null)).toMatchObject({ kind: 'original', machine: false })
+    expect(retype(retype(pasted, '告白', null), 'Confessions', null)).toMatchObject({ kind: 'en', machine: true })
+    expect(retype(pasted, '', null)).toMatchObject({ kind: 'original', machine: false })
+    expect(retype(pasted, 'K', null).machine).toBe(false)
   })
   it('gives way to the catalog\'s English', () => {
-    expect(retype(pasted, 'Confessions of a Teacher', 'catalog').kind).toBe('en')
+    expect(retype(pasted, 'Confessions of a Teacher', 'catalog')).toMatchObject({ kind: 'en', machine: false })
   })
 })
 

@@ -64,7 +64,7 @@ export function Squawk() {
       clearTimeout(reading)
       open = next
       setBubble(next)
-      if (next?.state === 'ml' || next?.state === 'catalog') reading = window.setTimeout(() => remember(next.text, next.state === 'ml'), READ)
+      if (next?.state === 'ml' || next?.state === 'catalog') reading = window.setTimeout(() => remember(next.text, next.state === 'ml' ? 'en' : undefined), READ)
     }
     const hide = () => {
       turn++
