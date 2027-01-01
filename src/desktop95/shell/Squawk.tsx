@@ -149,6 +149,8 @@ export function Squawk() {
     const focus = (e: FocusEvent) => {
       const el = e.target
       if (inBubble(el)) return hold()
+      // Handed back by the bubble: taking that for a new visit would drop the download it is reporting.
+      if (inBubble(e.relatedTarget)) return
       if (!(el instanceof Element) || textBox(el) || !el.matches(':focus-visible')) return
       const box = el.getBoundingClientRect()
       hide()
