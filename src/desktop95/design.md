@@ -28,7 +28,7 @@ Only the wording changes: code, saved files and this document's Data section kee
 
 - Tokens and bevels follow the [Retro UI kit](https://uicookies.com/retro-css/) by uiCookies, with a flat navy title bar and 16 by 14px caption buttons. Values are in `src/desktop95/win95.css`.
 - 11px pixel MS Sans Serif recreation from [98.css](https://github.com/jdan/98.css) (MIT).
-- The whole screen is enlarged by 2 or 1.5 when pixels stay square and at least 800 by 500 remains (`scaleFor` in `src/desktop95/wm.ts`).
+- The whole screen is enlarged so that one of its pixels covers 1, 2 or 3 screen pixels, as many as leave at least 800 by 500. Browser zoom keeps that size until the scale would drop under 1, and zooming further enlarges (`scaleFor` in `src/desktop95/wm.ts`).
 - Icons are on a 32px grid in `src/desktop95/icons.tsx`.
 
 ## Screen

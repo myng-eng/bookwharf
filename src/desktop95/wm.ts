@@ -81,9 +81,17 @@ export function cascade(list: Win[], area: Area): Win[] {
 
 /** How much the whole screen is enlarged. Pointer positions and the viewport are divided by it. */
 export let scale = 1
-/** The largest step that keeps pixels square and leaves at least 800 by 500. */
+/** No screen is drawn with more than this many of its pixels to one of the desktop's. */
+const MOST = 3
+/**
+ * A whole number of screen pixels to one of the desktop's, as many as leave 800 by 500. It counts the
+ * window's screen pixels, which browser zoom does not change, so zooming keeps the size. The scale never
+ * goes under 1, so a large enough zoom still enlarges.
+ */
 export function scaleFor(width: number, height: number, ratio: number) {
-  return [2, 1.5].find((s) => Number.isInteger(s * ratio) && width / s >= 800 && height / s >= 500) ?? 1
+  // The browser reports the viewport in whole CSS pixels, so a fit can come out a fraction short.
+  const pixels = Math.floor(Math.min((width * ratio) / 800, (height * ratio) / 500) + 0.01)
+  return Math.max(1, Math.min(pixels, MOST) / ratio)
 }
 export function rescale() {
   scale = scaleFor(innerWidth, innerHeight, devicePixelRatio)

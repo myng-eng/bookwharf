@@ -32,7 +32,19 @@ describe('windows', () => {
     list = cascade(list.map((w) => ({ ...w, max: true, min: true })), area)
     expect(list.map((w) => [w.x, w.min, w.max])).toEqual([[8, false, false], [30, false, false]])
   })
-  it('enlarges only by steps that keep pixels square', () => {
+  it('enlarges by whole screen pixels and leaves at least 800 by 500', () => {
     expect([scaleFor(1920, 1080, 1), scaleFor(1440, 800, 1), scaleFor(1440, 800, 2), scaleFor(1024, 700, 1)]).toEqual([2, 1, 1.5, 1])
+    // Windows set to 125%.
+    expect(scaleFor(1536, 864, 1.25)).toBe(1.6)
+    // Never more than three screen pixels to one.
+    expect(scaleFor(5120, 2880, 1)).toBe(3)
+  })
+  it('keeps the same size on screen when the browser zooms', () => {
+    // A 1920 by 1080 page as the browser reports it at each zoom, in whole CSS pixels.
+    for (const zoom of [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]) {
+      expect(scaleFor(Math.round(1920 / zoom), Math.round(1080 / zoom), zoom) * zoom).toBeCloseTo(2)
+    }
+    // Past the point where the desktop would be drawn smaller than 1, it grows with the zoom.
+    expect(scaleFor(768, 432, 2.5)).toBe(1)
   })
 })
