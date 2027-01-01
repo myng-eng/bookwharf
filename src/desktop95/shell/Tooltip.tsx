@@ -1,4 +1,4 @@
-// The yellow tip of the period, for anything marked with data-tip.
+// The yellow tip of the period, for anything marked with data-tip. With data-tip-focus, keyboard focus shows it too.
 import { useEffect, useState } from 'react'
 import { scale } from '../wm'
 
@@ -20,12 +20,23 @@ export function Tooltip() {
       hide()
       if (next) timer = window.setTimeout(() => setTip({ text: next.getAttribute('data-tip')!, x, y }), 500)
     }
+    const focus = (e: FocusEvent) => {
+      const el = e.target
+      if (!(el instanceof Element) || !el.matches('[data-tip-focus]:focus-visible')) return
+      const box = el.getBoundingClientRect()
+      hide()
+      setTip({ text: el.getAttribute('data-tip')!, x: box.right / scale, y: box.top / scale })
+    }
+    document.addEventListener('focusin', focus)
+    document.addEventListener('focusout', hide)
     const events = ['pointerdown', 'keydown', 'scroll'] as const
     document.addEventListener('pointermove', move)
     events.forEach((name) => document.addEventListener(name, hide, true))
     return () => {
       hide()
       document.removeEventListener('pointermove', move)
+      document.removeEventListener('focusin', focus)
+      document.removeEventListener('focusout', hide)
       events.forEach((name) => document.removeEventListener(name, hide, true))
     }
   }, [])

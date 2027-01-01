@@ -278,7 +278,7 @@ function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
           )
         })}
       </div>
-      <Tray note={SAVE_STATE[status.state]} />
+      <Tray state={status.state} />
       {menu && (
         <div className="taskmenu" ref={menuRef} style={{ left: menu.x }}>
           <List onDone={() => setMenu(null)} items={[
@@ -295,7 +295,11 @@ function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
   )
 }
 
-function Tray({ note }: { note: string }) {
+const DISKS: Record<Status['state'], IconName> = {
+  local: 'diskLocal', pending: 'diskPending', saving: 'diskSaving', saved: 'diskSaved', offline: 'diskOffline', error: 'diskError',
+}
+
+function Tray({ state }: { state: Status['state'] }) {
   const now = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
   const [time, setTime] = useState(now)
   useEffect(() => {
@@ -303,9 +307,13 @@ function Tray({ note }: { note: string }) {
     return () => clearInterval(tick)
   }, [])
   return (
-    <p className="tray" data-tip={note}>
-      <Icon name="volume" size={16} /><span>{time}</span><span className="sr">. {note}</span>
-    </p>
+    <div className="tray">
+      <button type="button" aria-label={`${SAVE_STATE[state]}. Open Network`} data-tip={SAVE_STATE[state]} data-tip-focus
+        onClick={() => openWindow('network')}>
+        <Icon name={DISKS[state]} size={16} />
+      </button>
+      <span>{time}</span>
+    </div>
   )
 }
 
