@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { openBindery } from './openBooks'
 import { type ChartOrder, type Column, chartSorted } from '../chart'
 import { FOLDERS, childFolders, fileName } from '../files'
-import { Icon } from '../icons'
+import { Icon, SortMark } from '../icons'
 import { type Book, newBook } from '../model'
 import { shownName } from '../names'
 import { usePref } from '../prefs'
@@ -34,7 +34,9 @@ export function Home() {
   }), order)
   const head = (by: Column, label: string, className?: string) => (
     <th key={label} className={className} aria-sort={order.by === by ? (order.reverse ? 'descending' : 'ascending') : undefined}>
-      <button type="button" onClick={() => setOrder({ by, reverse: order.by === by && !order.reverse })}>{label}</button>
+      <button type="button" onClick={() => setOrder({ by, reverse: order.by === by && !order.reverse })}>
+        <span>{label}</span>{order.by === by && <SortMark reverse={order.reverse} />}
+      </button>
     </th>
   )
   return (

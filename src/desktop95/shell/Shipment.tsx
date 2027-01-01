@@ -5,7 +5,7 @@ import { type Count, type Shipment, plan } from '../clipper'
 import { useStore } from '../store'
 import { Dialog } from './Dialog'
 
-const many = (n: number, one: string, several = `${one}s`) => `${n} ${n === 1 ? one : several}`
+export const many = (n: number, one: string, several = `${one}s`) => `${n} ${n === 1 ? one : several}`
 
 export function Counts({ names, counts }: { names: string[]; counts: Count[] }) {
   const total = counts.reduce((a, c) => ({ listed: a.listed + c.listed, fresh: a.fresh + c.fresh, yours: a.yours + c.yours, out: a.out + c.out }), { listed: 0, fresh: 0, yours: 0, out: 0 })

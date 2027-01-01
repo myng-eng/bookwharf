@@ -93,3 +93,7 @@ export const GLYPHS = {
   restore: glyph(9, 9, 'M2 0h7v6H7V5h1V2H3v1H2zM0 3h7v6H0zM1 5v3h5V5z'),
   close: glyph(8, 7, 'M0 0h2l2 2 2-2h2L5 3.500 8 7H6L4 5 2 7H0l3-3.500z'),
 }
+/** Marks the column a table is sorted by: up for ascending, down for descending. */
+export const SortMark = ({ reverse }: { reverse: boolean }) => (
+  <svg className="sortmark" width="7" height="4" viewBox="0 0 7 4" shapeRendering="crispEdges" aria-hidden="true"><path d={reverse ? 'M0 0h7L3.5 4z' : 'M3.5 0L7 4H0z'} /></svg>
+)
