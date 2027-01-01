@@ -28,13 +28,13 @@ Only the wording changes: code, saved files and this document's Data section kee
 
 - Tokens and bevels follow the [Retro UI kit](https://uicookies.com/retro-css/) by uiCookies, with a flat navy title bar and 16 by 14px caption buttons. Values are in `src/desktop95/win95.css`.
 - 11px pixel MS Sans Serif recreation from [98.css](https://github.com/jdan/98.css) (MIT).
-- The whole screen is enlarged by 2 or 1.5 when pixels stay square and at least 800 by 500 remains (`scaleFor` in `src/desktop95/wm.ts`).
+- The whole screen is enlarged so that one of its pixels covers 1, 2 or 3 screen pixels, as many as leave at least 800 by 500. Browser zoom keeps that size until the scale would drop under 1, and zooming further enlarges (`scaleFor` in `src/desktop95/wm.ts`).
 - Icons are on a 32px grid in `src/desktop95/icons.tsx`.
 
 ## Screen
 
 - **Desktop:** teal. My Computer, Network Neighborhood, Davy Jones' Locker, Books, Awards, Carrier Gull, Parrot, Dragnet. Icons sit one to a grid cell (`desktop.ts`): a dragged one follows the pointer as a faded copy and snaps to the nearest free cell when let go. A box dragged over empty space, on the desktop, in a folder or in Explorer, selects what it touches (`shell/Band.tsx`), and dragging one selected desktop icon moves them all. Right click has Arrange Icons (by Name, by Type, Auto Arrange) and Line up Icons. Double click or Enter opens. A selected name is dithered blue with a dotted edge.
-- **Taskbar:** Start, one button per window, a tray with the clock. Right-click: Cascade, Minimize All Windows.
+- **Taskbar:** Start, one button per window, a tray with the clock and a floppy disk that marks the save state and opens Network. Right-click: Cascade, Minimize All Windows.
 - **Start menu:** a grey side banner reading "Desktop 95"; Programs, Documents, Settings, Find, Help, Run, Shut Down. Documents lists the last 12 books opened or saved on this device.
 - **Find:** Start, Find, or Tools in Explorer. Find Now lists books by any title or author, ships' included, without accents. Double click opens one in The Chart Room.
 

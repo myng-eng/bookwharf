@@ -1,7 +1,7 @@
 // A folder window, and Explorer, which adds the tree and shows one folder after another in place.
 import { type DragEvent, type KeyboardEvent, type MouseEvent, useRef, useState } from 'react'
 import { BOOKS_DRAG, BOOK_DRAG, FOLDERS, type FolderId, type Item, type Order, childFolders, contents, isFolder, kilobytes, sorted, stamp } from '../files'
-import { Icon, TOOLS } from '../icons'
+import { Icon, SortMark, TOOLS } from '../icons'
 import { HOLDING, RESTING, SEABED } from '../locker'
 import { usePicture } from './Pixels'
 import { AVAILABILITY } from '../model'
@@ -23,6 +23,7 @@ const COLUMNS: Record<Order, string> = { name: 'Name', author: 'Author', treasur
 /** Only book files have these. */
 const BOOK_ONLY: Order[] = ['author', 'treasure', 'left']
 const EDITS = ['cut', 'copy', 'paste', 'undo', 'delete', 'properties'] as const
+const EDIT_NAMES = { cut: 'Cut', copy: 'Copy', paste: 'Paste', undo: 'Undo', delete: 'Delete', properties: 'Properties' }
 
 export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolean; onOpen: (item: Item) => void }) {
   const { data } = useStore()
@@ -141,7 +142,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
       <thead><tr>
         {columns.map((o) => (
           <th key={o} scope="col" className={o} aria-sort={order.by === o ? (order.reverse ? 'descending' : 'ascending') : undefined}>
-            <button type="button" onClick={() => sortBy(o)}>{COLUMNS[o]}</button>
+            <button type="button" onClick={() => sortBy(o)}>{COLUMNS[o]}{order.by === o && <SortMark reverse={order.reverse} />}</button>
           </th>
         ))}
       </tr></thead>
@@ -192,7 +193,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
           <button type="button" className="tool gap" data-tip="Up One Level" aria-label="Up One Level" disabled={!up} onClick={() => up && up()}><Icon name="up" size={16} /></button>
           {EDITS.map((t, n) => {
             const run = t === 'delete' ? remove : t === 'properties' ? properties : undefined
-            return <button key={t} type="button" className={n === 0 || n === 3 || n === 4 ? 'tool gap' : 'tool'} data-tip={t} aria-label={t} disabled={!run} onClick={run}>{TOOLS[t]}</button>
+            return <button key={t} type="button" className={n === 0 || n === 3 || n === 4 ? 'tool gap' : 'tool'} data-tip={EDIT_NAMES[t]} aria-label={EDIT_NAMES[t]} disabled={!run} onClick={run}>{TOOLS[t]}</button>
           })}
           {(Object.keys(LOOKS) as Look[]).map((l, n) => (
             <button key={l} type="button" className={n === 0 ? 'tool gap' : 'tool'} data-tip={LOOKS[l]} aria-label={LOOKS[l]} aria-pressed={look === l} onClick={() => setLook(l)}>{TOOLS[l]}</button>

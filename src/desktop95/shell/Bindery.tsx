@@ -43,15 +43,15 @@ const Course = ({ done, total }: { done: number; total: number }) => (
 )
 
 /** A message with its answers. The first is the default unless `cancel` is. */
-function Ask({ text, names, choices, onCancel, toLocker }: { text: string; names?: string[]; choices: [string, () => void][]; onCancel: () => void; toLocker?: boolean }) {
+function Ask({ text, names, choices, onCancel, toLocker, cancelDefault }: { text: string; names?: string[]; choices: [string, () => void][]; onCancel: () => void; toLocker?: boolean; cancelDefault?: boolean }) {
   return (
     <Dialog title="Chart Room" onClose={onCancel}>
       <div className="body">
         {toLocker ? <ToTheLocker><p>{text}</p></ToTheLocker> : <p>{text}</p>}
         {names && <p>{names.slice(0, 5).map((n, i) => <span key={i}>{n}<br /></span>)}{names.length > 5 && `and ${names.length - 5} more`}</p>}
         <div className="buttons center">
-          {choices.map(([label, run], i) => <button key={label} type="button" className={i === 0 ? 'button default' : 'button'} onClick={run}>{label}</button>)}
-          <button type="button" className="button" onClick={onCancel}>Cancel</button>
+          {choices.map(([label, run], i) => <button key={label} type="button" className={i === 0 && !cancelDefault ? 'button default' : 'button'} onClick={run}>{label}</button>)}
+          <button type="button" className={cancelDefault ? 'button default' : 'button'} onClick={onCancel}>Cancel</button>
         </div>
       </div>
     </Dialog>
@@ -220,7 +220,7 @@ function Worksheet({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => 
             onRemove={() => set({ ebooks: book.ebooks.filter((o) => o.id !== e.id) })} />
         ))}
         {book.ebooks.length > 0 && <div className="buttons start-buttons"><button type="button" className="button" onClick={() => set({ ebooks: [...book.ebooks, newEbook(preview)] })}>+ Ship</button></div>}
-        {asking && <Ask text="Remove the ships entered for this book?" onCancel={() => setAsking(null)}
+        {asking && <Ask cancelDefault text="Remove the ships entered for this book?" onCancel={() => setAsking(null)}
           choices={[['Remove', () => { set({ noEbook: asking === 'no', ebooks: [] }); setAsking(null) }]]} />}
       </section>
       <section className="sec" data-section="3">
@@ -430,7 +430,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
           ['No', () => finish(asking.ids, asking.window)]]} />}
       {asking?.kind === 'delete' && <Ask text={`Send ${fileOf(record)} to Davy Jones' Locker?`} onCancel={shut} toLocker
         choices={[['Yes', () => { const name = fileOf(record); store.remove('books', id); closeBook(id); shut(); sendDown(name) }]]} />}
-      {asking?.kind === 'stale' && <Ask text="This book was changed elsewhere since you started editing it." onCancel={shut}
+      {asking?.kind === 'stale' && <Ask cancelDefault text="This book was changed elsewhere since you started editing it." onCancel={shut}
         choices={[['Save Anyway', () => { shut(); commit(id, true) }], ['Use Theirs', () => { revert(id); shut() }]]} />}
       {(asking?.kind === 'title' || asking?.kind === 'twins' || asking?.kind === 'about') && (
         <Dialog title="Chart Room" onClose={shut}>

@@ -10,6 +10,8 @@ const K = '#000', W = '#fff', G = '#c0c0c0', D = '#808080', Y = '#ffff00', O = '
 const page = p('6.5,1.5 20.5,1.5 26.5,7.5 26.5,30.5 6.5,30.5', W) + p('20.5,1.5 20.5,7.5 26.5,7.5', G) + r(27, 9, 1, 23, D) + r(8, 31, 20, 1, D)
 const folder = p('2.5,27.5 2.5,8.5 4.5,6.5 12.5,6.5 14.5,9.5 28.5,9.5 28.5,27.5', '#f0e070', O) + r(3, 11, 25, 1, W) + r(3, 11, 1, 16, W) + r(3, 27, 27, 1, K) + r(29, 10, 1, 18, K)
 
+const floppy = r(2, 2, 28, 28, K) + r(4, 4, 24, 24, N) + r(8, 4, 16, 10, W) + r(10, 18, 14, 10, G) + r(18, 20, 4, 6, K)
+
 const ICONS = {
   computer: box(5, 2, 22, 18, G) + box(8, 5, 16, 12, T) + r(9, 6, 14, 1, K) + box(11, 20, 10, 3, G) + box(2, 23, 28, 7, G) + r(5, 26, 10, 1, D) + r(23, 26, 3, 2, Gn),
   folder,
@@ -44,7 +46,13 @@ const ICONS = {
   package: p('3.5,10.5 16,4.5 28.5,10.5 16,16.5', '#e0b060') + p('3.5,10.5 16,16.5 16,29.5 3.5,23.5', '#b08040') + p('28.5,10.5 16,16.5 16,29.5 28.5,23.5', '#c89850') + p('8.5,8 21,14 21,19 18,17.5 18,15.5 6,9.5', Y),
   clipper: net(true),
   ship: r(15, 3, 2, 19, K) + p('17.5,5.5 27.5,18.5 17.5,18.5', W) + p('14.5,7.5 6.5,18.5 14.5,18.5', W) + p('2.5,22.5 29.5,22.5 25.5,28.5 7.5,28.5', '#800000') + r(2, 30, 28, 1, B),
-  volume: p('4.5,12.5 10.5,12.5 18.5,5.5 18.5,27.5 10.5,20.5 4.5,20.5', Y) + r(22, 12, 2, 9, K) + r(26, 9, 2, 15, K),
+  // The tray's floppy disk, marked with how far saving has got.
+  diskLocal: floppy,
+  diskPending: floppy + r(16, 16, 16, 16, Y) + r(18, 22, 4, 4, K) + r(26, 22, 4, 4, K),
+  diskSaving: floppy + r(16, 16, 16, 16, W) + p('24,18 30,26 26,26 26,32 22,32 22,26 18,26', N),
+  diskSaved: floppy + r(16, 16, 16, 16, Gn) + p('18,24 21,21 23,23 27,19 30,22 23,29', W),
+  diskOffline: floppy + r(16, 16, 16, 16, D) + r(20, 22, 8, 4, W),
+  diskError: floppy + r(16, 16, 16, 16, R) + p('18,21 21,18 24,21 27,18 30,21 27,24 30,27 27,30 24,27 21,30 18,27 21,24', W),
 }
 export type IconName = keyof typeof ICONS
 
@@ -85,3 +93,7 @@ export const GLYPHS = {
   restore: glyph(9, 9, 'M2 0h7v6H7V5h1V2H3v1H2zM0 3h7v6H0zM1 5v3h5V5z'),
   close: glyph(8, 7, 'M0 0h2l2 2 2-2h2L5 3.500 8 7H6L4 5 2 7H0l3-3.500z'),
 }
+/** Marks the column a table is sorted by: up for ascending, down for descending. */
+export const SortMark = ({ reverse }: { reverse: boolean }) => (
+  <svg className="sortmark" width="7" height="4" viewBox="0 0 7 4" shapeRendering="crispEdges" aria-hidden="true"><path d={reverse ? 'M0 0h7L3.5 4z' : 'M3.5 0L7 4H0z'} /></svg>
+)

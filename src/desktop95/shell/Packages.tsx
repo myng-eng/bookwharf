@@ -10,7 +10,7 @@ import { type Package, contentsOf, suggest, without } from '../packages'
 import { findBooks } from '../search'
 import { useStore } from '../store'
 import { Dialog } from './Dialog'
-import { LastUnpacked, ShipmentSheet } from './Shipment'
+import { LastUnpacked, ShipmentSheet, many } from './Shipment'
 import { galleon } from '../ship'
 import { DOCK } from '../voyage'
 import { Pixels, type Layer } from './Pixels'
@@ -69,7 +69,7 @@ export function Packages({ onNothing }: { onNothing: () => void }) {
       <div className="list">
         {shipments.map((s) => (
           <button key={s.id} type="button" aria-pressed={s.id === ship?.id} onClick={() => setAt(s.id)}>
-            <Icon name="clipper" size={16} /><span>{s.name}<br />{s.items.length} books · Dragnet</span>
+            <Icon name="clipper" size={16} /><span>{s.name}<br />{many(s.items.length, 'book')} · Dragnet</span>
           </button>
         ))}
         {packages.map((p) => (

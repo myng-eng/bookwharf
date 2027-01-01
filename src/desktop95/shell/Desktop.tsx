@@ -9,7 +9,7 @@ import { usePref } from '../prefs'
 import { banded } from '../select'
 import { store, useStore } from '../store'
 import type { Status } from '../sync'
-import { type Win, area, cascadeAll, focusWindow, minimize, minimizeAll, openWindow, rescale, scale, topOf, useWindows } from '../wm'
+import { type Win, area, cascadeAll, focusWindow, minimize, minimizeAll, openWindow, rescale, scale, strayed, topOf, useWindows } from '../wm'
 import { useBand } from './Band'
 import { Courier, CourierSettings, Flight, Setup, openCourier } from './Courier'
 import { Bindery, openBindery } from './Bindery'
@@ -210,6 +210,9 @@ const PROGRAMS = {
 } as const
 const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, bindery: Bindery, phrasebook: Phrasebook, clipper: Clipper, find: Find, properties: Properties, flight: Flight, sink: Sink }
 
+/** The desktop icon that stands for a window, if there is one. */
+const iconOf = (w: Win) => (w.app === 'folder' ? w.arg : ['setup', 'courierSettings', 'flight'].includes(w.app) ? 'courier' : w.app)
+
 const titleOf = (w: Win, books: Book[]) => {
   if (w.app === 'properties') return { title: propertiesTitle(books.find((b) => b.id === w.arg)), icon: 'bk' as const }
   if (w.app !== 'folder' && w.app !== 'explorer') return PROGRAMS[w.app]
@@ -260,7 +263,7 @@ function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
         {windows.map((w) => {
           const { title, icon } = titleOf(w, data.books.records)
           return (
-            <button key={w.key} type="button" className="button task" aria-pressed={active === w.key} data-tip={title}
+            <button key={w.key} type="button" data-task={w.key} className="button task" aria-pressed={active === w.key} data-tip={title}
               onClick={() => (active === w.key ? minimize(w.key) : focusWindow(w.key))}
               onDragEnter={(e) => {
                 // Moving between the icon and the text inside the button is not a new visit.
@@ -275,7 +278,7 @@ function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
           )
         })}
       </div>
-      <Tray note={SAVE_STATE[status.state]} />
+      <Tray state={status.state} />
       {menu && (
         <div className="taskmenu" ref={menuRef} style={{ left: menu.x }}>
           <List onDone={() => setMenu(null)} items={[
@@ -292,7 +295,11 @@ function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
   )
 }
 
-function Tray({ note }: { note: string }) {
+const DISKS: Record<Status['state'], IconName> = {
+  local: 'diskLocal', pending: 'diskPending', saving: 'diskSaving', saved: 'diskSaved', offline: 'diskOffline', error: 'diskError',
+}
+
+function Tray({ state }: { state: Status['state'] }) {
   const now = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
   const [time, setTime] = useState(now)
   useEffect(() => {
@@ -300,9 +307,13 @@ function Tray({ note }: { note: string }) {
     return () => clearInterval(tick)
   }, [])
   return (
-    <p className="tray" data-tip={note}>
-      <Icon name="volume" size={16} /><span>{time}</span><span className="sr">. {note}</span>
-    </p>
+    <div className="tray">
+      <button type="button" aria-label={`${SAVE_STATE[state]}. Open Network`} data-tip={SAVE_STATE[state]} data-tip-focus
+        onClick={() => openWindow('network')}>
+        <Icon name={DISKS[state]} size={16} />
+      </button>
+      <span>{time}</span>
+    </div>
   )
 }
 
@@ -322,6 +333,17 @@ export function Desktop() {
     addEventListener('resize', rescale)
     return () => removeEventListener('resize', rescale)
   }, [])
+  // With no window left showing, the keyboard goes to its button if minimized, else to its icon.
+  const was = useRef(windows)
+  useEffect(() => {
+    const gone = strayed(was.current, windows)
+    was.current = windows
+    const at = document.activeElement
+    if (!gone || (at && at !== document.body && !at.closest('[hidden]'))) return
+    const find = (selector: string) => document.querySelector<HTMLElement>(selector)
+    const to = windows.some((w) => w.key === gone.key) ? find(`[data-task="${gone.key}"]`) : find(`[data-band="${iconOf(gone)}"]`)
+    ;(to ?? find('.desk'))?.focus({ preventScroll: true })
+  }, [windows])
   return (
     <div className="screen">
       <main className="workspace">

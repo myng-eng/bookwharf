@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { GLYPHS } from '../icons'
 import { area } from '../wm'
 import { drag } from './Frame'
@@ -7,7 +7,8 @@ import { drag } from './Frame'
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [at, setAt] = useState({ x: 0, y: 0 })
-  useEffect(() => {
+  // A layout effect, so the box closes while still on the page and the browser hands the keyboard back.
+  useLayoutEffect(() => {
     const el = ref.current!
     el.showModal()
     // The default button, not the first one in the box, takes the keyboard.

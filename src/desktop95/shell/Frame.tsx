@@ -32,12 +32,19 @@ export function Frame({ win, title, icon, active, onClose, children }: {
   const ref = useRef<HTMLElement>(null)
   const close = onClose ?? (() => closeWindow(win.key))
   const sheet = isSheet(win.app)
+  const last = useRef<Element>(null)
   useEffect(() => {
     const el = ref.current
     if (!active || !el || el.contains(document.activeElement)) return
     ;(el.querySelector<HTMLElement>('[data-first]') ?? el).focus({ preventScroll: true })
   }, [active])
 
+  // A change of view can take away what had the keyboard. The window keeps it.
+  useEffect(() => {
+    const el = ref.current
+    if (!active || !el || !last.current || last.current.isConnected || document.activeElement !== document.body) return
+    ;(el.querySelector<HTMLElement>('[data-first]') ?? el).focus({ preventScroll: true })
+  })
   const move = (e: ReactPointer) => {
     if (win.max || (e.target as Element).closest('button')) return
     const start = win
@@ -59,7 +66,7 @@ export function Frame({ win, title, icon, active, onClose, children }: {
     <section ref={ref} data-key={win.key} tabIndex={-1} role="dialog" aria-label={title} hidden={win.min}
       className={`frame${sheet ? ' sheet' : ''}${active ? ' active' : ''}${win.max ? ' max' : ''}`}
       style={win.max ? { zIndex: win.z } : { left: win.x, top: win.y, width: win.w, height: sheet ? undefined : win.h, zIndex: win.z }}
-      onPointerDownCapture={() => focusWindow(win.key)} onFocus={() => focusWindow(win.key)}
+      onPointerDownCapture={() => focusWindow(win.key)} onFocus={(e) => { last.current = e.target; focusWindow(win.key) }}
       onKeyDown={(e) => {
         // A message box or a menu inside handles its own Escape first.
         // Escape is a property sheet's Cancel, even from inside a field.
