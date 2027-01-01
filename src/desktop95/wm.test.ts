@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MIN_SIZE, cascade, fit, opened, resize, scaleFor, topOf } from './wm'
+import { MIN_SIZE, cascade, fit, opened, resize, scaleFor, strayed, topOf } from './wm'
 
 const area = { w: 1200, h: 700 }
 
@@ -16,6 +16,17 @@ describe('windows', () => {
     const list = opened(opened([], 'network', '', area), 'network', '', area)
     expect(list).toHaveLength(1)
     expect([list[0].x, list[0].y]).toEqual([(area.w - list[0].w) / 2, 24])
+  })
+  it('names the window that took the keyboard when none is left showing', () => {
+    const one = opened([], 'folder', 'books', area)
+    const two = opened(one, 'find', '', area)
+    const down = one.map((w) => ({ ...w, min: true }))
+    expect(strayed(one, [])?.key).toBe('folder:books')
+    expect(strayed(one, down)?.key).toBe('folder:books')
+    // Another window takes the keyboard itself.
+    expect(strayed(two, one)).toBeUndefined()
+    expect(strayed([], [])).toBeUndefined()
+    expect(strayed(down, [])).toBeUndefined()
   })
   it('keeps a title bar within reach', () => {
     const r = fit({ x: 5000, y: -40, w: 10, h: 9000 }, area)

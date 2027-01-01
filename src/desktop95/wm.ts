@@ -71,6 +71,9 @@ export function opened(list: Win[], app: App, arg: string, area: Area): Win[] {
 /** The window keyboard input goes to. */
 export const topOf = (list: Win[]) => list.filter((w) => !w.min).sort((a, b) => b.z - a.z)[0]
 
+/** The window that was closed or minimized and left none showing, so nothing else will take the keyboard. */
+export const strayed = (before: Win[], after: Win[]): Win | undefined => (topOf(after) ? undefined : topOf(before))
+
 export function cascade(list: Win[], area: Area): Win[] {
   const order = [...list].sort((a, b) => a.z - b.z)
   return list.map((w) => {
