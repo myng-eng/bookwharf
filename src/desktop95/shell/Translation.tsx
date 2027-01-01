@@ -5,7 +5,7 @@ import { PARROTS } from '../parrots'
 import { setSquawking, useSquawking } from '../parrotry'
 import { usePref } from '../prefs'
 import { useStore } from '../store'
-import { type Model, downloadModel, hasTranslator, isForeign, modelFor } from '../translate'
+import { type Model, downloadModel, hasTranslator, isForeign, modelFor, prepareDetector } from '../translate'
 import { Flag } from './Flag'
 import { Parrot } from './Parrot'
 
@@ -66,7 +66,7 @@ export function Roost() {
   const able = hasTranslator()
   const toggle = (
     <label className="check">
-      <input type="checkbox" checked={squawking && able} disabled={!able} onChange={(e) => setSquawking(e.target.checked)} />
+      <input type="checkbox" checked={squawking && able} disabled={!able} onChange={(e) => { setSquawking(e.target.checked); if (e.target.checked) prepareDetector() }} />
       Squawk automatically
     </label>
   )

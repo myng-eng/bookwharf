@@ -2,7 +2,7 @@
 import type { Data } from './data'
 import type { IconName } from './icons'
 import type { Award, Book } from './model'
-import { shownName } from './names'
+import { shownName, diskName } from './names'
 import { AVAILABILITY, availability } from './model'
 import { work } from './work'
 
@@ -58,7 +58,7 @@ const folderItem = (id: FolderId): Item => ({
 /** The extension on screen. Saved files keep the stored one. */
 export const SHOWN = { bk: 'tre', awd: 'bty' } as const
 /** A name a disk would accept. */
-export const fileName = (title: string, kind: keyof typeof SHOWN) => `${title.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled'}.${SHOWN[kind]}`
+export const fileName = (title: string, kind: keyof typeof SHOWN) => `${diskName(title) || 'Untitled'}.${SHOWN[kind]}`
 
 const record = (r: Book | Award, extension: 'bk' | 'awd'): Item => ({
   id: r.id, name: fileName(extension === 'bk' ? shownName(r as Book, 'title') : r.title || r.altTitles[0] || '', extension), icon: extension, type: `${SHOWN[extension].toUpperCase()} File`,

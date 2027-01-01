@@ -6,7 +6,26 @@ export const NAME_KINDS: Record<NameKind, string> = {
   original: 'Original', vi: 'Vietnamese', en: 'English', roman: 'Romanized', ml: 'ML', other: 'Other', '': 'Unlabelled',
 }
 export type Field = 'title' | 'author'
-export interface Row { text: string; kind: NameKind; shown: boolean }
+/** `paste` remembers what an ML paste replaced, for undo. */
+export interface Row { text: string; kind: NameKind; shown: boolean; paste?: { text: string; was: string; before: NameKind } }
+export type Pasted = 'ml' | 'catalog' | null
+
+/** A row after its text changed. `pasted` is set only when a translation replaced the whole of it. */
+export function retype(row: Row, text: string, pasted: Pasted): Row {
+  if (pasted === 'ml') return { ...row, text, kind: 'ml', paste: { text, was: row.text, before: row.kind === 'ml' ? (row.paste?.before ?? '') : row.kind } }
+  if (pasted === 'catalog' && row.kind === 'ml') return { ...row, text, kind: 'en' }
+  if (row.paste && text === row.paste.was) return { ...row, text, kind: row.paste.before }
+  if (text === row.paste?.text) return { ...row, text, kind: 'ml' }
+  // Emptied, or started over from one letter: what is typed next is not the machine's.
+  if (row.kind === 'ml' && text.length <= 1) return { ...row, text, kind: row.paste?.before ?? '' }
+  return { ...row, text }
+}
+
+/** A name as a file on disk can carry it. */
+export const diskName = (name: string) => name.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()
+/** A name as a label shows it, without its extension or unsaved mark. */
+export const bare = (label: string) => label.trim().replace(/ ●$/, '').replace(/\.(bk|awd|tre|bty)$/i, '')
+const writes = (name: string, text: string) => name === text || diskName(name) === text
 
 const FIELDS = {
   title: { alts: 'altTitles', kinds: 'titleKinds', shown: 'shownTitle' },
@@ -58,8 +77,9 @@ export function catalogEnglish(books: Book[], text: string): string | undefined 
     const { alts, kinds } = FIELDS[field]
     for (const book of books) {
       const names = [book[field], ...book[alts]]
-      if (!names.includes(text)) continue
-      const english = names.find((n) => n !== text && book[kinds]?.[n] === 'en')
+      const found = names.find((n) => writes(n, text))
+      if (found === undefined) continue
+      const english = names.find((n) => n !== found && book[kinds]?.[n] === 'en')
       if (english) return english
     }
   }
@@ -71,8 +91,9 @@ const LATIN_WRITTEN = ['cs', 'da', 'de', 'es', 'fi', 'fr', 'hu', 'id', 'is', 'it
 /** The language the catalog gives a name as it was published. An author in Latin letters tells nothing. */
 export function catalogLanguage(books: Book[], text: string): string | undefined {
   for (const book of books) {
-    const title = book.title === text || book.titleKinds?.[text] === 'original'
-    const author = book.author === text || book.authorKinds?.[text] === 'original'
+    const is = (main: string, kinds: Book['titleKinds']) => writes(main, text) || Object.entries(kinds ?? {}).some(([n, k]) => k === 'original' && writes(n, text))
+    const title = is(book.title, book.titleKinds)
+    const author = is(book.author, book.authorKinds)
     if (isLatin(text) ? title && LATIN_WRITTEN.includes(book.language) : (title || author) && book.language) return book.language
   }
 }

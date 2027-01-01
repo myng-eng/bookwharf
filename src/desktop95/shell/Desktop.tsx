@@ -312,7 +312,7 @@ function Tray({ state }: { state: Status['state'] }) {
   return (
     <div className="tray">
       {squawking && (
-        <button type="button" aria-label="Parrot is squawking. Open Parrot" data-tip="Parrot is squawking" data-tip-focus onClick={() => openPhrasebook()}>
+        <button type="button" aria-label="Parrot is squawking. Open Parrot" data-tip="Parrot is squawking" data-tip-focus onClick={() => openPhrasebook('', 'en', 'languages')}>
           <Icon name="phrasebook" size={16} />
         </button>
       )}

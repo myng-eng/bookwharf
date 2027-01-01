@@ -49,11 +49,24 @@ export async function readiness(language: string): Promise<Model> {
 }
 
 type Monitor = (share: number) => void
+/** One session each, kept for the visit. Keyed by the browser object, so that a stand-in starts afresh. */
+const sessions = new WeakMap<object, Map<string, Promise<unknown>>>()
+function session<T>(owner: object, key: string, create: () => Promise<T>): Promise<T> {
+  const kept = sessions.get(owner) ?? new Map<string, Promise<unknown>>()
+  sessions.set(owner, kept)
+  let made = kept.get(key) as Promise<T> | undefined
+  if (!made) {
+    kept.set(key, made = create())
+    made.catch(() => kept.delete(key))
+  }
+  return made
+}
+
 async function through(from: string, to: Target, text: string, onProgress: Monitor) {
-  const translator = await api()!.create({
+  const translator = await session(api()!, `${from}>${to}`, () => api()!.create({
     ...pair(from, to),
     monitor: (m) => m.addEventListener('downloadprogress', (e) => onProgress((e as ProgressEvent).loaded)),
-  })
+  }))
   return (await translator.translate(text)).trim()
 }
 
@@ -71,18 +84,43 @@ interface Detector {
   availability(): Promise<Model>
   create(): Promise<{ detect(text: string): Promise<{ detectedLanguage: string; confidence?: number }[]> }>
 }
-/** The language of a text: told by its script where that is enough, else asked of the browser. Empty if unsure. */
-export async function detect(text: string): Promise<string> {
-  if (/[\u3040-\u30ff]/.test(text)) return 'ja'
-  if (/\p{Script=Hangul}/u.test(text)) return 'ko'
-  if (/\p{Script=Han}/u.test(text)) return 'zh-Hans'
-  if (/[ăđơưĂĐƠƯ\u1ea0-\u1ef9]/.test(text)) return 'vi'
-  const detector = (globalThis as { LanguageDetector?: Detector }).LanguageDetector
+const languageDetector = () => (globalThis as { LanguageDetector?: Detector }).LanguageDetector
+const detecting = (detector: Detector) => session(detector, '', () => detector.create())
+
+/** Call straight from a click: Chrome needs one to download the detector. */
+export function prepareDetector() {
+  const detector = languageDetector()
+  if (detector) void detecting(detector).catch(() => {})
+}
+
+/** Whether the text is mostly in the script that gave it away, not a few words quoted inside another language. */
+export function mostly(language: string, text: string) {
+  // Vietnamese is told by the word, as many of its letters are plain Latin ones.
+  if (language === 'vi') {
+    const words = text.match(/[\p{L}\p{M}]+/gu) ?? []
+    return words.filter((w) => /\p{M}|[đĐ]/u.test(w.normalize('NFD'))).length * 2 >= words.length
+  }
+  const letters = text.match(/\p{L}/gu) ?? []
+  return (text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー]/gu) ?? []).length * 2 >= letters.length
+}
+
+const byScript = (text: string) =>
+  /[\u3040-\u30ff]/.test(text) ? 'ja'
+  : /\p{Script=Hangul}/u.test(text) ? 'ko'
+  : /\p{Script=Han}/u.test(text) ? 'zh-Hans'
+  : /[ăđơưĂĐƠƯ\u1ea0-\u1ef9]/.test(text) ? 'vi' : ''
+
+/** The language of a text: told by its script where that is enough, else asked of the browser. Empty if unsure.
+    With `sure`, for translating unasked, a doubtful answer counts as none. */
+export async function detect(text: string, sure = false): Promise<string> {
+  const script = byScript(text)
+  if (script) return !sure || mostly(script, text) ? script : ''
+  const detector = languageDetector()
   try {
     if (!detector || (await detector.availability()) !== 'available') return ''
-    const [best] = await (await detector.create()).detect(text)
+    const [best] = await (await detecting(detector)).detect(text)
     // A guess from a few words is often wrong.
-    return best && (best.confidence ?? 1) > 0.6 ? best.detectedLanguage : ''
+    return best && (!sure || (best.confidence ?? 1) > 0.6) ? best.detectedLanguage : ''
   } catch {
     return ''
   }

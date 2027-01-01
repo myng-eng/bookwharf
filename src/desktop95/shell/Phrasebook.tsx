@@ -11,8 +11,9 @@ import { Parrot } from './Parrot'
 import { Select } from './Select'
 import { NO_TRANSLATOR, Roost } from './Translation'
 
-interface Asked { text: string; to: Target; n: number }
-export const openPhrasebook = (text = '', to: Target = 'en') => openWindow('phrasebook', JSON.stringify({ text, to, n: Date.now() }))
+type Tab = 'translate' | 'languages'
+interface Asked { text: string; to: Target; n: number; tab?: Tab }
+export const openPhrasebook = (text = '', to: Target = 'en', tab?: Tab) => openWindow('phrasebook', JSON.stringify({ text, to, tab, n: Date.now() }))
 const asked = (arg: string): Asked => {
   try {
     const v = JSON.parse(arg) as Asked
@@ -32,7 +33,7 @@ export function Phrasebook({ win, active }: { win: Win; active: boolean }) {
 
 function Book({ win, active }: { win: Win; active: boolean }) {
   const first = asked(win.arg)
-  const [tab, setTab] = useState<'translate' | 'languages'>('translate')
+  const [tab, setTab] = useState<Tab>(first.tab ?? 'translate')
   const [text, setText] = useState(first.text)
   const [to, setTo] = useState<Target>(first.to)
   const [from, setFrom] = useState('')
