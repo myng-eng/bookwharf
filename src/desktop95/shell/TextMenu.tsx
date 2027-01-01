@@ -61,8 +61,6 @@ function Replace() {
     <Dialog title="Parrot" onClose={keepText}>
       <div className="body">
         <p>Replace what is in this field?</p>
-        <p className="cut">Now: {box.value}</p>
-        <p className="cut">New: {line.text}</p>
         <div className="buttons center">
           <button type="button" className="button" onClick={replace}>Replace</button>
           <button type="button" className="button default" onClick={keepText}>Cancel</button>

@@ -173,7 +173,6 @@ u { text-underline-offset: 1px; }
 .dialog { margin: auto; width: 320px; padding: 3px; border: 0; background: var(--face); color: #000; box-shadow: var(--window); user-select: none; }
 .dialog::backdrop { background: transparent; }
 .dialog .body { display: grid; gap: 10px; padding: 10px 9px 7px; overflow-wrap: anywhere; }
-.dialog .body .cut { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
 .openwith label { display: grid; gap: 3px; }
 .openwith input:disabled { background: var(--face); }
 .openwith input:not([type]) { height: 21px; border: 0; box-shadow: var(--sunken); }
