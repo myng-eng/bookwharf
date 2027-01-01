@@ -39,6 +39,15 @@ export async function downloadModel(language: string, onProgress: (share: number
   })))
 }
 
+/** Whether a language can be put into English now. Unlike modelFor, the way back is not asked for. */
+export async function readiness(language: string): Promise<Model> {
+  try {
+    return await api()!.availability(pair(language))
+  } catch {
+    return 'unavailable'
+  }
+}
+
 type Monitor = (share: number) => void
 async function through(from: string, to: Target, text: string, onProgress: Monitor) {
   const translator = await api()!.create({
@@ -60,7 +69,7 @@ export async function translate(from: string, to: Target, text: string, onProgre
 
 interface Detector {
   availability(): Promise<Model>
-  create(): Promise<{ detect(text: string): Promise<{ detectedLanguage: string }[]> }>
+  create(): Promise<{ detect(text: string): Promise<{ detectedLanguage: string; confidence?: number }[]> }>
 }
 /** The language of a text: told by its script where that is enough, else asked of the browser. Empty if unsure. */
 export async function detect(text: string): Promise<string> {
@@ -71,7 +80,9 @@ export async function detect(text: string): Promise<string> {
   const detector = (globalThis as { LanguageDetector?: Detector }).LanguageDetector
   try {
     if (!detector || (await detector.availability()) !== 'available') return ''
-    return (await (await detector.create()).detect(text))[0]?.detectedLanguage ?? ''
+    const [best] = await (await detector.create()).detect(text)
+    // A guess from a few words is often wrong.
+    return best && (best.confidence ?? 1) > 0.6 ? best.detectedLanguage : ''
   } catch {
     return ''
   }

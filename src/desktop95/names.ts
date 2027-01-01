@@ -3,7 +3,7 @@
 import { type Book, type NameKind, isLatin } from './model'
 
 export const NAME_KINDS: Record<NameKind, string> = {
-  original: 'Original', vi: 'Vietnamese', en: 'English', roman: 'Romanized', other: 'Other', '': 'Unlabelled',
+  original: 'Original', vi: 'Vietnamese', en: 'English', roman: 'Romanized', ml: 'ML', other: 'Other', '': 'Unlabelled',
 }
 export type Field = 'title' | 'author'
 export interface Row { text: string; kind: NameKind; shown: boolean }
@@ -34,7 +34,7 @@ export function rowsOf(book: Book, field: Field): Row[] {
 export function withRows(book: Book, field: Field, rows: Row[]): Book {
   const { alts, kinds, shown } = FIELDS[field]
   const kept = rows.map((r) => ({ ...r, text: r.text.trim() })).filter((r, i, all) => r.text && all.findIndex((o) => o.text === r.text) === i)
-  const main = kept.find((r) => r.kind === 'original') ?? kept[0]
+  const main = kept.find((r) => r.kind === 'original') ?? kept.find((r) => r.kind !== 'ml') ?? kept[0]
   const picked = rows.find((r) => r.shown)?.text.trim()
   const next: Book = { ...book, [field]: main?.text ?? '', [alts]: kept.filter((r) => r !== main).map((r) => r.text) }
   if (kept.length) next[kinds] = Object.fromEntries(kept.map((r) => [r.text, r.kind]))
@@ -50,4 +50,29 @@ export function shownName(book: Book, field: Field): string {
   const picked = book[shown]
   if (picked && (picked === book[field] || book[alts].includes(picked))) return picked
   return book[field] || book[alts].find((a) => a.trim()) || ''
+}
+
+/** The English name the catalog already holds for a title or an author written some other way. */
+export function catalogEnglish(books: Book[], text: string): string | undefined {
+  for (const field of ['title', 'author'] as const) {
+    const { alts, kinds } = FIELDS[field]
+    for (const book of books) {
+      const names = [book[field], ...book[alts]]
+      if (!names.includes(text)) continue
+      const english = names.find((n) => n !== text && book[kinds]?.[n] === 'en')
+      if (english) return english
+    }
+  }
+}
+
+/** Languages written in Latin letters, so that a title in them can be in the language of its book. */
+const LATIN_WRITTEN = ['cs', 'da', 'de', 'es', 'fi', 'fr', 'hu', 'id', 'is', 'it', 'nl', 'no', 'pl', 'pt', 'ro', 'sv', 'tr', 'vi']
+
+/** The language the catalog gives a name as it was published. An author in Latin letters tells nothing. */
+export function catalogLanguage(books: Book[], text: string): string | undefined {
+  for (const book of books) {
+    const title = book.title === text || book.titleKinds?.[text] === 'original'
+    const author = book.author === text || book.authorKinds?.[text] === 'original'
+    if (isLatin(text) ? title && LATIN_WRITTEN.includes(book.language) : (title || author) && book.language) return book.language
+  }
 }

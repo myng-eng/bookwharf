@@ -1,5 +1,6 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icon, type IconName } from '../icons'
+import { scale } from '../wm'
 
 /** A row of a menu. With neither `run` nor `items` it is greyed out. `null` draws a line. */
 export type Entry = {
@@ -11,6 +12,8 @@ export type Entry = {
   items?: Entry[]
   checked?: boolean
   dot?: boolean
+  /** Somebody's own words: no letter is underlined, and a long line is cut short. */
+  plain?: boolean
 } | null
 
 export const Mnemonic = ({ text, at = 0 }: { text: string; at?: number }) => <>{text.slice(0, at)}<u>{text[at]}</u>{text.slice(at + 1)}</>
@@ -23,6 +26,14 @@ export function List({ items, onDone, onBack, icon = 16, className = '' }: {
   const ref = useRef<HTMLDivElement>(null)
   const rows = () => [...ref.current!.querySelectorAll<HTMLButtonElement>(':scope > .row > button:not(:disabled)')]
   useEffect(() => { (rows()[0] ?? ref.current)?.focus() }, [])
+  // A submenu with no room to the right opens to the left, and one too low moves up.
+  useLayoutEffect(() => {
+    const el = ref.current!
+    if (!el.classList.contains('sub')) return
+    const box = el.getBoundingClientRect()
+    if (box.right > innerWidth) Object.assign(el.style, { left: 'auto', right: '100%' })
+    if (box.bottom > innerHeight) el.style.marginTop = `${(innerHeight - box.bottom) / scale}px`
+  }, [])
   const onKeyDown = (e: KeyboardEvent) => {
     const all = rows()
     const at = all.indexOf(document.activeElement as HTMLButtonElement)
@@ -47,7 +58,7 @@ export function List({ items, onDone, onBack, icon = 16, className = '' }: {
               item.run!()
             }}>
             <span className="mark">{item.icon ? <Icon name={item.icon} size={icon} /> : item.checked ? '✓' : item.dot ? '•' : ''}</span>
-            <span className="text"><Mnemonic text={item.label} at={item.key} /></span>
+            {item.plain ? <span className="text cut">{item.label}</span> : <span className="text"><Mnemonic text={item.label} at={item.key} /></span>}
             <span className="arrow">{item.items ? '▶' : ''}</span>
           </button>
           {item.items && sub === i && <List items={item.items} onDone={onDone} className="sub"

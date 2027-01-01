@@ -73,7 +73,7 @@ const oneOf = <T extends string>(r: Raw, key: string, allowed: readonly T[]): T 
   return v
 }
 
-const KINDS: readonly NameKind[] = ['original', 'vi', 'en', 'roman', 'other', '']
+const KINDS: readonly NameKind[] = ['original', 'vi', 'en', 'roman', 'ml', 'other', '']
 function kinds(r: Raw, key: 'titleKinds' | 'authorKinds') {
   if (r[key] === undefined) return {}
   const entries = Object.entries(obj(r[key], `"${key}"`)).map(([name, kind]): [string, NameKind] => [name, KINDS.includes(kind as NameKind) ? (kind as NameKind) : ''])

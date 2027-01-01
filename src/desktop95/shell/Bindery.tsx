@@ -24,6 +24,9 @@ import { Frame } from './Frame'
 import { type Entry, MenuBar } from './Menu'
 import { Home, HomeFolder } from './Home'
 import { Packages } from './Packages'
+import { pastingML } from '../parrotry'
+import { PARROTS } from '../parrots'
+import { Parrot } from './Parrot'
 import { Select } from './Select'
 import { editEntries, textBox } from './TextMenu'
 import { DeckList, DeckTabs } from './DeckTabs'
@@ -79,9 +82,9 @@ function Names({ field, rows, language, fresh, onChange }: { field: Field; rows:
         <div className={fresh.includes(r.text) ? 'nrow isnew' : 'nrow'} key={i}>
           <button type="button" className="star" aria-pressed={r.shown} aria-label={`Show ${label.toLowerCase()} ${i + 1}`} data-tip="Show this one"
             onClick={() => onChange(rows.map((o, n) => ({ ...o, shown: n === i })))}>{r.shown ? '★' : '☆'}</button>
-          <Select label={`${label} ${i + 1} is`} value={r.kind} options={Object.entries(NAME_KINDS)} onChange={(v) => patch(i, { kind: v as Row['kind'] })} />
+          <Select label={`${label} ${i + 1} is`} value={r.kind} options={Object.entries(NAME_KINDS)} icons={{ ml: <Parrot code={language in PARROTS ? language : 'pt'} size={14} head /> }} onChange={(v) => patch(i, { kind: v as Row['kind'] })} />
           <input aria-label={`${label} ${i + 1}`} value={r.text} lang={r.kind === 'original' ? language || undefined : undefined}
-            data-first={(field === 'title' && i === 0) || undefined} onChange={(e) => patch(i, { text: e.target.value })} />
+            data-first={(field === 'title' && i === 0) || undefined} onChange={(e) => patch(i, { text: e.target.value, ...(pastingML() && r.kind !== 'original' && { kind: 'ml' }) })} />
           <button type="button" className="button x" aria-label={`Remove ${label.toLowerCase()} ${i + 1}`} disabled={rows.length === 1}
             onClick={() => { const left = rows.filter((_, n) => n !== i); onChange(r.shown ? left.map((o, n) => ({ ...o, shown: n === 0 })) : left) }}>✕</button>
         </div>

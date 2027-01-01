@@ -1,11 +1,13 @@
 // The drop-down list of the period. A browser's own list cannot be styled, so this draws one.
-import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { scale } from '../wm'
 
-export function Select({ value, options, onChange, label }: {
+export function Select({ value, options, onChange, label, icons = {} }: {
   value: string; options: (readonly [value: string, text: string])[]; onChange: (value: string) => void
   /** For a list with no visible label of its own. */
   label?: string
+  /** A small picture before the words of some options. */
+  icons?: Record<string, ReactNode>
 }) {
   const [open, setOpen] = useState(false)
   const [on, setOn] = useState(0)
@@ -90,14 +92,14 @@ export function Select({ value, options, onChange, label }: {
         onKeyDown={onKeyDown} onKeyUp={(e) => { if (e.key === ' ') e.preventDefault() }}
         // Safari does not focus a clicked button, and the list closes on losing focus.
         onClick={() => { button.current!.focus(); if (open) setOpen(false); else show() }}>
-        <span>{options[chosen]?.[1]}</span>
+        <span>{icons[options[chosen]?.[0] ?? '']}{options[chosen]?.[1]}</span>
       </button>
       {open && (
         <span ref={list} id={id} className="droplist" role="listbox" popover="manual" tabIndex={-1} onKeyDown={onKeyDown}
           onMouseDown={(e) => { if (e.target !== e.currentTarget) e.preventDefault() }} onClick={(e) => e.preventDefault()}>
           {options.map(([v, text], i) => (
             <span key={v} id={`${id}-${i}`} role="option" aria-selected={i === on}
-              onPointerMove={() => setOn(i)} onClick={() => { button.current!.focus(); pick(i) }}>{text}</span>
+              onPointerMove={() => setOn(i)} onClick={() => { button.current!.focus(); pick(i) }}>{icons[v]}{text}</span>
           ))}
         </span>
       )}

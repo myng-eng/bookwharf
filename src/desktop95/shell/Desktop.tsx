@@ -5,6 +5,7 @@ import { BOOK_DRAG, FOLDERS, type FolderId, type Item, fileName, isFolder } from
 import { Icon, type IconName } from '../icons'
 import type { Book } from '../model'
 import { shownName } from '../names'
+import { useSquawking } from '../parrotry'
 import { usePref } from '../prefs'
 import { banded } from '../select'
 import { store, useStore } from '../store'
@@ -17,6 +18,7 @@ import { Clipper, openClipper } from './Clipper'
 import { Dialog } from './Dialog'
 import { Phrasebook, openPhrasebook } from './Phrasebook'
 import { Sink } from './Locker'
+import { Squawk } from './Squawk'
 import { TextMenu } from './TextMenu'
 import { OpenAsk } from './openBooks'
 import { Tooltip } from './Tooltip'
@@ -302,12 +304,18 @@ const DISKS: Record<Status['state'], IconName> = {
 function Tray({ state }: { state: Status['state'] }) {
   const now = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
   const [time, setTime] = useState(now)
+  const squawking = useSquawking()
   useEffect(() => {
     const tick = setInterval(() => setTime(now()), 10_000)
     return () => clearInterval(tick)
   }, [])
   return (
     <div className="tray">
+      {squawking && (
+        <button type="button" aria-label="Parrot is squawking. Open Parrot" data-tip="Parrot is squawking" data-tip-focus onClick={() => openPhrasebook()}>
+          <Icon name="phrasebook" size={16} />
+        </button>
+      )}
       <button type="button" aria-label={`${SAVE_STATE[state]}. Open Network`} data-tip={SAVE_STATE[state]} data-tip-focus
         onClick={() => openWindow('network')}>
         <Icon name={DISKS[state]} size={16} />
@@ -373,6 +381,7 @@ export function Desktop() {
       <TextMenu />
       <OpenAsk />
       <Tooltip />
+      <Squawk />
       {!networkShown && !file && <SaveFailed onNetwork={() => openWindow('network')} />}
     </div>
   )

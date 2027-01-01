@@ -473,3 +473,14 @@ div.cover b { font-size: 13px; line-height: 16px; }
 }
 .tooltip { position: fixed; z-index: 10001; max-width: 220px; padding: 1px 4px; border: 1px solid #000; background: #ffffe1; color: #000; line-height: 13px; pointer-events: none; }
 ::selection { background: var(--navy); color: #fff; }
+
+/* Parrot's bubble, and the arrow with an hourglass while it thinks. */
+.squawk { position: fixed; z-index: 10001; max-width: 280px; padding: 4px 6px; border: 1px solid #000; background: #ffffe1; color: #000; pointer-events: none; }
+.squawk.asks { pointer-events: auto; }
+.squawk .parrot { display: inline-block; margin-right: 4px; vertical-align: -3px; }
+.squawk .said { line-height: 13px; overflow-wrap: anywhere; }
+.squawk .source { margin-top: 3px; padding-top: 2px; border-top: 1px dotted var(--shadow); color: #444; }
+.squawk .button { margin-top: 4px; }
+body.squawk-wait, body.squawk-wait * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath d='M1 1v14l3-3 2 5 3-1-2-5h4z' fill='%23fff' stroke='%23000'/%3E%3Cpath d='M13 10h9v2h-1v2l-2 2 2 2v2h1v2h-9v-2h1v-2l2-2-2-2v-2h-1z' fill='%23fff' stroke='%23000'/%3E%3Cpath d='M16 13h3l-1.500 2zM15 20h5v-1l-2.500-2-2.500 2z' fill='%23000080'/%3E%3C/svg%3E") 1 1, progress !important; }
+.menu .text.cut { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.dropdown .parrot, .droplist .parrot { display: inline-block; margin-right: 3px; vertical-align: -3px; }

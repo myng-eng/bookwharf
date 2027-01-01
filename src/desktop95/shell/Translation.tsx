@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { languageName } from '../model'
 import { PARROTS } from '../parrots'
+import { setSquawking, useSquawking } from '../parrotry'
 import { usePref } from '../prefs'
 import { useStore } from '../store'
 import { type Model, downloadModel, hasTranslator, isForeign, modelFor } from '../translate'
@@ -61,9 +62,18 @@ export function Roost() {
   const listed = useLanguages()
   // Ships located by hand, kept on this device.
   const [found, setFound] = usePref<string[]>('found', [])
-  if (!hasTranslator()) return <p>{NO_TRANSLATOR}</p>
+  const squawking = useSquawking()
+  const able = hasTranslator()
+  const toggle = (
+    <label className="check">
+      <input type="checkbox" checked={squawking && able} disabled={!able} onChange={(e) => setSquawking(e.target.checked)} />
+      Squawk automatically
+    </label>
+  )
+  if (!able) return <>{toggle}<p>{NO_TRANSLATOR}</p></>
   const codes = Object.keys(PARROTS).sort((a, b) => Number(!listed.includes(a)) - Number(!listed.includes(b)) || languageName(a).localeCompare(languageName(b)))
   return <>
+    {toggle}
     <p>Adopt a parrot once and it stays aboard this browser.</p>
     <ul className="roost">{codes.map((c) => <Bird key={c} code={c} located={listed.includes(c) || found.includes(c)} onLocate={() => setFound([...found, c])} />)}</ul>
   </>
