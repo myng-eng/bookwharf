@@ -1,8 +1,10 @@
 // The right-click menu on text, anywhere on the desktop.
 import { useEffect, useState } from 'react'
-import { pasteRecent, recentTranslations } from '../parrotry'
+import { flushSync } from 'react-dom'
+import { keepText, offerRecent, pasteRecent, recentTranslations, useReplacing } from '../parrotry'
 import { type Target, hasTranslator } from '../translate'
 import { scale } from '../wm'
+import { Dialog } from './Dialog'
 import { type Entry, List, useOutside } from './Menu'
 import { openPhrasebook } from './Phrasebook'
 
@@ -29,7 +31,7 @@ export function editEntries(box: Box | null, picked = '', selected = true): Entr
     { label: 'To English', run: to('en') },
     { label: 'To Vietnamese', run: to('vi') },
     null,
-    ...(recent.length ? [{ label: 'Recent translations', plain: true }, ...recent.map((r): Entry => ({ label: r.text, plain: true, run: () => pasteRecent(box!, r) })), null] : []),
+    ...(recent.length ? [{ label: 'Recent translations', plain: true }, ...recent.map((r): Entry => ({ label: r.text, plain: true, run: () => offerRecent(box!, r) })), null] : []),
     { label: 'Open Parrot...', run: () => openPhrasebook(words()) },
   ]
   return [
@@ -43,6 +45,31 @@ export function editEntries(box: Box | null, picked = '', selected = true): Entr
     null,
     { label: 'Parrot', icon: 'phrasebook', items: parrot },
   ]
+}
+
+/** The warning before a recent translation writes over what a field holds. */
+function Replace() {
+  const asking = useReplacing()
+  if (!asking) return null
+  const { box, line } = asking
+  const replace = () => {
+    // The box has to be gone before the field can take the keyboard.
+    flushSync(keepText)
+    pasteRecent(box, line)
+  }
+  return (
+    <Dialog title="Parrot" onClose={keepText}>
+      <div className="body">
+        <p>Replace what is in this field?</p>
+        <p className="cut">Now: {box.value}</p>
+        <p className="cut">New: {line.text}</p>
+        <div className="buttons center">
+          <button type="button" className="button" onClick={replace}>Replace</button>
+          <button type="button" className="button default" onClick={keepText}>Cancel</button>
+        </div>
+      </div>
+    </Dialog>
+  )
 }
 
 export function TextMenu() {
@@ -67,12 +94,13 @@ export function TextMenu() {
     document.addEventListener('contextmenu', onMenu)
     return () => document.removeEventListener('contextmenu', onMenu)
   }, [])
-  if (!at) return null
+  if (!at) return <Replace />
   const { box, start, end, picked } = at
   const items = editEntries(box, picked, !!(box ? box.value.slice(start, end) : picked))
-  return (
+  return (<>
     <div className="textmenu" ref={ref} style={{ left: at.x, top: at.y }} onContextMenu={(e) => e.preventDefault()}>
       <List items={items} onDone={() => setAt(null)} />
     </div>
-  )
+    <Replace />
+  </>)
 }

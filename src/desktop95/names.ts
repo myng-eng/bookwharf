@@ -15,7 +15,7 @@ export interface Row {
 /** What replaced a field: a translation into a language, or a name from the catalog. */
 export type Pasted = Target | 'catalog' | null
 
-/** A row after its text changed. `pasted` is set only when a translation replaced the whole of it. */
+/** A row after its text changed. `pasted` is set when a recent translation replaced it. */
 export function retype(row: Row, text: string, pasted: Pasted): Row {
   const { paste } = row
   // What the row was before any machine touched it.

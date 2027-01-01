@@ -26,15 +26,32 @@ export function remember(text: string, into?: Recent['into']) {
   if (line) recent = [{ text: line, into }, ...recent.filter((r) => r.text !== line)].slice(0, 5)
 }
 
+type Box = HTMLInputElement | HTMLTextAreaElement
+export interface Replacing { box: Box; line: Recent }
+/** The replacement being asked about, if one is. */
+let asking: Replacing | null = null
+function ask(next: Replacing | null) {
+  asking = next
+  listeners.forEach((f) => f())
+}
+export const useReplacing = () => useSyncExternalStore(subscribe, () => asking, () => null)
+export const keepText = () => ask(null)
+
+/** A recent translation takes the place of all that is in the field, asking first if that would lose something. */
+export function offerRecent(box: Box, line: Recent) {
+  if (box.value.trim() && box.value !== line.text) ask({ box, line })
+  else pasteRecent(box, line)
+}
+
 // A field's change is reported while execCommand runs, so a flag up for that long says where the text came from.
 let pasting: Pasted = null
 export const pasted = () => pasting
-export function pasteRecent(box: HTMLInputElement | HTMLTextAreaElement, { text, into }: Recent) {
+export function pasteRecent(box: Box, { text, into }: Recent) {
   box.focus()
-  // Added to other words, it says nothing about the field as a whole.
-  const whole = box.selectionStart === 0 && box.selectionEnd === box.value.length
-  pasting = whole ? (into ?? 'catalog') : null
+  box.select()
+  pasting = into ?? 'catalog'
   try {
+    // Typed in, not assigned, so that the form and Undo both see it.
     document.execCommand('insertText', false, text)
   } finally {
     pasting = null
