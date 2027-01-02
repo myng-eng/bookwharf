@@ -185,7 +185,7 @@ const startEntries = (documents: Entry[]): Entry[] => [
     { label: 'Taskbar...', icon: 'app' },
   ] },
   { label: 'Find', icon: 'find', items: startLines('Find') },
-  { label: 'Help', icon: 'help' },
+  { label: 'Help', icon: 'help', run: () => openWindow('help') },
   { label: 'Run...', icon: 'run' },
   null,
   { label: 'Shut Down...', key: 2, icon: 'shutdown' },

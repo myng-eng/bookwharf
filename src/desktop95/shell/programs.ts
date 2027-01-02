@@ -64,6 +64,8 @@ const list = {
     caption: (arg, books) => ({ title: propertiesTitle(books.find((b) => b.id === arg)), icon: 'bk' }) },
   award: { title: 'Properties', icon: 'awd', size: [460, 400], sheet: true, each: true,
     caption: (arg, _, awards) => ({ title: awardSheetTitle(awards.find((a) => a.id === arg)), icon: 'awd' }) },
+  help: { title: 'Help Topics', icon: 'help', size: [380, 390], sheet: true },
+  topic: { title: 'Bookwharf Help', icon: 'help', size: [380, 320] },
   sink: { title: 'Deleting...', icon: 'bin', size: [360, 186], sheet: true },
 } satisfies Record<string, Program>
 

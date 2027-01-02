@@ -40,6 +40,13 @@ if (waiting?.book) {
 takeAddress()
 addEventListener('hashchange', takeAddress)
 
+// F1 opens Help here, not the browser's own help page.
+addEventListener('keydown', (e) => {
+  if (e.key !== 'F1') return
+  e.preventDefault()
+  openWindow('help')
+})
+
 export function App() {
   useEffect(watchPage, [])
   return <Desktop />

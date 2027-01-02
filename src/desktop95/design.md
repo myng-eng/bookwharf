@@ -40,6 +40,7 @@ Only the wording changes: code, saved files and this document's Data section kee
 - **Desktop:** teal. My Computer, Network Neighborhood, Davy Jones' Locker, Books, Awards, Carrier Gull, Pollyglot, Dragnet. Icons sit one to a grid cell (`shell/desktop.ts`): a dragged one follows the pointer as a faded copy and snaps to the nearest free cell when let go. A box dragged over empty space, on the desktop, in a folder or in Explorer, selects what it touches (`ui/Band.tsx`), and dragging one selected desktop icon moves them all. Right click has Arrange Icons (by Name, by Type, Auto Arrange) and Line up Icons. Double click or Enter opens. A selected name is dithered blue with a dotted edge.
 - **Taskbar:** Start, one button per window, a tray with the clock and a floppy disk that marks the save state and opens Network. Right-click: Cascade, Minimize All Windows.
 - **Start menu:** a grey side banner reading "Desktop 95"; Programs, Documents, Settings, Find, Help, Run, Shut Down. Documents lists the last 12 books opened or saved on this device.
+- **Help:** F1, Start, Help, or a Help menu. Modelled on the 1995 Help Topics window: Contents (books that open to topics) and Find (the topics holding the words typed), then a topic window with Help Topics and Back. The text is in `core/help.ts`: keep it true to what the programs do. About in a folder's Help menu is a small box.
 - **Find:** Start, Find, or Tools in Explorer. Find Now lists books by any title or author, ships' included, without accents. Double click opens one in The Chart Room.
 
 ## Windows

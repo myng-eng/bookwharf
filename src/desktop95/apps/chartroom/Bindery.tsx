@@ -308,7 +308,7 @@ export function Bindery({ win, active }: { win: Win; active: boolean }) {
       ...open.slice(0, 9).map((k): Entry => ({ label: fileOf(recordFor(k)), dot: k === id, run: () => activate(k) })),
       ...(open.length > 9 ? [null, { label: 'More Books...', run: () => setAsking({ kind: 'list' }) }] : []),
     ] : [{ label: '(Empty)' }] },
-    { label: 'Help', items: [{ label: 'About the Chart Room', run: () => setAsking({ kind: 'about' }) }] },
+    { label: 'Help', items: [{ label: 'Help Topics', run: () => openWindow('help') }, null, { label: 'About the Chart Room', run: () => setAsking({ kind: 'about' }) }] },
   ]
   const onKeys = (e: KeyboardEvent) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {

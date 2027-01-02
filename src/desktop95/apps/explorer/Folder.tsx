@@ -13,6 +13,7 @@ import { useBand } from '../../ui/Band'
 import { fileCommands, sheetOf, useFileMenu } from '../../shell/FileMenu'
 import { openBooks } from '../chartroom/openBooks'
 import { Frame } from '../../shell/Frame'
+import { About } from '../help/About'
 import { Select } from '../../ui/Select'
 import { type Entry, MenuBar } from '../../ui/Menu'
 
@@ -37,6 +38,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
   const [order, setOrder] = useState<{ by: Order; reverse: boolean }>({ by: 'name', reverse: false })
   const [selection, setSelection] = useState<Selection>(NONE)
   const before = useRef<string[]>([])
+  const [about, setAbout] = useState(false)
   const band = useBand('[data-band]', (hits) => setSelection({ ids: banded(before.current, hits), anchor: hits[0] ?? '' }), (hits, pane) => {
     // Delete and Enter then work on what was boxed.
     const hit = hits[0] === undefined ? undefined : pane.querySelector<HTMLElement>(`[data-band="${CSS.escape(hits[0])}"]`)
@@ -85,7 +87,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
       { label: 'Options...' },
     ] },
     ...(explorer ? [{ label: 'Tools', items: [{ label: 'Find', run: () => openWindow('find') }, { label: 'Go to...' }] as Entry[] }] : []),
-    { label: 'Help', items: [{ label: 'Help Topics' }, null, { label: 'About' }] },
+    { label: 'Help', items: [{ label: 'Help Topics', run: () => openWindow('help') }, null, { label: 'About', run: () => setAbout(true) }] },
   ]
 
   // Arrows walk the files and Shift extends. Enter opens, Backspace goes up.
@@ -214,6 +216,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
       )}
     </Frame>
     {file.element}
+    {about && <About onClose={() => setAbout(false)} />}
     </>
   )
 }
