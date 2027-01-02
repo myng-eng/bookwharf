@@ -8,7 +8,7 @@ A mid-1990s desktop, reproduced at its own pixel sizes. Bookwharf shows in the `
 
 **Theme follows function:** programs and things may have pirate names, but instructions, errors and help say plainly what happens. A joke never stands in for information.
 
-**Artwork:** all drawn for this app. No Microsoft icons, logos or banner. The pictures and later icons are shown as 1995 bitmaps: a picture pixel to a screen pixel in the 16 VGA colours, with sky, sea and wood checked (`ui/pixel.ts`, `ui/Pixels.tsx`). Nothing is stretched to fit; the galleon is drawn at each size it is used (`ui/ship.ts`).
+**Artwork:** all drawn for this app. No Microsoft icons, logos or banner. The pictures are shown as 1995 bitmaps: a picture pixel to a screen pixel in the 16 VGA colours, with sky, sea and wood checked (`ui/pixel.ts`, `ui/Pixels.tsx`). Nothing is stretched to fit; the galleon is drawn at each size it is used (`ui/ship.ts`).
 
 ## Theme
 
@@ -33,7 +33,25 @@ Only the wording changes: code, saved files and this document's Data section kee
 - Tokens and bevels follow the [Retro UI kit](https://uicookies.com/retro-css/) by uiCookies, with a flat navy title bar and 16 by 14px caption buttons. Values are in `src/desktop95/win95.css`.
 - 11px pixel MS Sans Serif recreation from [98.css](https://github.com/jdan/98.css) (MIT).
 - The whole screen is enlarged so that one of its pixels covers 1, 2 or 3 screen pixels, as many as leave at least 800 by 500. Browser zoom keeps that size until the scale would drop under 1, and zooming further enlarges (`scaleFor` in `src/desktop95/shell/wm.ts`).
-- Icons are on a 32px grid in `src/desktop95/ui/icons.tsx`.
+- Icons follow the rules under Icons.
+
+## Icons
+
+Draw every new icon with the kit in `ui/iconkit.ts`, which applies the first four rules by itself. Large ones (32px) go in `ui/large.ts`, small ones (16px) in `ui/icons.tsx`.
+
+1. **Grid:** 32 by 32, whole pixels, no smoothing. The drawing fills 24 pixels or more one way.
+2. **Colour:** the 16 VGA colours only. A colour in between is a check of two, such as `YW` for a folder.
+3. **Light:** from the top left, always. Each solid has a soft edge and a lit side there, a shaded side and a black edge at the bottom right. No cast shadows, glows or gradients.
+4. **Material:** say what a thing is made of (`metal`, `paper`, `card`, `wood`, `brass`, `leather`, `glass`...) and take its colours from `MATERIALS`. Do not pick colours for one icon. A new material needs a line there.
+5. **Parts:** reuse `page`, `book`, `folder`, `monitor` and `lens`, so that a page looks the same in every icon. A file type is a page with its mark on it. A group of things is a folder with a badge at the bottom right.
+6. **Idea:** one object, or one object and one badge, that says what the program does. Pirate things where the program has a pirate name, office things elsewhere. No words, and nothing invented after 1995.
+7. **View:** straight from the front. Only thin things such as a map or a lens handle may slope.
+8. **Small version:** the same object and main colours with less in it: no checks, no lines of writing thinner than 2 grid pixels. It has to read in the taskbar.
+9. **Ours:** never traced or copied from Microsoft or another project.
+
+To make one: `icon().folder().slab(13, 13, 18, 17, 'metal')`, then look at it at 32px and at five times that, beside its neighbours, on teal and on white. `ui/iconkit.test.ts` checks what can be counted. Toolbar symbols (`TOOLS`) and caption glyphs stay flat 16px symbols, and the floppy of the tray stays small only.
+
+To ask an AI for one: "Draw a 32px icon for <program> with ui/iconkit.ts, following Icons in design.md. It shows <object>, made of <material>, with <badge>. Show it beside three icons we have."
 
 ## Screen
 

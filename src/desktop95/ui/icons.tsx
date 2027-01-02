@@ -1,7 +1,9 @@
-// Every icon is drawn for this app on a 32px grid. None is taken from Microsoft.
+// Every icon is drawn for this app. None is taken from Microsoft. Those shown at 32px are in large.ts; these are
+// the plainer 16px ones, drawn on the same grid, and stand in for a large one that is not drawn yet.
 import { contents } from '../core/files'
 import { at, box, flying, p, r } from './gull'
 import { chest } from './locker'
+import { LARGE } from './large'
 import { net } from './net'
 import { SOLID } from './pixel'
 import { Bitmap } from './Pixels'
@@ -111,10 +113,12 @@ export type IconName = keyof typeof ICONS
 
 /** The later icons, drawn with slopes and curves, are painted down to bitmaps in the 16 colours. */
 const PAINTED: IconName[] = ['courier', 'bindery', 'phrasebook', 'clipper', 'bin', 'chest']
-const Drawn = ({ name, size }: { name: IconName; size: 16 | 32 }) => (PAINTED.includes(name)
-  ? <Bitmap className="ico" width={size} height={size} inks={SOLID} layer={{ art: ICONS[name], view: [0, 0, 32, 32] }} />
-  : <svg className="ico" width={size} height={size} viewBox="0 0 32 32" shapeRendering="crispEdges" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[name] }} />
-)
+const svg = (art: string, size: 16 | 32) => <svg className="ico" width={size} height={size} viewBox="0 0 32 32" shapeRendering="crispEdges" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} />
+function Drawn({ name, size }: { name: IconName; size: 16 | 32 }) {
+  if (size === 32 && name in LARGE) return svg(LARGE[name as keyof typeof LARGE].art, size)
+  if (PAINTED.includes(name)) return <Bitmap className="ico" width={size} height={size} inks={SOLID} layer={{ art: ICONS[name], view: [0, 0, 32, 32] }} />
+  return svg(ICONS[name], size)
+}
 
 /** The Locker's chest opens when it holds something. */
 function Locker({ size }: { size: 16 | 32 }) {
