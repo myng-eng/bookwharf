@@ -81,7 +81,7 @@ function Book({ win, active }: { win: Win; active: boolean }) {
   const languages = Object.keys(LANGUAGES).filter((c) => c !== 'other').sort((a, b) => languageName(a).localeCompare(languageName(b)))
   return (
     <Frame win={win} title="Pollyglot" icon="phrasebook" active={active}>
-      <form onSubmit={(e) => { e.preventDefault(); void run(from, to, text) }}>
+      <form className="polly" onSubmit={(e) => { e.preventDefault(); void run(from, to, text) }}>
         <Tabs tabs={{ translate: <><Icon name="speech" size={16} />Translate</>, languages: <><Icon name="world" size={16} />Flock</> }} value={tab} onChange={setTab} />
         <div className="page" role="tabpanel">
           {tab === 'languages' ? <Roost /> : !hasTranslator() ? <p>{NO_TRANSLATOR}</p> : <>
