@@ -18,3 +18,22 @@ export function Parrot({ code, size, atSea, head }: { code: string; size: number
     </svg>
   )
 }
+
+/** No parrot in particular, dotted where one will perch. */
+export function NoParrot({ size }: { size: number }) {
+  const grid = pixels({ tail: 'long', crest: 'tuft', beak: 'hook' })
+  const dots = new Set<string>()
+  grid.forEach((row, y) => row.forEach((slot, x) => {
+    // Every other pixel of a straight edge; a slanted one already reads as dots.
+    if (slot === 'line' && !dots.has(`${x - 1} ${y}`) && !dots.has(`${x} ${y - 1}`)) dots.add(`${x} ${y}`)
+  }))
+  return (
+    <svg className="parrot" width={size} height={size} viewBox={`0 0 ${SIZE} ${SIZE}`} shapeRendering="crispEdges" fill="#404040" aria-hidden="true">
+      {[...dots].map((at) => {
+        const [x, y] = at.split(' ')
+        return <rect key={at} x={x} y={y} width={1} height={1} />
+      })}
+      <rect x={20} y={8} width={2} height={2} />
+    </svg>
+  )
+}
