@@ -32,7 +32,7 @@ export function editEntries(box: Box | null, picked = '', selected = true): Entr
     { label: 'To Vietnamese', run: to('vi') },
     null,
     ...(recent.length ? [{ label: 'Recent', plain: true }, ...recent.map((r): Entry => ({ label: r.text, plain: true, run: () => offerRecent(box!, r) })), null] : []),
-    { label: 'Open Parrot...', run: () => openPhrasebook(words()) },
+    { label: 'Open Pollyglot...', run: () => openPhrasebook(words()) },
   ]
   return [
     { label: 'Undo', run: writable ? () => edit('undo') : undefined },
@@ -43,7 +43,7 @@ export function editEntries(box: Box | null, picked = '', selected = true): Entr
     null,
     { label: 'Select All', key: 7, run: box ? () => { box.focus(); box.select() } : undefined },
     null,
-    { label: 'Parrot', icon: 'phrasebook', items: parrot },
+    { label: 'Pollyglot', icon: 'phrasebook', items: parrot },
   ]
 }
 
@@ -58,7 +58,7 @@ function Replace() {
     pasteRecent(box, line)
   }
   return (
-    <Dialog title="Parrot" onClose={keepText}>
+    <Dialog title="Pollyglot" onClose={keepText}>
       <div className="body">
         <p>Replace the text in this field?</p>
         <div className="buttons center">

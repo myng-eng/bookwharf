@@ -134,7 +134,7 @@ export function Squawk() {
           put({ ...at, text: `${PARROTS[at.code].name} is aboard.`, state: 'done' })
           if (!document.querySelector('.squawk:hover')) closing = window.setTimeout(hide, 2500)
         },
-          () => { if (mine === turn) put({ ...at, text: 'Download failed. Retry in Parrot.', state: 'failed' }) })
+          () => { if (mine === turn) put({ ...at, text: 'Download failed. Retry in Pollyglot.', state: 'failed' }) })
     }
     api.current = { adopt, hold, leave }
 

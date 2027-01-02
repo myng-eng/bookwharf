@@ -38,7 +38,7 @@ const ICONS: { id: string; label: string; icon: IconName; run: () => void }[] = 
   { id: 'awards', label: 'Awards', icon: 'folder', run: () => openWindow('folder', 'awards') },
   { id: 'bindery', label: 'Chart Room', icon: 'bindery', run: () => openBindery() },
   { id: 'courier', label: 'Carrier Gull', icon: 'courier', run: openCourier },
-  { id: 'phrasebook', label: 'Parrot', icon: 'phrasebook', run: () => openPhrasebook() },
+  { id: 'phrasebook', label: 'Pollyglot', icon: 'phrasebook', run: () => openPhrasebook() },
   { id: 'clipper', label: 'Dragnet', icon: 'clipper', run: openClipper },
 ]
 // Arrange Icons leaves these first, whatever the order, then folders, then programs.
@@ -180,7 +180,7 @@ const startEntries = (documents: Entry[]): Entry[] => [
     { label: 'MS-DOS Prompt', icon: 'terminal' },
     { label: 'Explorer', icon: 'explorer', run: () => openWindow('explorer', 'books') },
     { label: 'Carrier Gull', icon: 'courier', run: openCourier },
-    { label: 'Parrot', icon: 'phrasebook', run: () => openPhrasebook() },
+    { label: 'Pollyglot', icon: 'phrasebook', run: () => openPhrasebook() },
     { label: 'Chart Room', icon: 'bindery', run: () => openBindery() },
     { label: 'Dragnet', icon: 'clipper', run: openClipper },
   ] },
@@ -205,7 +205,7 @@ const PROGRAMS = {
   flight: { title: 'Receiving Crate', icon: 'courier' },
   sink: { title: 'Deleting...', icon: 'bin' },
   bindery: { title: 'Chart Room', icon: 'bindery' },
-  phrasebook: { title: 'Parrot', icon: 'phrasebook' },
+  phrasebook: { title: 'Pollyglot', icon: 'phrasebook' },
   clipper: { title: 'Dragnet', icon: 'clipper' },
   find: { title: 'Find: All Files', icon: 'find' },
   properties: { title: 'Properties', icon: 'bk' },
@@ -312,7 +312,7 @@ function Tray({ state }: { state: Status['state'] }) {
   return (
     <div className="tray">
       {squawking && (
-        <button type="button" aria-label="Translate on hover is on. Open Parrot" data-tip="Translate on hover is on" data-tip-focus onClick={() => openPhrasebook()}>
+        <button type="button" aria-label="Translate on hover is on. Open Pollyglot" data-tip="Translate on hover is on" data-tip-focus onClick={() => openPhrasebook()}>
           <Icon name="phrasebook" size={16} />
         </button>
       )}

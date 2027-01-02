@@ -1,5 +1,5 @@
 // Carrier Gull: brings a page from the web into the catalog. Setup first, then the program and its settings.
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useRef, useState, type ReactNode } from 'react'
 import { bookmarklet } from '../amazon'
 import { SOURCES } from '../courier'
 import { Icon } from '../icons'
@@ -187,7 +187,7 @@ export function Courier({ win, active }: { win: Win; active: boolean }) {
   )
 }
 
-export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: Record<T, string>; value: T; onChange: (tab: T) => void }) {
+export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: Record<T, ReactNode>; value: T; onChange: (tab: T) => void }) {
   const keys = Object.keys(tabs) as T[]
   const onKeyDown = (e: KeyboardEvent) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0

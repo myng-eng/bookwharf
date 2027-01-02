@@ -195,9 +195,11 @@ u { text-underline-offset: 1px; }
 /* Property sheets: tabs over a raised page, OK, Cancel and Apply under it. */
 .frame.sheet > form { min-height: 0; overflow: auto; }
 .titlebar .icon:disabled { color: #000; font-weight: 700; }
-.tabs { display: flex; padding: 6px 6px 0; position: relative; z-index: 1; }
+/* Started 1px in from the page, so that the selected first tab, which is wider, lines up with its edge. */
+.tabs { display: flex; padding: 6px 7px 0; position: relative; z-index: 1; }
 .tabs span, .tabs button { padding: 4px 9px 5px; margin-bottom: -2px; background: var(--face); box-shadow: inset 1px 1px #fff, inset -1px 0 #0a0a0a, inset -2px 0 #808080; }
 .tabs button { margin: 2px 0 0; padding: 3px 9px 4px; }
+.tabs .ico { display: inline-block; margin-right: 4px; vertical-align: -4px; }
 .tabs button[aria-selected='true'] { margin: 0 -1px -2px; padding: 4px 10px 6px; position: relative; }
 .page { display: flex; flex-direction: column; gap: 10px; min-height: 250px; margin: 0 6px; padding: 10px; box-shadow: var(--window); }
 .intro { display: flex; align-items: center; gap: 10px; }
