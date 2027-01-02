@@ -41,6 +41,7 @@ Only the wording changes: code, saved files and this document's Data section kee
 - **Taskbar:** Start, one button per window, a tray with the clock and a floppy disk that marks the save state and opens Network. Right-click: Cascade, Tile Horizontally (one above the other), Tile Vertically (side by side), Minimize All Windows. Tiling leaves property sheets and minimized windows alone.
 - **Start menu:** a grey side banner reading "Desktop 95"; Programs, Documents, Settings, Find, Help, Run, Shut Down. Documents lists the last 12 books opened or saved on this device.
 - **Keys:** F3 opens Find and Ctrl+Esc the Start menu (Windows itself keeps Ctrl+Esc). In an open menu an underlined letter chooses its line, Left and Right go along a menu bar, and Alt with a letter opens that menu of the active window. Only F3 is taken while typing in a field.
+- **Run:** Start, Run. A program or folder by its name, or a book by its title: one match opens in The Chart Room, several open Find.
 - **Find:** Start, Find, or Tools in Explorer. Find Now lists books by any title or author, ships' included, without accents. Double click opens one in The Chart Room.
 
 ## Windows

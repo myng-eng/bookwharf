@@ -188,7 +188,7 @@ const startEntries = (documents: Entry[]): Entry[] => [
   ] },
   { label: 'Find', icon: 'find', items: startLines('Find') },
   { label: 'Help', icon: 'help' },
-  { label: 'Run...', icon: 'run' },
+  { label: 'Run...', icon: 'run', run: () => openWindow('run') },
   null,
   { label: 'Shut Down...', key: 2, icon: 'shutdown' },
 ]

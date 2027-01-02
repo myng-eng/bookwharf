@@ -52,6 +52,7 @@ const list = {
   explorer: { title: 'Explorer', icon: 'explorer', size: [760, 420], arg: 'books',
     caption: (arg) => ({ title: `Exploring - ${folder(arg).name}`, icon: 'explorer' }), start: { place: 'Programs', order: 1 } },
   find: { title: 'Find: All Files', icon: 'find', size: [460, 340], start: { place: 'Find', label: 'Files or Folders...' } },
+  run: { title: 'Run', icon: 'run', size: [347, 170], sheet: true },
   network: { title: 'Network', icon: 'network', size: [366, 420], sheet: true, help: true },
   backup: { title: 'Backup', icon: 'backup', size: [366, 330], sheet: true, help: true },
   setup: { title: 'Carrier Gull Setup', icon: 'courier', size: [500, 350],

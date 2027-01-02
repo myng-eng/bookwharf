@@ -30,4 +30,4 @@ The desktop keeps its own files. What is added or changed in the main app after 
 
 ## In the desktop itself
 
-Greyed out or empty until built, in folder windows: New, Rename, Undo, Cut, Copy, Paste, Help, Run, Shut Down, Taskbar settings, MS-DOS Prompt. Deleting an award is also not there. A .tre file drags only onto The Chart Room, not between folders.
+Greyed out or empty until built, in folder windows: New, Rename, Undo, Cut, Copy, Paste, Help, Shut Down, Taskbar settings, MS-DOS Prompt. Deleting an award is also not there. A .tre file drags only onto The Chart Room, not between folders.

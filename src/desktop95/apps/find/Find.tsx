@@ -1,12 +1,12 @@
 // Start, Find: every book with these words in a title or author.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BOOK_DRAG, type Item, fileName } from '../../core/files'
 import { Icon } from '../../ui/icons'
 import { AVAILABILITY, availability } from '../../core/model'
 import { shownName } from '../../core/names'
 import { findBooks } from '../../core/search'
 import { useStore } from '../../core/store'
-import type { Win } from '../../shell/wm'
+import { type Win, setArg } from '../../shell/wm'
 import { openBindery } from '../chartroom/openBooks'
 import { useFileMenu } from '../../shell/FileMenu'
 import { Frame } from '../../shell/Frame'
@@ -16,6 +16,13 @@ export function Find({ win, active }: { win: Win; active: boolean }) {
   const [query, setQuery] = useState('')
   const [asked, setAsked] = useState<string | null>(null)
   const [picked, setPicked] = useState('')
+  // Run hands over what was typed there, once.
+  useEffect(() => {
+    if (!win.arg) return
+    setQuery(win.arg)
+    setAsked(win.arg)
+    setArg(win.key, '')
+  }, [win.arg])
   const file = useFileMenu((item) => openBindery(item.id))
   const found = asked === null ? [] : findBooks(data.books.records, asked)
     .map((b) => ({ book: b, name: fileName(shownName(b, 'title'), 'bk') }))
