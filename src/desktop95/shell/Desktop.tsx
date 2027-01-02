@@ -9,7 +9,7 @@ import { usePref } from '../core/prefs'
 import { banded } from '../core/select'
 import { store, useStore } from '../core/store'
 import type { Status } from '../core/sync'
-import { type Win, area, cascadeAll, focusWindow, minimize, minimizeAll, openWindow, rescale, scale, strayed, topOf, useWindows } from './wm'
+import { type Win, area, canTile, cascadeAll, focusWindow, minimize, minimizeAll, openWindow, rescale, scale, strayed, tileAll, topOf, useWindows } from './wm'
 import { useBand } from '../ui/Band'
 import { Dialog } from '../ui/Dialog'
 import { Squawk } from '../apps/pollyglot/Squawk'
@@ -259,8 +259,8 @@ function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
         <div className="taskmenu" ref={menuRef} style={{ left: menu.x }}>
           <List onDone={() => setMenu(null)} items={[
             { label: 'Cascade', run: windows.length ? cascadeAll : undefined },
-            { label: 'Tile Horizontally', key: 5 },
-            { label: 'Tile Vertically', key: 5 },
+            { label: 'Tile Horizontally', key: 5, run: windows.some(canTile) ? () => tileAll('horizontal') : undefined },
+            { label: 'Tile Vertically', key: 5, run: windows.some(canTile) ? () => tileAll('vertical') : undefined },
             { label: 'Minimize All Windows', run: windows.some((w) => !w.min) ? minimizeAll : undefined },
             null,
             { label: 'Properties', key: 1 },

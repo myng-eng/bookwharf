@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MIN_SIZE, cascade, fit, fitted, opened, resize, scaleFor, strayed, topOf } from './wm'
+import { MIN_SIZE, cascade, fit, fitted, opened, resize, scaleFor, strayed, tile, topOf } from './wm'
 
 const area = { w: 1200, h: 700 }
 
@@ -51,6 +51,34 @@ describe('windows', () => {
     let list = opened(opened([], 'folder', 'books', area), 'folder', 'awards', area)
     list = cascade(list.map((w) => ({ ...w, max: true, min: true })), area)
     expect(list.map((w) => [w.x, w.min, w.max])).toEqual([[8, false, false], [30, false, false]])
+  })
+  it('tiles what shows, one above the other or side by side', () => {
+    const three = ['books', 'awards', 'c'].reduce((l, id) => opened(l, 'folder', id, area), opened([], 'network', '', area))
+    const list = three.map((w) => (w.arg === 'c' ? { ...w, min: true } : { ...w, max: true }))
+    const box = (l: typeof list) => l.map((w) => [w.x, w.y, w.w, w.h])
+    const over = tile(list, area, 'horizontal')
+    expect(box(over).slice(1, 3)).toEqual([[0, 0, 1200, 350], [0, 350, 1200, 350]])
+    expect(box(tile(list, area, 'vertical')).slice(1, 3)).toEqual([[0, 0, 600, 700], [600, 0, 600, 700]])
+    // The sheet and the minimized window are left as they were.
+    expect([over[0], over[3]]).toEqual([list[0], list[3]])
+    expect(over[1].max).toBe(false)
+  })
+  it('never tiles a window smaller than it may be', () => {
+    const room = { w: 800, h: 450 }
+    const many = (n: number) => Array.from({ length: n }, (_, i) => String(i)).reduce((l, id) => opened(l, 'folder', id, room), opened([], 'folder', 'x', room))
+    for (const how of ['horizontal', 'vertical'] as const) {
+      for (const n of [4, 11, 19]) {
+        for (const w of tile(many(n), room, how)) {
+          expect(w.w).toBeGreaterThanOrEqual(MIN_SIZE.w)
+          expect(w.h).toBeGreaterThanOrEqual(MIN_SIZE.h)
+          expect(w.x + w.w).toBeLessThanOrEqual(room.w)
+          expect(w.y + w.h).toBeLessThanOrEqual(room.h)
+        }
+      }
+    }
+    // Five stacked in room for three go into two columns, which fill the screen.
+    const five = tile(many(4), room, 'horizontal')
+    expect(five.reduce((sum, w) => sum + w.w * w.h, 0)).toBe(room.w * room.h)
   })
   it('enlarges by whole screen pixels and leaves at least 800 by 500', () => {
     expect([scaleFor(1920, 1080, 1), scaleFor(1440, 800, 1), scaleFor(1440, 800, 2), scaleFor(1024, 700, 1)]).toEqual([2, 1, 1.5, 1])

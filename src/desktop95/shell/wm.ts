@@ -86,6 +86,39 @@ export function cascade(list: Win[], area: Area): Win[] {
   })
 }
 
+/** "horizontal" lays windows one above the other, "vertical" side by side, as 1995 named them. */
+export type Tiling = 'horizontal' | 'vertical'
+export const canTile = (w: Win) => !w.min && !isSheet(w.app)
+
+/**
+ * Shares the screen among the windows that show, leaving minimized ones and property sheets alone. When
+ * they would get smaller than a window may be, they go into more columns (or rows); past what the screen
+ * holds at that size, they overlap.
+ */
+export function tile(list: Win[], area: Area, how: Tiling): Win[] {
+  const tiled = list.filter(canTile)
+  const stacked = how === 'horizontal'
+  // "Along" is the way the windows follow each other, "across" the other way.
+  const along = stacked ? area.h : area.w, across = stacked ? area.w : area.h
+  const leastAlong = stacked ? MIN_SIZE.h : MIN_SIZE.w, leastAcross = stacked ? MIN_SIZE.w : MIN_SIZE.h
+  const most = Math.max(1, Math.floor(along / leastAlong))
+  const strips = Math.ceil(tiled.length / most)
+  const rects = new Map<string, Rect>()
+  let next = 0
+  for (let s = 0; s < strips; s++) {
+    // Later strips take the ones left over.
+    const count = Math.floor((tiled.length + s) / strips)
+    const from = Math.round((s * across) / strips), to = Math.round(((s + 1) * across) / strips)
+    for (let i = 0; i < count; i++) {
+      const start = Math.round((i * along) / count), end = Math.round(((i + 1) * along) / count)
+      const size = Math.max(to - from, leastAcross), length = Math.max(end - start, leastAlong)
+      const at = Math.max(0, Math.min(from, across - size))
+      rects.set(tiled[next++].key, stacked ? { x: at, y: start, w: size, h: length } : { x: start, y: at, w: length, h: size })
+    }
+  }
+  return list.map((w) => (rects.has(w.key) ? { ...w, max: false, ...rects.get(w.key)! } : w))
+}
+
 /** How much the whole screen is enlarged. Pointer positions and the viewport are divided by it. */
 export let scale = 1
 /** No screen is drawn with more than this many of its pixels to one of the desktop's. */
@@ -143,5 +176,6 @@ export const toggleMax = (key: string) => patch(key, { max: !windows.find((w) =>
 export const place = (key: string, rect: Rect) => patch(key, fit(rect, area()))
 export const minimizeAll = () => set(windows.map((w) => ({ ...w, min: true })))
 export const cascadeAll = () => set(cascade(windows, area()))
+export const tileAll = (how: Tiling) => set(tile(windows, area(), how))
 /** Shows another folder in the same window, as Explorer does. */
 export const setArg = (key: string, arg: string) => patch(key, { arg })
