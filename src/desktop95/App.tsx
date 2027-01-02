@@ -7,10 +7,12 @@ import { deliver } from './core/bench'
 import { shownName } from './core/names'
 import { openBindery } from './apps/chartroom/openBooks'
 import { readPref, writePref } from './core/prefs'
+import { paintScheme } from './core/scheme'
 import { Desktop } from './shell/Desktop'
 import type { Book } from './core/model'
 import { closeWindow, openWindow, rescale } from './shell/wm'
 
+paintScheme()
 rescale()
 // A first visit starts with the books on screen.
 if (!localStorage.getItem('bookwharf95:pref:windows')) openWindow('folder', 'books')

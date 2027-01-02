@@ -6,7 +6,7 @@ import { AVAILABILITY, availability } from './model'
 import { work } from './work'
 
 /** The names of the pictures a file or folder can have. Each is drawn in ui/icons.tsx. */
-export type FileIcon = 'folder' | 'computer' | 'drive' | 'cpanel' | 'network' | 'bin' | 'backup' | 'bk' | 'awd'
+export type FileIcon = 'folder' | 'computer' | 'drive' | 'cpanel' | 'network' | 'bin' | 'backup' | 'display' | 'bk' | 'awd'
 export interface Item {
   id: string
   name: string
@@ -27,7 +27,7 @@ export interface Item {
   /** Shown in the status bar while selected. */
   note?: string
 }
-export type Applet = 'network' | 'backup'
+export type Applet = 'network' | 'backup' | 'display'
 export const FOLDERS = {
   desktop: { name: 'Desktop', icon: 'folder', parent: null },
   computer: { name: 'My Computer', icon: 'computer', parent: 'desktop' },
@@ -76,6 +76,7 @@ const bookColumns = (b: Book) => ({
 const APPLETS: Item[] = [
   { id: 'network', applet: 'network', name: 'Network', icon: 'network', type: 'Control Panel', note: 'Where your catalog is saved.' },
   { id: 'backup', applet: 'backup', name: 'Backup', icon: 'backup', type: 'Control Panel', note: 'A copy you keep yourself.' },
+  { id: 'display', applet: 'display', name: 'Display', icon: 'display', type: 'Control Panel', note: 'The colours of the desktop.' },
 ]
 
 export function contents(id: FolderId, data: Data): Item[] {

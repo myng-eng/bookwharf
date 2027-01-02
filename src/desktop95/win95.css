@@ -4,7 +4,8 @@
 */
 @font-face { font-family: 'Pixel Sans'; src: url('../../node_modules/98.css/dist/ms_sans_serif.woff2') format('woff2'); }
 @font-face { font-family: 'Pixel Sans'; font-weight: 700; src: url('../../node_modules/98.css/dist/ms_sans_serif_bold.woff2') format('woff2'); }
-:root {
+/* .sample is the little desktop of Display Properties, which shows a scheme before it is chosen. */
+:root, .sample {
   color-scheme: light;
   /* Colours, grouped by the job they do, not by their value: a scheme overrides a block on :root. The
      composed bevels below are worked out here, so override on :root and not on a part of the page. Drawn
@@ -39,6 +40,20 @@
   --sunken-edge: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'><path fill='%23808080' d='M0 0h5v1H1v4H0z'/><path fill='%23fff' d='M4 0h1v5H0V4h4z'/><path fill='%230a0a0a' d='M1 1h3v1H2v2H1z'/><path fill='%23dfdfdf' d='M3 1h1v3H1V3h2z'/></svg>") 2 stretch;
   --thin: inset -1px -1px var(--bevel-light), inset 1px 1px var(--bevel-shade);
   --dither: repeating-conic-gradient(var(--bevel-light) 0 25%, var(--face) 0 50%) 0 0 / 2px 2px;
+}
+
+/* The colour schemes of Display Properties. Each has its own --sunken-edge, as an image cannot read a colour from here. */
+[data-scheme='midnight'] {
+  --desk: #0a1a33; --title: #123a6b; --select: #123a6b; --select-lit: #2f6aa8; --accent: #123a6b; --title-off: #5f6c7c; --title-off-text: #fff; --face: #b4bcc8; --bevel-soft: #d3d9e2; --bevel-shade: #76808f; --shadow: #76808f; --text-off: #76808f; --track: #d3d9e2; --banner: #123a6b; --banner-text: #b4bcc8;
+  --sunken-edge: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'><path fill='%2376808f' d='M0 0h5v1H1v4H0z'/><path fill='%23fff' d='M4 0h1v5H0V4h4z'/><path fill='%230a0a0a' d='M1 1h3v1H2v2H1z'/><path fill='%23d3d9e2' d='M3 1h1v3H1V3h2z'/></svg>") 2 stretch;
+}
+[data-scheme='parchment'] {
+  --desk: #6b4f2a; --title: #6e1f14; --select: #6e1f14; --select-lit: #a8483a; --accent: #6e1f14; --title-off: #7d6a3e; --title-off-text: #fff8e4; --face: #d8c8a4; --paper: #fbf3dc; --bevel-light: #fff8e4; --bevel-soft: #e8dcbc; --bevel-shade: #9a8658; --shadow: #9a8658; --text-off: #85734a; --text-off-shadow: #fff8e4; --track: #e8dcbc; --banner: #6e1f14; --banner-text: #d8c8a4;
+  --sunken-edge: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'><path fill='%239a8658' d='M0 0h5v1H1v4H0z'/><path fill='%23fff8e4' d='M4 0h1v5H0V4h4z'/><path fill='%230a0a0a' d='M1 1h3v1H2v2H1z'/><path fill='%23e8dcbc' d='M3 1h1v3H1V3h2z'/></svg>") 2 stretch;
+}
+[data-scheme='lagoon'] {
+  --desk: #2c5f5a; --title: #0d4f48; --select: #0d4f48; --select-lit: #2f8a7e; --accent: #0d4f48; --title-off: #55766d; --title-off-text: #fff; --face: #a8c4bc; --bevel-soft: #cfe0da; --bevel-shade: #678a80; --shadow: #678a80; --text-off: #55766d; --track: #cfe0da; --banner: #0d4f48; --banner-text: #a8c4bc;
+  --sunken-edge: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'><path fill='%23678a80' d='M0 0h5v1H1v4H0z'/><path fill='%23fff' d='M4 0h1v5H0V4h4z'/><path fill='%230a0a0a' d='M1 1h3v1H2v2H1z'/><path fill='%23cfe0da' d='M3 1h1v3H1V3h2z'/></svg>") 2 stretch;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 /* clip, not hidden: a hidden box can still be scrolled by focus or scrollIntoView, which drags every window with it. */
@@ -563,3 +578,10 @@ body.squawk-wait, body.squawk-wait * { cursor: url("data:image/svg+xml,%3Csvg xm
 .total span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .total span:last-child { text-align: right; }
 .total .meter i { background: var(--accent); }
+
+/* Display Properties */
+.sample { position: relative; height: 150px; overflow: hidden; padding: 12px; background: var(--desk); color: var(--text); box-shadow: var(--sunken); }
+.sample .frame { width: 220px; }
+.sample .frame + .frame { top: 38px; left: 50px; }
+.sample .pane { height: 48px; padding: 3px; }
+.sample .pane span { padding: 0 2px; background: var(--select); color: var(--select-text); }

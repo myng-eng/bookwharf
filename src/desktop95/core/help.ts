@@ -77,7 +77,7 @@ export const TOPICS: Topic[] = [
     'It cannot tell whether a link still works.',
   ] },
   { id: 'ledger', title: "Ship's Ledger: what to hunt next", text: [
-    "Choose Start, Programs, Ship's Ledger. Next Hunt lists the award books you do not have yet, those with a ship sighted first.",
+    "Double-click Ship's Ledger on the desktop. Next Hunt lists the award books you do not have yet, those with a ship sighted first.",
     'Totals counts your books by treasure, language and award.',
   ] },
   { id: 'delete', title: 'Deleting and restoring', text: [
@@ -102,6 +102,10 @@ export const TOPICS: Topic[] = [
     'Click a button on the taskbar to bring its window forward or minimize it.',
     'Right-click the taskbar to cascade, tile or minimize windows.',
   ] },
+  { id: 'colours', title: 'Changing the colours', text: [
+    'Right-click the desktop and choose Properties, or choose Start, Settings, Control Panel, Display. Pick a scheme, then OK.',
+    'It changes this device only.',
+  ] },
   { id: 'keys', title: 'Keyboard shortcuts', text: [
     'F1: Help. F3: Find. Ctrl+Esc: Start menu.',
     'Ctrl+S: save the book in the Chart Room.',
@@ -113,7 +117,7 @@ export const TOPICS: Topic[] = [
 
 /** The books of the Contents tab, and the topics inside each. */
 export const CONTENTS: { id: string; title: string; topics: string[] }[] = [
-  { id: 'start', title: 'Getting started', topics: ['what', 'words', 'treasure', 'windows', 'keys'] },
+  { id: 'start', title: 'Getting started', topics: ['what', 'words', 'treasure', 'windows', 'colours', 'keys'] },
   { id: 'books', title: 'Books and awards', topics: ['add', 'chart', 'intel', 'find', 'awards', 'hull', 'ledger', 'delete'] },
   { id: 'import', title: 'Importing and translating', topics: ['gull', 'dragnet', 'polly'] },
   { id: 'safe', title: 'Keeping your catalog safe', topics: ['github', 'disk', 'backup'] },

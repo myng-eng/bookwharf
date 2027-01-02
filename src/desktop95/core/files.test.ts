@@ -13,7 +13,7 @@ describe('files', () => {
     expect(contents('c', data).map((i) => i.name)).toEqual(['Awards', 'Books', 'Program Files', 'Windows'])
   })
   it('holds the settings in Control Panel, under My Computer', () => {
-    expect(contents('cpanel', emptyData()).map((i) => i.applet)).toEqual(['network', 'backup'])
+    expect(contents('cpanel', emptyData()).map((i) => i.applet)).toEqual(['network', 'backup', 'display'])
     expect(contents('computer', emptyData()).map((i) => i.name)).toContain('Control Panel')
   })
   it('keeps folders first in either direction', () => {

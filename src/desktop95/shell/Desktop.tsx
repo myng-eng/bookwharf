@@ -96,7 +96,7 @@ function Icons() {
     null,
     { label: 'New', key: 2 },
     null,
-    { label: 'Properties', key: 1 },
+    { label: 'Properties', key: 1, run: () => openWindow('display') },
   ]
 
   const open = (id: string) => ICONS.find((i) => i.id === id)!.run()
