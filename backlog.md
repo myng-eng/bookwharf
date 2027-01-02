@@ -41,3 +41,9 @@ Where `design.md` and antislop disagree. Each stays as it is unless decided othe
 - Wikipedia fetch and Amazon bookmarklet delivery.
 - Translating and downloading a parrot.
 - Drag and drop between windows, screen readers, Firefox and Safari.
+
+## From the owner
+
+- **Publications** (2027-01-02). A book can only hold ebooks, so an edition that exists without one, such as an English translation sold only in print, cannot be recorded. Never translated and translated without an ebook look the same, though only the second is worth checking again. To decide first: whether it is its own list on the book or a new state of an ebook, and which fields it has (language, title, publisher, year, link).
+- **Checking links** (2027-01-02). A browser page cannot tell whether a link to another site still works. It would take a scheduled job on GitHub.
+- **Not wanted:** sounds.

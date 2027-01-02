@@ -4,6 +4,10 @@ A mid-1990s desktop, reproduced at its own pixel sizes. Bookwharf shows in the `
 
 **Rule:** behave as the 1995 desktop did. Where a control of the period does nothing yet, grey it out. Do not add controls the period did not have.
 
+**New purposes, 1995 parts:** a program may do what none did in 1995, such as checking the catalog, but it is built only from windows, controls and habits of the period, and modelled on a named program of the time (Hull Inspection on ScanDisk). Name that model here. If no 1995 control fits, ask the owner instead of inventing one.
+
+**Theme follows function:** programs and things may have pirate names, but instructions, errors and help say plainly what happens. A joke never stands in for information.
+
 **Artwork:** all drawn for this app. No Microsoft icons, logos or banner. The pictures and later icons are shown as 1995 bitmaps: a picture pixel to a screen pixel in the 16 VGA colours, with sky, sea and wood checked (`ui/pixel.ts`, `ui/Pixels.tsx`). Nothing is stretched to fit; the galleon is drawn at each size it is used (`ui/ship.ts`).
 
 ## Theme
