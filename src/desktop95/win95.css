@@ -46,6 +46,9 @@ u { text-underline-offset: 1px; }
 .frame { position: absolute; display: flex; flex-direction: column; padding: 3px; background: var(--face); box-shadow: var(--window); }
 .frame.max { inset: 0; }
 .frame:focus { outline: none; }
+.crash { display: grid; gap: 10px; padding: 10px 9px 7px; overflow-wrap: anywhere; }
+.crash pre { max-height: 120px; margin: 4px 0 0; overflow: auto; white-space: pre-wrap; }
+.crashed-all { top: 25%; left: calc(50% - 170px); width: 340px; }
 .titlebar { flex: none; display: flex; align-items: center; gap: 3px; height: 18px; padding: 0 2px; background: var(--shadow); color: var(--face); font-weight: 700; touch-action: none; }
 .frame.active > .titlebar, .dialog > .titlebar { background: var(--navy); color: #fff; }
 .titlebar:focus-visible { outline-color: #fff; }

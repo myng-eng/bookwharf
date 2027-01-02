@@ -22,6 +22,7 @@ import { Squawk } from './Squawk'
 import { TrayNote } from './TrayNote'
 import { TextMenu } from './TextMenu'
 import { OpenAsk } from './openBooks'
+import { WindowGuard } from './Crash'
 import { Tooltip } from './Tooltip'
 import { Find } from './Find'
 import { FolderWindow } from './Folder'
@@ -359,11 +360,12 @@ export function Desktop() {
         <Icons />
         {windows.map((w) => {
           const props = { win: w, active: top?.key === w.key }
-          if (w.app !== 'folder' && w.app !== 'explorer') {
-            const View = VIEWS[w.app]
-            return <View key={w.key} {...props} />
-          }
-          return <FolderWindow key={w.key} {...props} onOpen={open} />
+          const program = w.app === 'folder' || w.app === 'explorer' ? null : { View: VIEWS[w.app], ...PROGRAMS[w.app] }
+          return (
+            <WindowGuard key={w.key} {...props} title={program?.title ?? (w.app === 'explorer' ? 'Explorer' : 'Folder')} icon={program?.icon ?? 'folder'}>
+              {program ? <program.View {...props} /> : <FolderWindow {...props} onOpen={open} />}
+            </WindowGuard>
+          )
         })}
       </main>
       <Taskbar windows={windows} active={top?.key} />

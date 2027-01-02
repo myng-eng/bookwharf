@@ -23,15 +23,17 @@ export function drag(e: ReactPointer, move: (dx: number, dy: number) => void, en
 }
 
 /** One window: title bar with its three buttons, sides to resize by, then whatever the program shows. */
-export function Frame({ win, title, icon, active, onClose, children }: {
+export function Frame({ win, title, icon, active, onClose, box, children }: {
   win: Win; title: string; icon: IconName; active: boolean
   /** Replaces plain closing, for a program that has something to ask first. */
   onClose?: () => void
+  /** Draws it as a fixed box this wide, as a property sheet is, whatever the program. */
+  box?: number
   children: ReactNode
 }) {
   const ref = useRef<HTMLElement>(null)
   const close = onClose ?? (() => closeWindow(win.key))
-  const sheet = isSheet(win.app)
+  const sheet = box !== undefined || isSheet(win.app)
   const last = useRef<Element>(null)
   useEffect(() => {
     const el = ref.current
@@ -65,7 +67,7 @@ export function Frame({ win, title, icon, active, onClose, children }: {
   return (
     <section ref={ref} data-key={win.key} tabIndex={-1} role="dialog" aria-label={title} hidden={win.min}
       className={`frame${sheet ? ' sheet' : ''}${active ? ' active' : ''}${win.max ? ' max' : ''}`}
-      style={win.max ? { zIndex: win.z } : { left: win.x, top: win.y, width: win.w, height: sheet ? undefined : win.h, zIndex: win.z }}
+      style={win.max ? { zIndex: win.z } : { left: win.x, top: win.y, width: box ?? win.w, height: sheet ? undefined : win.h, zIndex: win.z }}
       onPointerDownCapture={() => focusWindow(win.key)} onFocus={(e) => { last.current = e.target; focusWindow(win.key) }}
       onKeyDown={(e) => {
         // A message box or a menu inside handles its own Escape first.
@@ -79,7 +81,7 @@ export function Frame({ win, title, icon, active, onClose, children }: {
         onPointerDown={move} onKeyDown={onTitleKeys} onDoubleClick={(e) => { if (!sheet && !(e.target as Element).closest('button')) toggleMax(win.key) }}>
         <Icon name={icon} size={16} />
         <p>{title}</p>
-        {hasHelp(win.app) && <button type="button" className="icon" aria-label="Help" disabled><span>?</span></button>}
+        {box === undefined && hasHelp(win.app) && <button type="button" className="icon" aria-label="Help" disabled><span>?</span></button>}
         {!sheet && <>
           <button type="button" className="icon" aria-label="Minimize" data-tip="Minimize" onClick={() => minimize(win.key)}><span>{GLYPHS.min}</span></button>
           <button type="button" className="icon" aria-label={win.max ? 'Restore' : 'Maximize'} data-tip={win.max ? 'Restore' : 'Maximize'}
