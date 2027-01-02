@@ -546,3 +546,20 @@ body.squawk-wait, body.squawk-wait * { cursor: url("data:image/svg+xml,%3Csvg xm
 .welcome .choices .button { min-height: 23px; }
 .welcome .choices .button:last-child { margin-top: auto; }
 .welcome .check { grid-column: 1 / -1; }
+
+/* Hull Inspection */
+.inspect { flex: none; display: grid; gap: 7px; padding: 6px; }
+.inspect .buttons { justify-content: flex-end; }
+.listview th.kind { position: static; box-shadow: none; background: var(--paper); font-weight: 700; padding-top: 5px; }
+
+/* Ship's Ledger */
+.ledger { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ledger > .page { flex: 1; min-height: 0; margin: 0 2px 2px; }
+.ledger .listview.results { margin: 0; }
+.ledger .page > p { flex: none; margin: 0; }
+.totals { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.totals > * { flex: none; }
+.total { display: grid; grid-template-columns: 130px 1fr 32px; gap: 8px; align-items: center; }
+.total span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.total span:last-child { text-align: right; }
+.total .meter i { background: var(--accent); }
