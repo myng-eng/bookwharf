@@ -71,6 +71,7 @@ Only the wording changes: code, saved files and this document's Data section kee
 - **The Roost:** the Flock tab. Adopting a parrot downloads its language: Boarding, then Aboard. Ships are located from the start for Japanese, Chinese (Simplified), Korean, French, German and the original languages of the books; the others show ??? until Locate Ship is pressed, which shows the parrot and is remembered on the device. The Vietnamese parrot downloads both directions.
 - **Drawn controls:** drop-down lists (`ui/Select.tsx`) and tips (`data-tip`, `ui/Tooltip.tsx`) are drawn here, not left to the browser. Highlighted text is navy.
 - **Failed save:** a message box with the reason and Open Network, shown once until a save succeeds.
+- **Hull Inspection:** Start, Programs. Modelled on ScanDisk: choose what to check, Start, then the problems by kind and a count (`core/inspect.ts`). It only reports; opening a row opens the book in the Chart Room. It cannot tell whether a link still works.
 - **Open With:** shown for a `.bty` file until its program is built.
 
 ## Data
