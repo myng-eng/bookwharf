@@ -51,6 +51,8 @@ const list = {
     load: () => import('../apps/dragnet/Clipper').then((m) => m.Clipper), desktop: true, start: { place: 'Programs', order: 5 } },
   inspection: { title: 'Hull Inspection', icon: 'inspection', size: [520, 440],
     load: () => import('../apps/inspection/Inspection').then((m) => m.Inspection), start: { place: 'Programs', order: 6 } },
+  ledger: { title: "Ship's Ledger", icon: 'ledger', size: [660, 420],
+    load: () => import('../apps/ledger/Ledger').then((m) => m.Ledger), start: { place: 'Programs', order: 7 } },
   explorer: { title: 'Explorer', icon: 'explorer', size: [760, 420], arg: 'books',
     caption: (arg) => ({ title: `Exploring - ${folder(arg).name}`, icon: 'explorer' }), start: { place: 'Programs', order: 1 } },
   find: { title: 'Find: All Files', icon: 'find', size: [460, 340], start: { place: 'Find', label: 'Files or Folders...' } },
