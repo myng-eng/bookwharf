@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { type Collection, emptyData, merge, parse, parseDraft, serialize } from './data'
 import { GitHubError, type Remote, fromBase64, toBase64 } from './github'
 import { blobSha } from './library'
+import { backupText, readBackup, restore } from './restore'
 import { type Book, newBook, newEbook, newVia } from './model'
 import { Store } from './sync'
 
@@ -258,4 +259,27 @@ describe('Store', () => {
     expect(s.getSnapshot().status).toEqual({ state: 'saved', message: '', pulled: true })
   })
   it('starts empty', () => expect(new Store(memory()).getSnapshot().data).toEqual(emptyData()))
+})
+
+it('keeps a book restored from a backup through the next sync, on every device', async () => {
+  const repo = new FakeRepo()
+  const one = await device(repo)
+  const sunk = book('Sunk')
+  one.put('books', sunk)
+  await one.sync()
+  const backup = readBackup(backupText(one.getSnapshot().data))
+  const two = await device(repo)
+  one.remove('books', sunk.id)
+  await one.sync()
+  await two.sync()
+  expect(titles(two)).toEqual([])
+  expect(repo.files[binned(sunk.id)]).toBeDefined()
+
+  restore(one, backup)
+  await one.sync()
+  await two.sync()
+  await one.sync()
+  expect([titles(one), titles(two)]).toEqual([['Sunk'], ['Sunk']])
+  expect(repo.files[file(sunk.id)]).toBeDefined()
+  expect(repo.files[binned(sunk.id)]).toBeUndefined()
 })

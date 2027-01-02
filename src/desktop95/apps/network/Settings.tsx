@@ -1,6 +1,6 @@
 // The Control Panel windows: the GitHub connection, and a backup to keep.
-import { useState } from 'react'
-import { serialize } from '../../core/data'
+import { useRef, useState } from 'react'
+import { type Backup as Records, backupText, planRestore, readBackup, restore } from '../../core/restore'
 import { store, useStore } from '../../core/store'
 import { Icon } from '../../ui/icons'
 import { type Win, closeWindow } from '../../shell/wm'
@@ -116,13 +116,83 @@ export function Network({ win, active }: { win: Win; active: boolean }) {
 
 function download() {
   const { data } = store.getSnapshot()
-  const backup = { books: JSON.parse(serialize('books', data.books)), awards: JSON.parse(serialize('awards', data.awards)) }
-  const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }))
+  const url = URL.createObjectURL(new Blob([backupText(data)], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url
   a.download = `bookwharf-${new Date().toISOString().slice(0, 10)}.json`
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+const tally = (books: number, awards: number) => `${counted(books, 'book')} and ${counted(awards, 'award')}`
+
+/** Reads GitHub first when connected: a record not pulled yet would else look missing, and be written over. */
+async function pulled() {
+  if (!store.getSnapshot().connection) return
+  do await store.sync()
+  while (store.getSnapshot().status.state === 'saving')
+  const { status } = store.getSnapshot()
+  if (status.state === 'offline' || status.state === 'error') {
+    throw new Error(`Your catalog on GitHub could not be read, so nothing was restored. ${status.message}`)
+  }
+}
+
+function Restore() {
+  const input = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [asking, setAsking] = useState<{ backup: Records; text: string } | null>(null)
+  const [note, setNote] = useState('')
+
+  const pick = async (file: File) => {
+    setBusy(true)
+    try {
+      let backup: Records
+      try {
+        backup = readBackup(await file.text())
+      } catch (e) {
+        return setNote(`${file.name} is not a backup this can read. Nothing was changed. (${(e as Error).message})`)
+      }
+      await pulled()
+      const { books, awards, here, deleted } = planRestore(store.getSnapshot().data, backup)
+      const stay = `${tally(here.books, here.awards)} in the file are already here and stay as they are.`
+      if (!books.length && !awards.length) return setNote(`There is nothing to add. ${stay}`)
+      const back = deleted ? ` Of those to be added, ${deleted} ${deleted === 1 ? 'was' : 'were'} deleted earlier and will come back.` : ''
+      setAsking({ backup, text: `This will add ${tally(books.length, awards.length)}. ${stay}${back}` })
+    } catch (e) {
+      setNote((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <button type="button" className="button" disabled={busy} onClick={() => input.current!.click()}>Restore...</button>
+      <input ref={input} type="file" accept=".json,application/json" hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          // Cleared, so the same file can be chosen again.
+          e.target.value = ''
+          if (file) void pick(file)
+        }} />
+      {asking && (
+        <Ask title="Restore" action="Restore" text={asking.text} onNo={() => setAsking(null)}
+          onYes={() => {
+            const { books, awards } = restore(store, asking.backup)
+            setAsking(null)
+            setNote(`Added ${tally(books.length, awards.length)}.`)
+          }} />
+      )}
+      {note && (
+        <Dialog title="Restore" onClose={() => setNote('')}>
+          <div className="body">
+            <p>{note}</p>
+            <div className="buttons center"><button type="button" className="button default" onClick={() => setNote('')}>OK</button></div>
+          </div>
+        </Dialog>
+      )}
+    </>
+  )
 }
 
 export function Backup({ win, active }: { win: Win; active: boolean }) {
@@ -136,8 +206,8 @@ export function Backup({ win, active }: { win: Win; active: boolean }) {
           <div className="intro"><Icon name="backup" /><p>A copy you keep yourself.</p></div>
           <Group title="This computer">
             <p>{counted(data.books.records.length, 'book')} and {counted(data.awards.records.length, 'award')}.</p>
-            <p>Saves one file with all of them.</p>
-            <div className="buttons"><button type="button" className="button" onClick={download}>Save Backup...</button></div>
+            <p>Saves one file with all of them. Restore adds back from such a file what is missing here.</p>
+            <div className="buttons"><button type="button" className="button" onClick={download}>Save Backup...</button><Restore /></div>
           </Group>
         </div>
         <div className="buttons">
