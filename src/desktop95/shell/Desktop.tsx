@@ -5,6 +5,7 @@ import { BOOK_DRAG, FOLDERS, type FolderId, type Item, fileName, isFolder } from
 import { Icon, type IconName } from '../icons'
 import type { Book } from '../model'
 import { shownName } from '../names'
+import { useSquawking } from '../parrotry'
 import { usePref } from '../prefs'
 import { banded } from '../select'
 import { store, useStore } from '../store'
@@ -17,6 +18,7 @@ import { Clipper, openClipper } from './Clipper'
 import { Dialog } from './Dialog'
 import { Phrasebook, openPhrasebook } from './Phrasebook'
 import { Sink } from './Locker'
+import { Squawk } from './Squawk'
 import { TextMenu } from './TextMenu'
 import { OpenAsk } from './openBooks'
 import { Tooltip } from './Tooltip'
@@ -36,7 +38,7 @@ const ICONS: { id: string; label: string; icon: IconName; run: () => void }[] = 
   { id: 'awards', label: 'Awards', icon: 'folder', run: () => openWindow('folder', 'awards') },
   { id: 'bindery', label: 'Chart Room', icon: 'bindery', run: () => openBindery() },
   { id: 'courier', label: 'Carrier Gull', icon: 'courier', run: openCourier },
-  { id: 'phrasebook', label: 'Parrot', icon: 'phrasebook', run: () => openPhrasebook() },
+  { id: 'phrasebook', label: 'Pollyglot', icon: 'phrasebook', run: () => openPhrasebook() },
   { id: 'clipper', label: 'Dragnet', icon: 'clipper', run: openClipper },
 ]
 // Arrange Icons leaves these first, whatever the order, then folders, then programs.
@@ -178,7 +180,7 @@ const startEntries = (documents: Entry[]): Entry[] => [
     { label: 'MS-DOS Prompt', icon: 'terminal' },
     { label: 'Explorer', icon: 'explorer', run: () => openWindow('explorer', 'books') },
     { label: 'Carrier Gull', icon: 'courier', run: openCourier },
-    { label: 'Parrot', icon: 'phrasebook', run: () => openPhrasebook() },
+    { label: 'Pollyglot', icon: 'phrasebook', run: () => openPhrasebook() },
     { label: 'Chart Room', icon: 'bindery', run: () => openBindery() },
     { label: 'Dragnet', icon: 'clipper', run: openClipper },
   ] },
@@ -203,7 +205,7 @@ const PROGRAMS = {
   flight: { title: 'Receiving Crate', icon: 'courier' },
   sink: { title: 'Deleting...', icon: 'bin' },
   bindery: { title: 'Chart Room', icon: 'bindery' },
-  phrasebook: { title: 'Parrot', icon: 'phrasebook' },
+  phrasebook: { title: 'Pollyglot', icon: 'phrasebook' },
   clipper: { title: 'Dragnet', icon: 'clipper' },
   find: { title: 'Find: All Files', icon: 'find' },
   properties: { title: 'Properties', icon: 'bk' },
@@ -302,12 +304,18 @@ const DISKS: Record<Status['state'], IconName> = {
 function Tray({ state }: { state: Status['state'] }) {
   const now = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
   const [time, setTime] = useState(now)
+  const squawking = useSquawking()
   useEffect(() => {
     const tick = setInterval(() => setTime(now()), 10_000)
     return () => clearInterval(tick)
   }, [])
   return (
     <div className="tray">
+      {squawking && (
+        <button type="button" aria-label="Translate on hover is on. Open Pollyglot" data-tip="Translate on hover is on" data-tip-focus onClick={() => openPhrasebook()}>
+          <Icon name="phrasebook" size={16} />
+        </button>
+      )}
       <button type="button" aria-label={`${SAVE_STATE[state]}. Open Network`} data-tip={SAVE_STATE[state]} data-tip-focus
         onClick={() => openWindow('network')}>
         <Icon name={DISKS[state]} size={16} />
@@ -373,6 +381,7 @@ export function Desktop() {
       <TextMenu />
       <OpenAsk />
       <Tooltip />
+      <Squawk />
       {!networkShown && !file && <SaveFailed onNetwork={() => openWindow('network')} />}
     </div>
   )

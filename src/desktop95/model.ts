@@ -9,11 +9,17 @@ export type NameKind = 'original' | 'vi' | 'en' | 'roman' | 'other' | ''
 export interface Titled {
   title: string
   altTitles: string[]
+  /** What each name is, by its text. See names.ts. */
+  titleKinds?: Record<string, NameKind>
+  /** The names a machine translated, whatever their language. They are trusted least. */
+  machineTitles?: string[]
 }
 
 export interface Named extends Titled {
   author: string
   altAuthors: string[]
+  authorKinds?: Record<string, NameKind>
+  machineAuthors?: string[]
   language: string
 }
 
@@ -44,9 +50,6 @@ export interface Book extends Named, Stamped {
   vias: Via[]
   ebooks: Ebook[]
   notes: string
-  /** What each name is, by its text. See names.ts. */
-  titleKinds?: Record<string, NameKind>
-  authorKinds?: Record<string, NameKind>
   /** The name picked to be shown, when it is not the first. */
   shownTitle?: string
   shownAuthor?: string
@@ -116,14 +119,15 @@ export interface Shown {
   noLatin: boolean
 }
 /** In the Latin view a non-Latin name gives way to the first Latin alternative. */
-function pick(main: string, alts: string[], mode: ViewMode): Shown {
+function pick(main: string, alts: string[], mode: ViewMode, machine: string[] = []): Shown {
   const text = main || (alts.find((a) => a.trim()) ?? '')
   if (mode === 'original' || (main && isLatin(main))) return { text, noLatin: false }
-  const latin = alts.find((a) => a.trim() && isLatin(a))
+  const all = alts.filter((a) => a.trim() && isLatin(a))
+  const latin = all.find((a) => !machine.includes(a)) ?? all[0]
   return latin ? { text: latin, noLatin: false } : { text, noLatin: !isLatin(text) }
 }
-export const shownTitle = (r: Titled, mode: ViewMode) => pick(r.title, r.altTitles, mode)
-export const shownAuthor = (r: Named, mode: ViewMode) => pick(r.author, r.altAuthors, mode)
+export const shownTitle = (r: Titled, mode: ViewMode) => pick(r.title, r.altTitles, mode, r.machineTitles)
+export const shownAuthor = (r: Named, mode: ViewMode) => pick(r.author, r.altAuthors, mode, r.machineAuthors)
 
 const filled = (alts: string[]) => alts.map((a) => a.trim()).filter(Boolean)
 /** Drops the alternative names left blank in the form. */

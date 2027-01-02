@@ -1,12 +1,15 @@
 // The right-click menu on text, anywhere on the desktop.
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { keepText, offerRecent, pasteRecent, recentTranslations, useReplacing } from '../parrotry'
 import { type Target, hasTranslator } from '../translate'
 import { scale } from '../wm'
+import { Dialog } from './Dialog'
 import { type Entry, List, useOutside } from './Menu'
 import { openPhrasebook } from './Phrasebook'
 
 type Box = HTMLInputElement | HTMLTextAreaElement
-interface At { x: number; y: number; box: Box | null; start: number; end: number; text: string }
+interface At { x: number; y: number; box: Box | null; start: number; end: number; picked: string }
 
 export const textBox = (el: Element): Box | null =>
   el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && ['text', 'password', 'search', 'url', ''].includes(el.getAttribute('type') ?? '')) ? el : null
@@ -19,6 +22,18 @@ export function editEntries(box: Box | null, picked = '', selected = true): Entr
   const copy = () => void navigator.clipboard.writeText(marked())
   // execCommand is the way to edit a field so that the form and Undo both see it.
   const edit = (command: string, value?: string) => { box?.focus(); document.execCommand(command, false, value) }
+  // Nothing highlighted in a field means all of it.
+  const words = () => (secret ? '' : (box ? marked() || box.value : picked).trim())
+  const translatable = hasTranslator() && !!words()
+  const to = (target: Target) => (translatable ? () => openPhrasebook(words(), target) : undefined)
+  const recent = writable && !secret ? recentTranslations() : []
+  const parrot: Entry[] = [
+    { label: 'To English', run: to('en') },
+    { label: 'To Vietnamese', run: to('vi') },
+    null,
+    ...(recent.length ? [{ label: 'Recent', plain: true }, ...recent.map((r): Entry => ({ label: r.text, plain: true, run: () => offerRecent(box!, r) })), null] : []),
+    { label: 'Open Pollyglot...', run: () => openPhrasebook(words()) },
+  ]
   return [
     { label: 'Undo', run: writable ? () => edit('undo') : undefined },
     null,
@@ -27,7 +42,32 @@ export function editEntries(box: Box | null, picked = '', selected = true): Entr
     { label: 'Paste', run: writable ? () => void navigator.clipboard.readText().then((v) => edit('insertText', v), () => {}) : undefined },
     null,
     { label: 'Select All', key: 7, run: box ? () => { box.focus(); box.select() } : undefined },
+    null,
+    { label: 'Pollyglot', icon: 'phrasebook', items: parrot },
   ]
+}
+
+/** The warning before a recent translation writes over what a field holds. */
+function Replace() {
+  const asking = useReplacing()
+  if (!asking) return null
+  const { box, line } = asking
+  const replace = () => {
+    // The box has to be gone before the field can take the keyboard.
+    flushSync(keepText)
+    pasteRecent(box, line)
+  }
+  return (
+    <Dialog title="Pollyglot" onClose={keepText}>
+      <div className="body">
+        <p>Replace the text in this field?</p>
+        <div className="buttons center">
+          <button type="button" className="button" onClick={replace}>Replace</button>
+          <button type="button" className="button default" onClick={keepText}>Cancel</button>
+        </div>
+      </div>
+    </Dialog>
+  )
 }
 
 export function TextMenu() {
@@ -44,27 +84,21 @@ export function TextMenu() {
       if (!box && !picked) return
       e.preventDefault()
       const start = box?.selectionStart ?? 0, end = box?.selectionEnd ?? 0
-      // Nothing highlighted in a field means all of it.
-      const text = box ? (box.type === 'password' ? '' : box.value.slice(start, end) || box.value) : picked
       const bounds = target.getBoundingClientRect()
       // The keyboard's menu key gives no position.
       const x = e.clientX || bounds.left, y = e.clientY || bounds.bottom
-      setAt({ x: Math.min(x / scale, innerWidth / scale - 290), y: Math.min(y / scale, innerHeight / scale - 190), box, start, end, text })
+      setAt({ x: Math.min(x / scale, innerWidth / scale - 150), y: Math.min(y / scale, innerHeight / scale - 190), box, start, end, picked })
     }
     document.addEventListener('contextmenu', onMenu)
     return () => document.removeEventListener('contextmenu', onMenu)
   }, [])
-  if (!at) return null
-  const { box, start, end, text } = at
-  const to = (target: Target) => () => openPhrasebook(text.trim(), target)
-  const items: Entry[] = [
-    ...editEntries(box, text, !!(box ? box.value.slice(start, end) : text)),
-    null,
-    { label: 'Translate', items: hasTranslator() && text.trim() ? [{ label: 'To English', run: to('en') }, { label: 'To Vietnamese', run: to('vi') }] : undefined },
-  ]
-  return (
+  if (!at) return <Replace />
+  const { box, start, end, picked } = at
+  const items = editEntries(box, picked, !!(box ? box.value.slice(start, end) : picked))
+  return (<>
     <div className="textmenu" ref={ref} style={{ left: at.x, top: at.y }} onContextMenu={(e) => e.preventDefault()}>
       <List items={items} onDone={() => setAt(null)} />
     </div>
-  )
+    <Replace />
+  </>)
 }
