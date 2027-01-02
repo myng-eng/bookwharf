@@ -532,3 +532,13 @@ body.squawk-wait, body.squawk-wait * { cursor: url("data:image/svg+xml,%3Csvg xm
 .helptext { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--paper); border: 2px solid; border-image: var(--sunken-edge); user-select: text; }
 .helptext > * { flex: none; }
 .helptext h2 { font-size: 11px; }
+
+/* Welcome. */
+.welcome { display: grid; grid-template-columns: 1fr 120px; gap: 10px; padding: 10px 8px 6px; }
+.welcome h2 { grid-column: 1 / -1; font-size: 22px; line-height: 24px; font-weight: 400; }
+.tipbox { display: flex; align-items: flex-start; gap: 10px; min-height: 140px; padding: 12px; background: var(--note); color: var(--note-text); box-shadow: var(--sunken); }
+.tipbox div { display: grid; gap: 10px; }
+.welcome .choices { display: flex; flex-direction: column; gap: 6px; }
+.welcome .choices .button { min-height: 23px; }
+.welcome .choices .button:last-child { margin-top: auto; }
+.welcome .check { grid-column: 1 / -1; }

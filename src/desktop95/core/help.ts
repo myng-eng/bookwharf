@@ -131,3 +131,7 @@ export const TIPS = [
   'The floppy disk by the clock shows whether your changes are saved.',
   'Right-click foreign text and choose Pollyglot to translate it.',
 ]
+
+/** Whether the Welcome window opens by itself. Only with an empty catalog, so nobody at work is interrupted. */
+export const greets = (d: { books: number; connected: boolean; seen: boolean; wanted: boolean }) =>
+  d.books === 0 && d.wanted && (!d.connected || !d.seen)

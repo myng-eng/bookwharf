@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CONTENTS, TOPICS, searchTopics, topicOf } from './help'
+import { CONTENTS, TOPICS, greets, searchTopics, topicOf } from './help'
 
 describe('help', () => {
   it('lists every topic in exactly one book of Contents', () => {
@@ -16,5 +16,19 @@ describe('help', () => {
   })
   it('lists every topic for no words', () => {
     expect(searchTopics(' ')).toHaveLength(TOPICS.length)
+  })
+})
+
+describe('greets', () => {
+  const empty = { books: 0, connected: false, seen: false, wanted: true }
+  it('welcomes an empty catalog, again only while not connected', () => {
+    expect(greets(empty)).toBe(true)
+    expect(greets({ ...empty, seen: true })).toBe(true)
+    expect(greets({ ...empty, connected: true })).toBe(true)
+    expect(greets({ ...empty, connected: true, seen: true })).toBe(false)
+  })
+  it('stays away from someone with books, or who unchecked the box', () => {
+    expect(greets({ ...empty, books: 1 })).toBe(false)
+    expect(greets({ ...empty, wanted: false })).toBe(false)
   })
 })

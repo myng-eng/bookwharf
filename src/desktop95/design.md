@@ -41,6 +41,7 @@ Only the wording changes: code, saved files and this document's Data section kee
 - **Taskbar:** Start, one button per window, a tray with the clock and a floppy disk that marks the save state and opens Network. Right-click: Cascade, Minimize All Windows.
 - **Start menu:** a grey side banner reading "Desktop 95"; Programs, Documents, Settings, Find, Help, Run, Shut Down. Documents lists the last 12 books opened or saved on this device.
 - **Help:** F1, Start, Help, or a Help menu. Modelled on the 1995 Help Topics window: Contents (books that open to topics) and Find (the topics holding the words typed), then a topic window with Help Topics and Back. The text is in `core/help.ts`: keep it true to what the programs do. About in a folder's Help menu is a small box.
+- **Welcome:** modelled on the 1995 Welcome window: a Did you know tip, one further each visit, Connect to GitHub, Add a Book, Help, and a box to stop showing it. It opens by itself only on a device with no books (`greets` in `core/help.ts`), never over an arriving Carrier Gull page. Start, Programs opens it again.
 - **Find:** Start, Find, or Tools in Explorer. Find Now lists books by any title or author, ships' included, without accents. Double click opens one in The Chart Room.
 
 ## Windows
