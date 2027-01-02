@@ -28,10 +28,17 @@ export const hasHelp = (app: App) => !!PROGRAMS[app].help
 export function fit(r: Rect, area: Area): Rect {
   const w = Math.min(Math.max(r.w, MIN_SIZE.w), Math.max(area.w, MIN_SIZE.w))
   const h = Math.min(Math.max(r.h, MIN_SIZE.h), Math.max(area.h, MIN_SIZE.h))
-  const x = Math.min(Math.max(r.x, 60 - w), area.w - 60)
+  // Off the left edge the caption buttons show first, so more is kept there to leave some bar to hold.
+  const x = Math.min(Math.max(r.x, 120 - w), area.w - 60)
   const y = Math.min(Math.max(r.y, 0), Math.max(0, area.h - 20))
   return { x, y, w, h }
 }
+
+/** The windows as drawn: each fitted to the screen. What was saved is kept, so a screen made larger again gives it back. */
+export const fitted = (list: Win[], area: Area): Win[] => list.map((w) => {
+  const r = fit(w, area)
+  return r.x === w.x && r.y === w.y && r.w === w.w && r.h === w.h ? w : { ...w, ...r }
+})
 
 /** `edge` names the sides being dragged: "n", "se" and so on. The opposite sides stay put. */
 export function resize(r: Rect, edge: string, dx: number, dy: number): Rect {
@@ -96,6 +103,8 @@ export function scaleFor(width: number, height: number, ratio: number) {
 export function rescale() {
   scale = scaleFor(innerWidth, innerHeight, devicePixelRatio)
   document.documentElement.style.zoom = String(scale)
+  // The room is measured in the new scale.
+  publish()
 }
 export const area = (): Area => ({ w: innerWidth / scale, h: innerHeight / scale - TASKBAR })
 
@@ -105,19 +114,24 @@ const restore = (): Win[] => {
   return saved.filter((w) => w && w.app in PROGRAMS && typeof w.key === 'string' && [w.x, w.y, w.w, w.h, w.z].every(Number.isFinite))
 }
 let windows = restore()
+let shown = windows
 const listeners = new Set<() => void>()
 const subscribe = (fn: () => void) => {
   listeners.add(fn)
   return () => void listeners.delete(fn)
 }
+const publish = () => {
+  shown = typeof innerWidth === 'undefined' ? windows : fitted(windows, area())
+  listeners.forEach((fn) => fn())
+}
 const set = (next: Win[]) => {
   windows = next
   writePref('windows', windows)
-  listeners.forEach((fn) => fn())
+  publish()
 }
 const patch = (key: string, part: Partial<Win>) => set(windows.map((w) => (w.key === key ? { ...w, ...part } : w)))
 
-export const useWindows = () => useSyncExternalStore(subscribe, () => windows)
+export const useWindows = () => useSyncExternalStore(subscribe, () => shown)
 export const openWindow = (app: App, arg = '') => set(opened(windows, app, arg, area()))
 export const closeWindow = (key: string) => set(windows.filter((w) => w.key !== key))
 export const focusWindow = (key: string) => {

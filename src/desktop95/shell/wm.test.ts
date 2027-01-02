@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MIN_SIZE, cascade, fit, opened, resize, scaleFor, strayed, topOf } from './wm'
+import { MIN_SIZE, cascade, fit, fitted, opened, resize, scaleFor, strayed, topOf } from './wm'
 
 const area = { w: 1200, h: 700 }
 
@@ -31,6 +31,15 @@ describe('windows', () => {
   it('keeps a title bar within reach', () => {
     const r = fit({ x: 5000, y: -40, w: 10, h: 9000 }, area)
     expect(r).toEqual({ x: 1140, y: 0, w: MIN_SIZE.w, h: 700 })
+  })
+  it('fits saved windows to a smaller screen and gives them back on a larger one', () => {
+    const saved = opened([], 'folder', 'books', area).map((w) => ({ ...w, x: 1000, y: 600 }))
+    const small = { w: 800, h: 450 }
+    expect(fitted(saved, small)[0]).toMatchObject({ x: 740, y: 430 })
+    expect(fitted(saved, area)[0]).toBe(saved[0])
+  })
+  it('leaves some title bar to hold at the left edge, beside the buttons', () => {
+    expect(fit({ x: -5000, y: 10, w: 400, h: 300 }, area).x).toBe(-280)
   })
   it('resizes from any side with the opposite one fixed', () => {
     const r = { x: 100, y: 100, w: 500, h: 400 }
