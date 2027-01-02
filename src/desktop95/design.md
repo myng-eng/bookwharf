@@ -72,3 +72,23 @@ Only the wording changes: code, saved files and this document's Data section kee
 ## Data
 
 The desktop's files live in `desktop-95/` in the data repo: `Books/<id>.bk`, `Awards/<id>.awd`, `Recycle Bin/`. The first sync copies the main app's catalog once and never writes its files. A save is one commit. A file that cannot be read stops the save, so it is never overwritten.
+
+## Code layout
+
+- `core/`: data, sync, the book model and other pure logic, with their tests. It imports nothing from the other three.
+- `shell/`: the desktop, taskbar, window frame, window manager, the shell's menus, the program list and the crash boundary.
+- `ui/`: reusable pieces (dialog, menu, select, tooltip, tabs, icons) and the drawn pictures.
+- `apps/<program>/`: one folder per program.
+
+To add a program, make `apps/<name>/` and add one entry to `shell/programs.ts`:
+
+```ts
+logbook: { title: 'Logbook', icon: 'bk', size: [420, 320], load: () => import('../apps/logbook/Logbook').then((m) => m.Logbook),
+  desktop: true, start: { place: 'Programs', order: 6 } },
+```
+
+The component takes `{ win, active }` and draws a `Frame` (`shell/Frame.tsx`). A small program can leave out `load` and list itself in `apps/<name>/views.ts` instead, as `export default { views: { logbook: Logbook } } satisfies AppViews`. A `views.ts` can also give `open`, for an icon or Start line that does more than open the window. A new picture goes in `ui/icons.tsx`.
+
+A window that throws is replaced by a message box (`shell/Crash.tsx`); the others carry on.
+
+Colours are named by role on `:root` in `win95.css`. Use those names, not values.
