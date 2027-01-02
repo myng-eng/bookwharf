@@ -1,15 +1,18 @@
 import { useEffect } from 'react'
-import { type SourceId, arrival } from './courier'
-import { watchPage } from './store'
-import { noteReceived } from './shell/Courier'
-import { deliver } from './bench'
-import { shownName } from './names'
-import { openBindery } from './shell/Bindery'
-import { readPref, writePref } from './prefs'
+import { type SourceId, arrival } from './core/courier'
+import { store, watchPage } from './core/store'
+import { greets } from './core/help'
+import { noteReceived } from './apps/carriergull/open'
+import { deliver } from './core/bench'
+import { shownName } from './core/names'
+import { openBindery } from './apps/chartroom/openBooks'
+import { readPref, writePref } from './core/prefs'
+import { paintScheme } from './core/scheme'
 import { Desktop } from './shell/Desktop'
-import type { Book } from './model'
-import { closeWindow, openWindow, rescale } from './wm'
+import type { Book } from './core/model'
+import { closeWindow, openWindow, rescale } from './shell/wm'
 
+paintScheme()
 rescale()
 // A first visit starts with the books on screen.
 if (!localStorage.getItem('bookwharf95:pref:windows')) openWindow('folder', 'books')
@@ -37,8 +40,22 @@ if (waiting?.book) {
   deliver(waiting.source, waiting.book)
   writePref('incoming', null)
 }
+// Looked at before the address is read and cleared: a page on its way in comes first.
+const arriving = arrival(location.hash)
 takeAddress()
+const { data, connection } = store.getSnapshot()
+if (!arriving && greets({ books: data.books.records.length, connected: !!connection, seen: readPref('welcomed', false), wanted: readPref('welcome', true) })) {
+  writePref('welcomed', true)
+  openWindow('welcome')
+}
 addEventListener('hashchange', takeAddress)
+
+// F1 opens Help here, not the browser's own help page.
+addEventListener('keydown', (e) => {
+  if (e.key !== 'F1') return
+  e.preventDefault()
+  openWindow('help')
+})
 
 export function App() {
   useEffect(watchPage, [])

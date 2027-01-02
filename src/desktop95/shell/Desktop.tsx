@@ -1,51 +1,45 @@
-import { type PointerEvent as ReactPointer, useEffect, useRef, useState } from 'react'
-import { recentBooks } from '../bench'
-import { type Spot, type Spots, cellAt, dropped, layout, moved, packed } from '../desktop'
-import { BOOK_DRAG, FOLDERS, type FolderId, type Item, fileName, isFolder } from '../files'
-import { Icon, type IconName } from '../icons'
-import type { Book } from '../model'
-import { shownName } from '../names'
-import { useSquawking } from '../parrotry'
-import { usePref } from '../prefs'
-import { banded } from '../select'
-import { store, useStore } from '../store'
-import type { Status } from '../sync'
-import { type Win, area, cascadeAll, focusWindow, minimize, minimizeAll, openWindow, rescale, scale, strayed, topOf, useWindows } from '../wm'
-import { useBand } from './Band'
-import { Courier, CourierSettings, Flight, Setup, openCourier } from './Courier'
-import { Bindery, openBindery } from './Bindery'
-import { Clipper, openClipper } from './Clipper'
-import { Dialog } from './Dialog'
-import { Phrasebook, openPhrasebook } from './Phrasebook'
-import { Sink } from './Locker'
-import { Squawk } from './Squawk'
-import { TrayNote } from './TrayNote'
+import { type PointerEvent as ReactPointer, Suspense, useEffect, useRef, useState } from 'react'
+import { recentBooks } from '../core/bench'
+import { type Spot, type Spots, cellAt, dropped, layout, moved, packed } from './desktop'
+import { BOOK_DRAG, FOLDERS, type Item, fileName } from '../core/files'
+import { Icon, type IconName } from '../ui/icons'
+import { shownName } from '../core/names'
+import { useSquawking } from '../core/parrotry'
+import { usePref } from '../core/prefs'
+import { banded } from '../core/select'
+import { store, useStore } from '../core/store'
+import type { Status } from '../core/sync'
+import { type Win, area, canTile, cascadeAll, focusWindow, minimize, minimizeAll, openWindow, rescale, scale, strayed, tileAll, topOf, useWindows } from './wm'
+import { useBand } from '../ui/Band'
+import { Dialog } from '../ui/Dialog'
+import { Squawk } from '../apps/pollyglot/Squawk'
+import { TrayNote } from '../apps/pollyglot/TrayNote'
 import { TextMenu } from './TextMenu'
-import { OpenAsk } from './openBooks'
-import { Tooltip } from './Tooltip'
-import { Find } from './Find'
-import { FolderWindow } from './Folder'
-import { drag } from './Frame'
-import { type Entry, List, useOutside } from './Menu'
-import { OpenWith } from './OpenWith'
-import { Properties, propertiesTitle } from './Properties'
-import { Backup, Network, SaveFailed } from './Settings'
+import { useHotkeys } from './keys'
+import { OpenAsk } from '../apps/chartroom/openBooks'
+import { WindowGuard } from './Crash'
+import { Tooltip } from '../ui/Tooltip'
+import { Frame, drag } from './Frame'
+import { APPS, type App, PROGRAMS } from './programs'
+import { OPEN, VIEWS } from './views'
+import { openBindery } from '../apps/chartroom/openBooks'
+import { openPhrasebook } from '../apps/pollyglot/open'
+import { type Entry, List, useOutside } from '../ui/Menu'
+import { SaveFailed } from '../apps/network/Settings'
 
-const ICONS: { id: string; label: string; icon: IconName; run: () => void }[] = [
-  { id: 'computer', label: 'My Computer', icon: 'computer', run: () => openWindow('folder', 'computer') },
-  { id: 'network', label: 'Network Neighborhood', icon: 'network', run: () => openWindow('folder', 'network') },
-  { id: 'bin', label: "Davy Jones' Locker", icon: 'bin', run: () => openWindow('folder', 'bin') },
-  { id: 'books', label: 'Books', icon: 'folder', run: () => openWindow('folder', 'books') },
-  { id: 'awards', label: 'Awards', icon: 'folder', run: () => openWindow('folder', 'awards') },
-  { id: 'bindery', label: 'Chart Room', icon: 'bindery', run: () => openBindery() },
-  { id: 'courier', label: 'Carrier Gull', icon: 'courier', run: openCourier },
-  { id: 'phrasebook', label: 'Pollyglot', icon: 'phrasebook', run: () => openPhrasebook() },
-  { id: 'clipper', label: 'Dragnet', icon: 'clipper', run: openClipper },
-]
+/** Opens a program as its desktop icon or its Start menu line does. */
+const launch = (app: App) => (OPEN[app] ?? (() => openWindow(app, PROGRAMS[app].arg)))()
+
+interface Shortcut { id: string; label: string; icon: IconName; run: () => void }
+const ICONS = APPS.flatMap((app): Shortcut[] => {
+  const { desktop, title, icon } = PROGRAMS[app]
+  if (!desktop) return []
+  if (desktop === true) return [{ id: app, label: title, icon, run: () => launch(app) }]
+  return desktop.map((id) => ({ id, label: FOLDERS[id].name, icon: FOLDERS[id].icon, run: () => openWindow(app, id) }))
+})
 // Arrange Icons leaves these first, whatever the order, then folders, then programs.
 const SYSTEM = ['computer', 'network', 'bin']
-const rank = (i: (typeof ICONS)[number]) => (SYSTEM.includes(i.id) ? 0 : i.icon === 'folder' ? 1 : 2)
-type Shortcut = (typeof ICONS)[number]
+const rank = (i: Shortcut) => (SYSTEM.includes(i.id) ? 0 : i.icon === 'folder' ? 1 : 2)
 const BY = {
   name: (a: Shortcut, b: Shortcut) => (rank(a) && rank(b) ? a.label.localeCompare(b.label) : rank(a) - rank(b)),
   type: (a: Shortcut, b: Shortcut) => rank(a) - rank(b) || (rank(a) ? a.label.localeCompare(b.label) : 0),
@@ -102,7 +96,7 @@ function Icons() {
     null,
     { label: 'New', key: 2 },
     null,
-    { label: 'Properties', key: 1 },
+    { label: 'Properties', key: 1, run: () => openWindow('display') },
   ]
 
   const open = (id: string) => ICONS.find((i) => i.id === id)!.run()
@@ -174,54 +168,33 @@ function Icons() {
   )
 }
 
+const startLines = (place: 'Programs' | 'Find'): Entry[] => APPS
+  .filter((app) => PROGRAMS[app].start?.place === place)
+  .sort((a, b) => (PROGRAMS[a].start!.order ?? 0) - (PROGRAMS[b].start!.order ?? 0))
+  .map((app) => ({ label: PROGRAMS[app].start!.label ?? PROGRAMS[app].title, icon: PROGRAMS[app].icon, run: () => launch(app) }))
+
 const startEntries = (documents: Entry[]): Entry[] => [
   { label: 'Programs', icon: 'programs', items: [
     { label: 'Accessories', icon: 'programs', items: [{ label: '(Empty)' }] },
     { label: 'StartUp', icon: 'folder', items: [{ label: '(Empty)' }] },
     { label: 'MS-DOS Prompt', icon: 'terminal' },
-    { label: 'Explorer', icon: 'explorer', run: () => openWindow('explorer', 'books') },
-    { label: 'Carrier Gull', icon: 'courier', run: openCourier },
-    { label: 'Pollyglot', icon: 'phrasebook', run: () => openPhrasebook() },
-    { label: 'Chart Room', icon: 'bindery', run: () => openBindery() },
-    { label: 'Dragnet', icon: 'clipper', run: openClipper },
+    ...startLines('Programs'),
   ] },
   { label: 'Documents', icon: 'documents', items: documents.length ? documents : [{ label: '(Empty)' }] },
   { label: 'Settings', icon: 'settings', items: [
     { label: 'Control Panel', icon: 'cpanel', run: () => openWindow('folder', 'cpanel') },
     { label: 'Taskbar...', icon: 'app' },
   ] },
-  { label: 'Find', icon: 'find', items: [{ label: 'Files or Folders...', icon: 'find', run: () => openWindow('find') }] },
-  { label: 'Help', icon: 'help' },
-  { label: 'Run...', icon: 'run' },
+  { label: 'Find', icon: 'find', items: startLines('Find') },
+  { label: 'Help', icon: 'help', run: () => openWindow('help') },
+  { label: 'Run...', icon: 'run', run: () => openWindow('run') },
   null,
   { label: 'Shut Down...', key: 2, icon: 'shutdown' },
 ]
 
-const PROGRAMS = {
-  network: { title: 'Network', icon: 'network' },
-  backup: { title: 'Backup', icon: 'backup' },
-  courier: { title: 'Carrier Gull', icon: 'courier' },
-  setup: { title: 'Carrier Gull Setup', icon: 'courier' },
-  courierSettings: { title: 'Carrier Gull Settings', icon: 'courier' },
-  flight: { title: 'Receiving Crate', icon: 'courier' },
-  sink: { title: 'Deleting...', icon: 'bin' },
-  bindery: { title: 'Chart Room', icon: 'bindery' },
-  phrasebook: { title: 'Pollyglot', icon: 'phrasebook' },
-  clipper: { title: 'Dragnet', icon: 'clipper' },
-  find: { title: 'Find: All Files', icon: 'find' },
-  properties: { title: 'Properties', icon: 'bk' },
-} as const
-const VIEWS = { network: Network, backup: Backup, courier: Courier, setup: Setup, courierSettings: CourierSettings, bindery: Bindery, phrasebook: Phrasebook, clipper: Clipper, find: Find, properties: Properties, flight: Flight, sink: Sink }
-
 /** The desktop icon that stands for a window, if there is one. */
-const iconOf = (w: Win) => (w.app === 'folder' ? w.arg : ['setup', 'courierSettings', 'flight'].includes(w.app) ? 'courier' : w.app)
+const iconOf = (w: Win) => PROGRAMS[w.app].shortcut?.(w.arg) ?? w.app
 
-const titleOf = (w: Win, books: Book[]) => {
-  if (w.app === 'properties') return { title: propertiesTitle(books.find((b) => b.id === w.arg)), icon: 'bk' as const }
-  if (w.app !== 'folder' && w.app !== 'explorer') return PROGRAMS[w.app]
-  const id: FolderId = isFolder(w.arg) ? w.arg : 'c'
-  return w.app === 'explorer' ? { title: `Exploring - ${FOLDERS[id].name}`, icon: 'explorer' as const } : { title: FOLDERS[id].name, icon: FOLDERS[id].icon }
-}
 const SAVE_STATE: Record<Status['state'], string> = {
   local: 'Kept in this browser only', pending: 'Waiting to save to GitHub', saving: 'Saving to GitHub', saved: 'Saved to GitHub',
   offline: 'Offline, kept in this browser', error: 'Not on GitHub, kept in this browser',
@@ -230,6 +203,12 @@ const SAVE_STATE: Record<Status['state'], string> = {
 function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
   const [start, setStart] = useState(false)
   const ref = useOutside(start, () => setStart(false))
+  // The keyboard goes back to the Start button, unless a window then takes it.
+  const closeStart = () => {
+    if (ref.current?.contains(document.activeElement)) ref.current.querySelector('button')!.focus()
+    setStart(false)
+  }
+  useHotkeys(() => (start ? closeStart() : setStart(true)), closeStart)
   const { status, data } = useStore()
   const [menu, setMenu] = useState<{ x: number } | null>(null)
   const menuRef = useOutside(!!menu, () => setMenu(null))
@@ -258,13 +237,13 @@ function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
         {start && (
           <div className="startmenu">
             <span className="banner" aria-hidden="true">Desktop <b>95</b></span>
-            <List items={startEntries(documents)} icon={32} onDone={() => setStart(false)} />
+            <List items={startEntries(documents)} icon={32} onDone={closeStart} />
           </div>
         )}
       </div>
       <div className="tasks">
         {windows.map((w) => {
-          const { title, icon } = titleOf(w, data.books.records)
+          const { title, icon } = PROGRAMS[w.app].caption?.(w.arg, data.books.records, data.awards.records) ?? PROGRAMS[w.app]
           return (
             <button key={w.key} type="button" data-task={w.key} className="button task" aria-pressed={active === w.key} data-tip={title}
               onClick={() => (active === w.key ? minimize(w.key) : focusWindow(w.key))}
@@ -286,8 +265,8 @@ function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
         <div className="taskmenu" ref={menuRef} style={{ left: menu.x }}>
           <List onDone={() => setMenu(null)} items={[
             { label: 'Cascade', run: windows.length ? cascadeAll : undefined },
-            { label: 'Tile Horizontally', key: 5 },
-            { label: 'Tile Vertically', key: 5 },
+            { label: 'Tile Horizontally', key: 5, run: windows.some(canTile) ? () => tileAll('horizontal') : undefined },
+            { label: 'Tile Vertically', key: 5, run: windows.some(canTile) ? () => tileAll('vertical') : undefined },
             { label: 'Minimize All Windows', run: windows.some((w) => !w.min) ? minimizeAll : undefined },
             null,
             { label: 'Properties', key: 1 },
@@ -328,13 +307,12 @@ function Tray({ state }: { state: Status['state'] }) {
 
 export function Desktop() {
   const windows = useWindows()
-  const [file, setFile] = useState('')
   const [binned, setBinned] = useState<Item | null>(null)
   const open = (item: Item) => {
     if (item.binned) setBinned(item)
     else if (item.applet) openWindow(item.applet)
     else if (item.icon === 'bk') openBindery(item.id)
-    else setFile(item.name)
+    else openWindow('award', item.id)
   }
   const networkShown = windows.some((w) => w.app === 'network' && !w.min)
   const top = topOf(windows)
@@ -359,15 +337,18 @@ export function Desktop() {
         <Icons />
         {windows.map((w) => {
           const props = { win: w, active: top?.key === w.key }
-          if (w.app !== 'folder' && w.app !== 'explorer') {
-            const View = VIEWS[w.app]
-            return <View key={w.key} {...props} />
-          }
-          return <FolderWindow key={w.key} {...props} onOpen={open} />
+          const View = VIEWS[w.app]!
+          return (
+            <WindowGuard key={w.key} {...props} title={PROGRAMS[w.app].title} icon={PROGRAMS[w.app].icon}>
+              {/* A bare window, which can be closed, while the program is fetched. */}
+              <Suspense fallback={<Frame {...props} title={PROGRAMS[w.app].title} icon={PROGRAMS[w.app].icon}>{null}</Frame>}>
+                <View {...props} onOpen={open} />
+              </Suspense>
+            </WindowGuard>
+          )
         })}
       </main>
       <Taskbar windows={windows} active={top?.key} />
-      {file && <OpenWith name={file} onClose={() => setFile('')} />}
       {binned && (
         <Dialog title="Davy Jones' Locker" onClose={() => setBinned(null)}>
           <div className="body">
@@ -384,7 +365,7 @@ export function Desktop() {
       <OpenAsk />
       <Tooltip />
       <Squawk />
-      {!networkShown && !file && <SaveFailed onNetwork={() => openWindow('network')} />}
+      {!networkShown && <SaveFailed onNetwork={() => openWindow('network')} />}
     </div>
   )
 }
