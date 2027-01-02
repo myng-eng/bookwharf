@@ -59,7 +59,7 @@ describe('the machine mark on a row', () => {
   it('comes with a translation that replaces a row, beside its language', () => {
     expect(pasted).toMatchObject({ kind: 'en', machine: true })
     expect(retype(row('', ''), 'Lời thú tội', 'vi')).toMatchObject({ kind: 'vi', machine: true })
-    expect(retype(row('Dune', 'en'), 'Dune and more', null).machine).toBeUndefined()
+    expect(retype(row('Dune', 'en'), 'Dune and more', null).machine).toBe(false)
   })
   it('stays through edits, and goes with undo or a fresh start', () => {
     expect(retype(pasted, 'Confession', null).machine).toBe(true)
@@ -67,6 +67,25 @@ describe('the machine mark on a row', () => {
     expect(retype(retype(pasted, '告白', null), 'Confessions', null)).toMatchObject({ kind: 'en', machine: true })
     expect(retype(pasted, '', null)).toMatchObject({ kind: 'original', machine: false })
     expect(retype(pasted, 'K', null).machine).toBe(false)
+  })
+  it('comes back with each earlier translation, through any number of pastes', () => {
+    const second = retype(pasted, 'The Confession', 'en')
+    const third = retype(second, 'A Confession', 'en')
+    const back = retype(third, 'The Confession', null)
+    expect(back).toMatchObject({ kind: 'en', machine: true })
+    expect(retype(back, 'Confessions', null)).toMatchObject({ kind: 'en', machine: true })
+    expect(retype(retype(back, 'Confessions', null), '告白', null)).toMatchObject({ kind: 'original', machine: false })
+  })
+  it('comes back on undo to a saved machine name', () => {
+    const saved: Row = { ...row('Saved', 'en'), machine: true }
+    expect(retype(retype(saved, 'Another', 'en'), 'Saved', null).machine).toBe(true)
+    expect(retype(retype(saved, 'Another', 'catalog'), 'Saved', null).machine).toBe(true)
+    expect(retype(retype(saved, '', null), 'Saved', null).machine).toBe(true)
+  })
+  it('keeps a language picked by hand through another paste and undo', () => {
+    const picked = { ...pasted, kind: 'vi' as const }
+    expect(retype(retype(picked, 'Other', 'en'), 'Confessions', null)).toMatchObject({ kind: 'vi', machine: true })
+    expect(retype(picked, '告白', null)).toMatchObject({ kind: 'original', machine: false })
   })
   it('gives way to the catalog\'s English', () => {
     expect(retype(pasted, 'Confessions of a Teacher', 'catalog')).toMatchObject({ kind: 'en', machine: false })

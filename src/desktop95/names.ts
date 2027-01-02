@@ -7,29 +7,29 @@ export const NAME_KINDS: Record<NameKind, string> = {
 }
 export type Field = 'title' | 'author'
 type Target = 'en' | 'vi'
-/** `machine` marks a machine's translation, apart from its language. `paste` remembers what it replaced, for undo. */
+/** What is known of a text, apart from the text itself. */
+export interface Mark { kind: NameKind; machine: boolean }
+/** `machine` marks a machine's translation, apart from its language. While editing, `seen` holds the mark each
+    earlier text of the row had, so that undo and redo bring it back, and `before` the kind it had before any machine. */
 export interface Row {
   text: string; kind: NameKind; shown: boolean; machine?: boolean
-  paste?: { text: string; was: string; to: Target; kind: NameKind; machine: boolean }
+  seen?: Record<string, Mark>; before?: NameKind
 }
 /** What replaced a field: a translation into a language, or a name from the catalog. */
 export type Pasted = Target | 'catalog' | null
 
 /** A row after its text changed. `pasted` is set when a recent translation replaced it. */
 export function retype(row: Row, text: string, pasted: Pasted): Row {
-  const { paste } = row
-  // What the row was before any machine touched it.
-  const before = { kind: paste?.kind ?? row.kind, machine: paste?.machine ?? false }
-  if (pasted === 'catalog') return row.machine ? { ...row, text, kind: 'en', machine: false } : { ...row, text }
-  if (pasted) {
-    const kept = row.machine ? before : { kind: row.kind, machine: false }
-    return { ...row, text, kind: pasted, machine: true, paste: { text, was: row.text, to: pasted, ...kept } }
-  }
-  if (paste && text === paste.was) return { ...row, text, ...before }
-  if (text === paste?.text) return { ...row, text, kind: paste.to, machine: true }
-  // Emptied, or started over from one letter: what is typed next is not the machine's.
-  if (row.machine && text.length <= 1) return { ...row, text, ...before, machine: false }
-  return { ...row, text }
+  const now: Mark = { kind: row.kind, machine: !!row.machine }
+  const seen = { ...row.seen, [row.text]: now }
+  const before = row.machine ? row.before : row.kind
+  const mark: Mark = pasted === 'catalog' ? (row.machine ? { kind: 'en', machine: false } : now)
+    : pasted ? { kind: pasted, machine: true }
+    : Object.hasOwn(seen, text) ? seen[text]
+    // Emptied, or started over from one letter: what is typed next is not the machine's.
+    : row.machine && text.length <= 1 ? { kind: before ?? row.kind, machine: false }
+    : now
+  return { ...row, ...mark, text, seen, before }
 }
 
 /** A name as a file on disk can carry it. */
