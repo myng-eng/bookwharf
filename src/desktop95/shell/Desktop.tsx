@@ -19,6 +19,7 @@ import { Dialog } from './Dialog'
 import { Phrasebook, openPhrasebook } from './Phrasebook'
 import { Sink } from './Locker'
 import { Squawk } from './Squawk'
+import { TrayNote } from './TrayNote'
 import { TextMenu } from './TextMenu'
 import { OpenAsk } from './openBooks'
 import { Tooltip } from './Tooltip'
@@ -379,6 +380,7 @@ export function Desktop() {
         </Dialog>
       )}
       <TextMenu />
+      <TrayNote />
       <OpenAsk />
       <Tooltip />
       <Squawk />

@@ -17,6 +17,20 @@ export function setSquawking(on: boolean) {
 }
 export const useSquawking = () => useSyncExternalStore(subscribe, isSquawking, () => false)
 
+/** Said once on a device: closing the window leaves hover translation on. */
+let noting = false
+function note(next: boolean) {
+  noting = next
+  listeners.forEach((f) => f())
+}
+export const useTrayNote = () => useSyncExternalStore(subscribe, () => noting, () => false)
+export const dismissTrayNote = () => note(false)
+export function noteClosing() {
+  if (!isSquawking() || readPref('trayNoted', false)) return
+  writePref('trayNoted', true)
+  note(true)
+}
+
 /** `into` is the language a machine translated it into. A name from the catalog has none. */
 export interface Recent { text: string; into?: 'en' | 'vi' }
 let recent: Recent[] = []
