@@ -31,7 +31,7 @@ export function editEntries(box: Box | null, picked = '', selected = true): Entr
     { label: 'To English', run: to('en') },
     { label: 'To Vietnamese', run: to('vi') },
     null,
-    ...(recent.length ? [{ label: 'Recent translations', plain: true }, ...recent.map((r): Entry => ({ label: r.text, plain: true, run: () => offerRecent(box!, r) })), null] : []),
+    ...(recent.length ? [{ label: 'Recent', plain: true }, ...recent.map((r): Entry => ({ label: r.text, plain: true, run: () => offerRecent(box!, r) })), null] : []),
     { label: 'Open Parrot...', run: () => openPhrasebook(words()) },
   ]
   return [
@@ -60,7 +60,7 @@ function Replace() {
   return (
     <Dialog title="Parrot" onClose={keepText}>
       <div className="body">
-        <p>Replace what is in this field?</p>
+        <p>Replace the text in this field?</p>
         <div className="buttons center">
           <button type="button" className="button" onClick={replace}>Replace</button>
           <button type="button" className="button default" onClick={keepText}>Cancel</button>

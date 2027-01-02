@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { LANGUAGES, isLatin, languageName } from '../model'
 import { PARROTS } from '../parrots'
-import { remember } from '../parrotry'
-import { type Target, detect, hasTranslator, translate } from '../translate'
+import { remember, setSquawking, useSquawking } from '../parrotry'
+import { type Target, detect, hasTranslator, prepareDetector, translate } from '../translate'
 import { type Win, closeWindow, openWindow } from '../wm'
 import { Tabs } from './Courier'
 import { Frame } from './Frame'
@@ -12,8 +12,8 @@ import { Select } from './Select'
 import { NO_TRANSLATOR, Roost } from './Translation'
 
 type Tab = 'translate' | 'languages'
-interface Asked { text: string; to: Target; n: number; tab?: Tab }
-export const openPhrasebook = (text = '', to: Target = 'en', tab?: Tab) => openWindow('phrasebook', JSON.stringify({ text, to, tab, n: Date.now() }))
+interface Asked { text: string; to: Target; n: number }
+export const openPhrasebook = (text = '', to: Target = 'en') => openWindow('phrasebook', JSON.stringify({ text, to, n: Date.now() }))
 const asked = (arg: string): Asked => {
   try {
     const v = JSON.parse(arg) as Asked
@@ -33,7 +33,7 @@ export function Phrasebook({ win, active }: { win: Win; active: boolean }) {
 
 function Book({ win, active }: { win: Win; active: boolean }) {
   const first = asked(win.arg)
-  const [tab, setTab] = useState<Tab>(first.tab ?? 'translate')
+  const [tab, setTab] = useState<Tab>('translate')
   const [text, setText] = useState(first.text)
   const [to, setTo] = useState<Target>(first.to)
   const [from, setFrom] = useState('')
@@ -41,9 +41,11 @@ function Book({ win, active }: { win: Win; active: boolean }) {
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const latest = useRef(0)
+  const onHover = useSquawking()
+  const able = hasTranslator()
 
   const run = async (source: string, target: Target, value: string) => {
-    if (!value.trim() || !source) return setNote(source ? '' : 'Choose the language to translate from.')
+    if (!value.trim() || !source) return setNote(source ? '' : 'Choose a language first.')
     const turn = ++latest.current
     setBusy(true)
     setNote('')
@@ -54,7 +56,7 @@ function Book({ win, active }: { win: Win; active: boolean }) {
       if (source !== target) remember(out, target)
       setNote('')
     } catch {
-      if (turn === latest.current) setNote(`${birdsFor(source, target).map((c) => PARROTS[c].name).join(' and ') || 'The parrot'} could not translate this. Try again.`)
+      if (turn === latest.current) setNote("Couldn't translate. Try again.")
     }
     if (turn === latest.current) setBusy(false)
   }
@@ -71,19 +73,19 @@ function Book({ win, active }: { win: Win; active: boolean }) {
       await navigator.clipboard.writeText(result)
       setNote('Copied.')
     } catch {
-      setNote('Cannot copy.')
+      setNote("Couldn't copy.")
     }
   }
   const birds = birdsFor(from, to)
   const languages = Object.keys(LANGUAGES).filter((c) => c !== 'other').sort((a, b) => languageName(a).localeCompare(languageName(b)))
   return (
-    <Frame win={win} title={tab === 'languages' ? 'Parrot - The Roost' : 'Parrot'} icon="phrasebook" active={active}>
+    <Frame win={win} title="Parrot" icon="phrasebook" active={active}>
       <form onSubmit={(e) => { e.preventDefault(); void run(from, to, text) }}>
         <Tabs tabs={{ translate: 'Translate', languages: 'Parrots' }} value={tab} onChange={setTab} />
         <div className="page" role="tabpanel">
           {tab === 'languages' ? <Roost /> : !hasTranslator() ? <p>{NO_TRANSLATOR}</p> : <>
             <label className="line"><span>From:</span>
-              <Select value={from} onChange={(v) => { setFrom(v); setResult('') }} options={[['', 'Choose a language'], ...languages.map((c) => [c, languageName(c)] as const)]} />
+              <Select value={from} onChange={(v) => { setFrom(v); setResult('') }} options={[['', 'Choose...'], ...languages.map((c) => [c, languageName(c)] as const)]} />
             </label>
             <label className="area"><span className="sr">Text</span>
               <textarea data-first value={text} lang={isLatin(text) ? undefined : from || undefined} onChange={(e) => { setText(e.target.value); setResult('') }} />
@@ -104,6 +106,10 @@ function Book({ win, active }: { win: Win; active: boolean }) {
           </>}
         </div>
         <div className="buttons">
+          <label className="check">
+            <input type="checkbox" checked={onHover && able} disabled={!able} onChange={(e) => { setSquawking(e.target.checked); if (e.target.checked) prepareDetector() }} />
+            Translate on hover
+          </label>
           {tab === 'translate' && <>
             <button type="submit" className="button default" disabled={busy || !hasTranslator() || !text.trim()}>Translate</button>
             <button type="button" className="button" disabled={!result} onClick={() => void copy()}>Copy</button>

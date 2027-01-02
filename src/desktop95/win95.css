@@ -188,6 +188,7 @@ u { text-underline-offset: 1px; }
 .off { color: var(--shadow); text-shadow: 1px 1px #fff; }
 .buttons { display: flex; justify-content: flex-end; gap: 6px; }
 .buttons.center { justify-content: center; }
+.buttons .check { margin-right: auto; white-space: nowrap; }
 .buttons .button { min-width: 75px; min-height: 23px; }
 .startmenu .menu.sub .row > button { min-height: 22px; }
 

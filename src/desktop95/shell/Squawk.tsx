@@ -94,7 +94,7 @@ export function Squawk() {
         if (model !== 'available') {
           if (offered.has(code)) return
           offered.add(code)
-          return put({ ...at, text: `Adopt ${PARROTS[code].name} to read ${languageName(code)}`, state: 'adopt' })
+          return put({ ...at, text: `${languageName(code)} needs ${PARROTS[code].name}.`, state: 'adopt' })
         }
         hourglass(true)
         try {
@@ -134,7 +134,7 @@ export function Squawk() {
           put({ ...at, text: `${PARROTS[at.code].name} is aboard.`, state: 'done' })
           if (!document.querySelector('.squawk:hover')) closing = window.setTimeout(hide, 2500)
         },
-          () => { if (mine === turn) put({ ...at, text: 'Flew off. Try the Roost.', state: 'failed' }) })
+          () => { if (mine === turn) put({ ...at, text: 'Download failed. Retry in Parrot.', state: 'failed' }) })
     }
     api.current = { adopt, hold, leave }
 
@@ -205,7 +205,7 @@ export function Squawk() {
   const left = x > innerWidth / scale / 2, up = y > innerHeight / scale - 130
   // A tip opens just below the pointer, or just above it at the foot of the screen.
   const below = tipped ? 44 : 20, above = tipped && y > innerHeight / scale - 50 ? 30 : 6
-  const source = state === 'ml' ? 'ML' : state === 'catalog' ? 'From your catalog' : ''
+  const source = state === 'ml' ? 'ML' : state === 'catalog' ? 'From catalog' : ''
   return (
     <div role="status"><div ref={box} className={state === 'adopt' ? 'squawk asks' : 'squawk'}
       onPointerEnter={() => api.current?.hold()} onPointerLeave={() => api.current?.leave()}
