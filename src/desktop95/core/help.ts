@@ -71,6 +71,15 @@ export const TOPICS: Topic[] = [
     'Choose Start, Run and type a title to open one book.',
     'Start, Documents lists the last books you opened or saved on this device.',
   ] },
+  { id: 'hull', title: 'Hull Inspection: checking the catalog', text: [
+    'Choose Start, Programs, Hull Inspection, then Start. It lists books recorded twice, missing details, badly written links and Intel without its award.',
+    'It changes nothing. Double-click a line to open the book and put it right yourself.',
+    'It cannot tell whether a link still works.',
+  ] },
+  { id: 'ledger', title: "Ship's Ledger: what to hunt next", text: [
+    "Choose Start, Programs, Ship's Ledger. Next Hunt lists the award books you do not have yet, those with a ship sighted first.",
+    'Totals counts your books by treasure, language and award.',
+  ] },
   { id: 'delete', title: 'Deleting and restoring', text: [
     "Select a .tre file and press Delete. It goes to Davy Jones' Locker.",
     "To get it back, open Davy Jones' Locker and double-click the file.",
@@ -105,7 +114,7 @@ export const TOPICS: Topic[] = [
 /** The books of the Contents tab, and the topics inside each. */
 export const CONTENTS: { id: string; title: string; topics: string[] }[] = [
   { id: 'start', title: 'Getting started', topics: ['what', 'words', 'treasure', 'windows', 'keys'] },
-  { id: 'books', title: 'Books and awards', topics: ['add', 'chart', 'intel', 'find', 'awards', 'delete'] },
+  { id: 'books', title: 'Books and awards', topics: ['add', 'chart', 'intel', 'find', 'awards', 'hull', 'ledger', 'delete'] },
   { id: 'import', title: 'Importing and translating', topics: ['gull', 'dragnet', 'polly'] },
   { id: 'safe', title: 'Keeping your catalog safe', topics: ['github', 'disk', 'backup'] },
 ]
