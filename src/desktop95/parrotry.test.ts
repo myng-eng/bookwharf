@@ -63,29 +63,37 @@ describe('the machine mark on a row', () => {
   })
   it('stays through edits, and goes with undo or a fresh start', () => {
     expect(retype(pasted, 'Confession', null).machine).toBe(true)
-    expect(retype(pasted, '告白', null)).toMatchObject({ kind: 'original', machine: false })
-    expect(retype(retype(pasted, '告白', null), 'Confessions', null)).toMatchObject({ kind: 'en', machine: true })
+    expect(retype(pasted, '告白', 'history')).toMatchObject({ kind: 'original', machine: false })
+    expect(retype(retype(pasted, '告白', 'history'), 'Confessions', 'history')).toMatchObject({ kind: 'en', machine: true })
     expect(retype(pasted, '', null)).toMatchObject({ kind: 'original', machine: false })
     expect(retype(pasted, 'K', null).machine).toBe(false)
   })
   it('comes back with each earlier translation, through any number of pastes', () => {
     const second = retype(pasted, 'The Confession', 'en')
     const third = retype(second, 'A Confession', 'en')
-    const back = retype(third, 'The Confession', null)
+    const back = retype(third, 'The Confession', 'history')
     expect(back).toMatchObject({ kind: 'en', machine: true })
-    expect(retype(back, 'Confessions', null)).toMatchObject({ kind: 'en', machine: true })
-    expect(retype(retype(back, 'Confessions', null), '告白', null)).toMatchObject({ kind: 'original', machine: false })
+    expect(retype(back, 'Confessions', 'history')).toMatchObject({ kind: 'en', machine: true })
+    expect(retype(retype(back, 'Confessions', 'history'), '告白', 'history')).toMatchObject({ kind: 'original', machine: false })
   })
   it('comes back on undo to a saved machine name', () => {
     const saved: Row = { ...row('Saved', 'en'), machine: true }
-    expect(retype(retype(saved, 'Another', 'en'), 'Saved', null).machine).toBe(true)
-    expect(retype(retype(saved, 'Another', 'catalog'), 'Saved', null).machine).toBe(true)
-    expect(retype(retype(saved, '', null), 'Saved', null).machine).toBe(true)
+    expect(retype(retype(saved, 'Another', 'en'), 'Saved', 'history').machine).toBe(true)
+    expect(retype(retype(saved, 'Another', 'catalog'), 'Saved', 'history').machine).toBe(true)
+    expect(retype(retype(saved, '', null), 'Saved', 'history').machine).toBe(true)
   })
   it('keeps a language picked by hand through another paste and undo', () => {
     const picked = { ...pasted, kind: 'vi' as const }
-    expect(retype(retype(picked, 'Other', 'en'), 'Confessions', null)).toMatchObject({ kind: 'vi', machine: true })
-    expect(retype(picked, '告白', null)).toMatchObject({ kind: 'original', machine: false })
+    expect(retype(retype(picked, 'Other', 'en'), 'Confessions', 'history')).toMatchObject({ kind: 'vi', machine: true })
+    expect(retype(picked, '告白', 'history')).toMatchObject({ kind: 'original', machine: false })
+  })
+  it('is not given back to words typed again', () => {
+    // Backspaced away letter by letter, then another title that starts the same way.
+    let r = pasted
+    for (let n = 'Confessions'.length - 1; n >= 0; n--) r = retype(r, 'Confessions'.slice(0, n), null)
+    for (let n = 1; n <= 'Confession of a Teacher'.length; n++) r = retype(r, 'Confession of a Teacher'.slice(0, n), null)
+    expect(r).toMatchObject({ kind: 'original', machine: false })
+    expect(retype(retype(pasted, '', null), 'Confessions', null).machine).toBe(false)
   })
   it('gives way to the catalog\'s English', () => {
     expect(retype(pasted, 'Confessions of a Teacher', 'catalog')).toMatchObject({ kind: 'en', machine: false })

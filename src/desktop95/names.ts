@@ -15,17 +15,18 @@ export interface Row {
   text: string; kind: NameKind; shown: boolean; machine?: boolean
   seen?: Record<string, Mark>; before?: NameKind
 }
-/** What replaced a field: a translation into a language, or a name from the catalog. */
-export type Pasted = Target | 'catalog' | null
+/** How the text changed: a translation into a language or a catalog name replaced it, undo or redo, or typing. */
+export type Change = Target | 'catalog' | 'history' | null
 
-/** A row after its text changed. `pasted` is set when a recent translation replaced it. */
-export function retype(row: Row, text: string, pasted: Pasted): Row {
+/** A row after its text changed. */
+export function retype(row: Row, text: string, change: Change): Row {
   const now: Mark = { kind: row.kind, machine: !!row.machine }
   const seen = { ...row.seen, [row.text]: now }
   const before = row.machine ? row.before : row.kind
-  const mark: Mark = pasted === 'catalog' ? (row.machine ? { kind: 'en', machine: false } : now)
-    : pasted ? { kind: pasted, machine: true }
-    : Object.hasOwn(seen, text) ? seen[text]
+  const mark: Mark = change === 'catalog' ? (row.machine ? { kind: 'en', machine: false } : now)
+    // Only going back or forth restores a mark: words typed again are the typist's own.
+    : change === 'history' ? (Object.hasOwn(seen, text) ? seen[text] : now)
+    : change ? { kind: change, machine: true }
     // Emptied, or started over from one letter: what is typed next is not the machine's.
     : row.machine && text.length <= 1 ? { kind: before ?? row.kind, machine: false }
     : now

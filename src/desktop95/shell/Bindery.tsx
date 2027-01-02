@@ -84,7 +84,10 @@ function Names({ field, rows, language, fresh, onChange }: { field: Field; rows:
             onClick={() => onChange(rows.map((o, n) => ({ ...o, shown: n === i })))}>{r.shown ? '★' : '☆'}</button>
           <Select label={`${label} ${i + 1} is${r.machine ? ', machine translated' : ''}`} value={r.kind} options={Object.entries(NAME_KINDS)} icons={r.machine ? { [r.kind]: <Parrot code={language in PARROTS ? language : 'pt'} size={14} head /> } : undefined} onChange={(v) => patch(i, { kind: v as Row['kind'] })} />
           <input aria-label={`${label} ${i + 1}`} value={r.text} lang={r.kind === 'original' ? language || undefined : undefined}
-            data-first={(field === 'title' && i === 0) || undefined} onChange={(e) => patch(i, retype(r, e.target.value, pasted()))} />
+            data-first={(field === 'title' && i === 0) || undefined} onChange={(e) => {
+              const undone = (e.nativeEvent as InputEvent).inputType?.startsWith('history')
+              patch(i, retype(r, e.target.value, undone ? 'history' : pasted()))
+            }} />
           <button type="button" className="button x" aria-label={`Remove ${label.toLowerCase()} ${i + 1}`} disabled={rows.length === 1}
             onClick={() => { const left = rows.filter((_, n) => n !== i); onChange(r.shown ? left.map((o, n) => ({ ...o, shown: n === 0 })) : left) }}>✕</button>
         </div>

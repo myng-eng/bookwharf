@@ -1,6 +1,6 @@
 // What Parrot remembers: whether it squawks by itself (on this device), and the last few translations (until the page closes).
 import { useSyncExternalStore } from 'react'
-import type { Pasted } from './names'
+import type { Change } from './names'
 import { readPref, writePref } from './prefs'
 
 const listeners = new Set<() => void>()
@@ -44,7 +44,7 @@ export function offerRecent(box: Box, line: Recent) {
 }
 
 // A field's change is reported while execCommand runs, so a flag up for that long says where the text came from.
-let pasting: Pasted = null
+let pasting: Change = null
 export const pasted = () => pasting
 export function pasteRecent(box: Box, { text, into }: Recent) {
   box.focus()
