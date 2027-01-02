@@ -6,7 +6,7 @@ This look was restarted as a plain 1995 desktop, where the only trace of Bookwha
 
 The Chart Room (double click a .tre file) reads and edits books, adds one by hand or from a Carrier Gull crate, and deletes to the Davy Jones' Locker. Still missing:
 
-- Awards: a .bty file still shows "Open With".
+- Editing an award: its property sheet only reads.
 - Bulk adding.
 - Filters in Explorer, and an "original title" view there.
 - Flags, and the availability colours and grouping.
@@ -30,4 +30,4 @@ The desktop keeps its own files. What is added or changed in the main app after 
 
 ## In the desktop itself
 
-Greyed out or empty until built, in folder windows: New, Rename, Undo, Cut, Copy, Paste, Help, Shut Down, Taskbar settings, MS-DOS Prompt. Deleting an award is also not there. A .tre file drags only onto The Chart Room, not between folders.
+Greyed out or empty until built, in folder windows: New, Rename, Undo, Cut, Copy, Paste, Shut Down, Taskbar settings, MS-DOS Prompt. Deleting an award is also not there. A .tre file drags only onto The Chart Room, not between folders.

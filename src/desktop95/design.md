@@ -42,6 +42,8 @@ Only the wording changes: code, saved files and this document's Data section kee
 - **Start menu:** a grey side banner reading "Desktop 95"; Programs, Documents, Settings, Find, Help, Run, Shut Down. Documents lists the last 12 books opened or saved on this device.
 - **Keys:** F3 opens Find and Ctrl+Esc the Start menu (Windows itself keeps Ctrl+Esc). In an open menu an underlined letter chooses its line, Left and Right go along a menu bar, and Alt with a letter opens that menu of the active window. Only F3 is taken while typing in a field.
 - **Run:** Start, Run. A program or folder by its name, or a book by its title: one match opens in The Chart Room, several open Find.
+- **Help:** F1, Start, Help, or a Help menu. Modelled on the 1995 Help Topics window: Contents (books that open to topics) and Find (the topics holding the words typed), then a topic window with Help Topics and Back. The text is in `core/help.ts`: keep it true to what the programs do. About in a folder's Help menu is a small box.
+- **Welcome:** modelled on the 1995 Welcome window: a Did you know tip, one further each visit, Connect to GitHub, Add a Book, Help, and a box to stop showing it. It opens by itself only on a device with no books (`greets` in `core/help.ts`), never over an arriving Carrier Gull page. Start, Programs opens it again.
 - **Find:** Start, Find, or Tools in Explorer. Find Now lists books by any title or author, ships' included, without accents. Double click opens one in The Chart Room.
 
 ## Windows
@@ -50,6 +52,7 @@ Only the wording changes: code, saved files and this document's Data section kee
 - **Explorer:** Start, Programs, Explorer. Folder tree, toolbar, details view; folders open in place.
 - **Files:** Ctrl or Cmd click adds to the selection, Shift click or Shift with arrows takes a run, Ctrl+A takes all. Right-click a .tre file: Open, Open Ship Link, Add Intel, Delete, Properties. Delete and Alt+Enter work from the keyboard. Add Intel puts one entry on every selected book that lacks it.
 - **Properties:** a sheet for one book with General, Ships, Intel and Captain's Log. It only reads; the Chart Room edits.
+- **Award properties:** a `.bty` file opens a sheet with General and Books, which lists the books with Intel from that award. Double click or Enter opens one in The Chart Room. It only reads.
 - **Book columns:** Details view of Books also shows Author, Treasure and Work Left.
 - **Views:** Large Icons, Small Icons, List, Details. Arrange Icons by name, type, size or date. Size and date come from the record.
 - Move by the title bar, resize from any side, double click the title bar to maximize. With the title bar focused, arrows move and Shift with arrows resizes. A window saved on a larger screen is drawn inside this one, with its title bar in reach, and takes its old place when the screen grows again.
@@ -73,7 +76,6 @@ Only the wording changes: code, saved files and this document's Data section kee
 - **The Roost:** the Flock tab. Adopting a parrot downloads its language: Boarding, then Aboard. Ships are located from the start for Japanese, Chinese (Simplified), Korean, French, German and the original languages of the books; the others show ??? until Locate Ship is pressed, which shows the parrot and is remembered on the device. The Vietnamese parrot downloads both directions.
 - **Drawn controls:** drop-down lists (`ui/Select.tsx`) and tips (`data-tip`, `ui/Tooltip.tsx`) are drawn here, not left to the browser. Highlighted text is navy.
 - **Failed save:** a message box with the reason and Open Network, shown once until a save succeeds.
-- **Open With:** shown for a `.bty` file until its program is built.
 
 ## Data
 

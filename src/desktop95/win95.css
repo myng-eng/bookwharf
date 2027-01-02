@@ -200,19 +200,6 @@ u { text-underline-offset: 1px; }
 .dialog { margin: auto; width: 320px; padding: 3px; border: 0; background: var(--face); color: var(--text); box-shadow: var(--window); user-select: none; }
 .dialog::backdrop { background: transparent; }
 .dialog .body { display: grid; gap: 10px; padding: 10px 9px 7px; overflow-wrap: anywhere; }
-.openwith label { display: grid; gap: 3px; }
-.openwith input:disabled { background: var(--face); }
-.openwith input:not([type]) { height: 21px; border: 0; box-shadow: var(--sunken); }
-.openwith fieldset { border: 0; min-width: 0; }
-.openwith legend { margin-bottom: 3px; }
-.listbox { height: 92px; overflow: auto; background: var(--paper); border: 2px solid; border-image: var(--sunken-edge); }
-.listbox label { display: block; position: relative; }
-.listbox input { position: absolute; opacity: 0; }
-.listbox span { display: flex; align-items: center; gap: 4px; height: 17px; padding: 0 2px; }
-.listbox input:checked + span { background: var(--select); color: var(--select-text); }
-.listbox input:focus-visible + span { outline: 1px dotted var(--select-ring); outline-offset: -1px; }
-.openwith label.check { display: flex; align-items: center; gap: 5px; }
-.off { color: var(--text-off); text-shadow: 1px 1px var(--text-off-shadow); }
 .buttons { display: flex; justify-content: flex-end; gap: 6px; }
 .buttons.center { justify-content: center; }
 .buttons .check { margin-right: auto; white-space: nowrap; }
@@ -525,3 +512,37 @@ body.squawk-wait, body.squawk-wait * { cursor: url("data:image/svg+xml,%3Csvg xm
 /* Run */
 .run { display: grid; gap: 10px; padding: 12px 8px 6px; }
 .run .line { grid-template-columns: 44px 1fr; }
+
+/* Award properties. */
+.awardbooks.listview { flex: 1; min-height: 0; max-height: none; }
+.awardbooks table { table-layout: fixed; }
+.awardbooks th:nth-child(2) { width: 42px; }
+.awardbooks th:nth-child(3) { width: 80px; }
+.awardbooks th:nth-child(4) { width: 72px; }
+.awardbooks th:nth-child(5) { width: 86px; }
+.awardbooks td { height: 19px; overflow: hidden; text-overflow: ellipsis; }
+.awardbooks td button { display: block; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
+
+/* Help. */
+.helppage { height: 280px; min-height: 0; gap: 6px; }
+.helppage .area { display: grid; gap: 3px; }
+.helppage .area input { height: 21px; padding: 2px 5px; border: 0; background: var(--paper); box-shadow: var(--sunken); }
+.helplist { flex: 1; min-height: 0; overflow: auto; background: var(--paper); border: 2px solid; border-image: var(--sunken-edge); }
+.helplist li.inside { padding-left: 18px; }
+.helplist button { display: flex; align-items: center; gap: 4px; max-width: 100%; height: 18px; padding: 0 3px; text-align: left; }
+.helplist button[aria-current] span { background: var(--select); color: var(--select-text); }
+.helpbar { flex: none; display: flex; gap: 6px; padding: 4px 3px; }
+.helpbar .button { min-width: 75px; min-height: 23px; }
+.helptext { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--paper); border: 2px solid; border-image: var(--sunken-edge); user-select: text; }
+.helptext > * { flex: none; }
+.helptext h2 { font-size: 11px; }
+
+/* Welcome. */
+.welcome { display: grid; grid-template-columns: 1fr 120px; gap: 10px; padding: 10px 8px 6px; }
+.welcome h2 { grid-column: 1 / -1; font-size: 22px; line-height: 24px; font-weight: 400; }
+.tipbox { display: flex; align-items: flex-start; gap: 10px; min-height: 140px; padding: 12px; background: var(--note); color: var(--note-text); box-shadow: var(--sunken); }
+.tipbox div { display: grid; gap: 10px; }
+.welcome .choices { display: flex; flex-direction: column; gap: 6px; }
+.welcome .choices .button { min-height: 23px; }
+.welcome .choices .button:last-child { margin-top: auto; }
+.welcome .check { grid-column: 1 / -1; }

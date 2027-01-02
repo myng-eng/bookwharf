@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { type SourceId, arrival } from './core/courier'
-import { watchPage } from './core/store'
+import { store, watchPage } from './core/store'
+import { greets } from './core/help'
 import { noteReceived } from './apps/carriergull/open'
 import { deliver } from './core/bench'
 import { shownName } from './core/names'
@@ -37,8 +38,22 @@ if (waiting?.book) {
   deliver(waiting.source, waiting.book)
   writePref('incoming', null)
 }
+// Looked at before the address is read and cleared: a page on its way in comes first.
+const arriving = arrival(location.hash)
 takeAddress()
+const { data, connection } = store.getSnapshot()
+if (!arriving && greets({ books: data.books.records.length, connected: !!connection, seen: readPref('welcomed', false), wanted: readPref('welcome', true) })) {
+  writePref('welcomed', true)
+  openWindow('welcome')
+}
 addEventListener('hashchange', takeAddress)
+
+// F1 opens Help here, not the browser's own help page.
+addEventListener('keydown', (e) => {
+  if (e.key !== 'F1') return
+  e.preventDefault()
+  openWindow('help')
+})
 
 export function App() {
   useEffect(watchPage, [])

@@ -160,7 +160,7 @@ export function Courier({ win, active }: { win: Win; active: boolean }) {
       { label: 'Settings...', run: () => openWindow('courierSettings') },
       { label: 'Setup Wizard...', key: 6, run: () => openWindow('setup') },
     ] },
-    { label: 'Help', items: [{ label: 'How to Use', run: () => setBox('use') }, null, { label: 'About Carrier Gull', run: () => setBox('about') }] },
+    { label: 'Help', items: [{ label: 'Help Topics', run: () => openWindow('help') }, { label: 'How to Use', run: () => setBox('use') }, null, { label: 'About Carrier Gull', run: () => setBox('about') }] },
   ]
   return (
     <Frame win={win} title="Carrier Gull" icon="courier" active={active}>

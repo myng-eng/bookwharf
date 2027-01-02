@@ -19,6 +19,9 @@ export function fileCommands(items: Item[]) {
   return { books: items.filter(isBook), one: items.length === 1 && isBook(items[0]) ? items[0] : undefined }
 }
 
+/** The one file among these that has a property sheet: a book or an award that is not in the Locker. */
+export const sheetOf = (items: Item[]) => (items.length === 1 && !items[0].binned && (items[0].icon === 'bk' || items[0].icon === 'awd') ? items[0] : undefined)
+
 function shipLink(item: Item | undefined): Entry {
   const book = item && store.getSnapshot().data.books.records.find((b) => b.id === item.id)
   const links = (book?.ebooks ?? []).flatMap((e) => {
@@ -40,7 +43,7 @@ export function useFileMenu(open: (item: Item) => void) {
 
   const remove = (items: Item[]) => { const { books } = fileCommands(items); if (books.length) setDeleting(books) }
   const intel = (items: Item[]) => { const { books } = fileCommands(items); if (books.length) setTagging(books) }
-  const properties = (items: Item[]) => { const { one } = fileCommands(items); if (one) openWindow('properties', one.id) }
+  const properties = (items: Item[]) => { const one = sheetOf(items); if (one) openWindow(one.icon === 'bk' ? 'properties' : 'award', one.id) }
 
   /** Shows the menu for these files at the pointer, or under the file for the keyboard's menu key. */
   const show = (e: { clientX: number; clientY: number; currentTarget: Element; preventDefault: () => void }, items: Item[]) => {
@@ -55,7 +58,7 @@ export function useFileMenu(open: (item: Item) => void) {
     if (items.every((i) => i.binned)) return [{ label: 'Restore', run: () => items.forEach((i) => store.restore(i.binned!, i.id)) }]
     const { books, one } = fileCommands(items)
     if (!books.length) {
-      return [{ label: 'Open', run: items.length === 1 ? () => open(items[0]) : undefined }, null, { label: 'Delete' }, null, { label: 'Properties', key: 1 }]
+      return [{ label: 'Open', run: items.length === 1 ? () => open(items[0]) : undefined }, null, { label: 'Delete' }, null, { label: 'Properties', key: 1, run: sheetOf(items) && (() => properties(items)) }]
     }
     return [
       { label: 'Open', run: () => openBooks(books.map((b) => b.id)) },

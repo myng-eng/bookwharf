@@ -10,9 +10,10 @@ import { NONE, type Selection, banded, choose } from '../../core/select'
 import { useStore } from '../../core/store'
 import { type Win, closeWindow, openWindow, setArg } from '../../shell/wm'
 import { useBand } from '../../ui/Band'
-import { fileCommands, useFileMenu } from '../../shell/FileMenu'
+import { fileCommands, sheetOf, useFileMenu } from '../../shell/FileMenu'
 import { openBooks } from '../chartroom/openBooks'
 import { Frame } from '../../shell/Frame'
+import { About } from '../help/About'
 import { Select } from '../../ui/Select'
 import { type Entry, MenuBar } from '../../ui/Menu'
 
@@ -37,6 +38,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
   const [order, setOrder] = useState<{ by: Order; reverse: boolean }>({ by: 'name', reverse: false })
   const [selection, setSelection] = useState<Selection>(NONE)
   const before = useRef<string[]>([])
+  const [about, setAbout] = useState(false)
   const band = useBand('[data-band]', (hits) => setSelection({ ids: banded(before.current, hits), anchor: hits[0] ?? '' }), (hits, pane) => {
     // Delete and Enter then work on what was boxed.
     const hit = hits[0] === undefined ? undefined : pane.querySelector<HTMLElement>(`[data-band="${CSS.escape(hits[0])}"]`)
@@ -57,10 +59,10 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
   }
   const open = (item: Item) => (item.folder ? go(item.folder) : onOpen(item))
   const file = useFileMenu(open)
-  const { books, one } = fileCommands(selected)
+  const { books } = fileCommands(selected)
   const openSelected = selected.length === 1 ? () => open(selected[0]) : books.length ? () => openBooks(books.map((b) => b.id)) : undefined
   const remove = books.length ? () => file.remove(books) : undefined
-  const properties = one && (() => file.properties(selected))
+  const properties = sheetOf(selected) && (() => file.properties(selected))
   const selectAll = items.length ? () => setSelection({ ids, anchor: ids[0] }) : undefined
   const up = folder.parent && (() => go(folder.parent!))
   const sortBy = (by: Order) => setOrder({ by, reverse: order.by === by && !order.reverse })
@@ -85,7 +87,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
       { label: 'Options...' },
     ] },
     ...(explorer ? [{ label: 'Tools', items: [{ label: 'Find', run: () => openWindow('find') }, { label: 'Go to...' }] as Entry[] }] : []),
-    { label: 'Help', items: [{ label: 'Help Topics' }, null, { label: 'About' }] },
+    { label: 'Help', items: [{ label: 'Help Topics', run: () => openWindow('help') }, null, { label: 'About', run: () => setAbout(true) }] },
   ]
 
   // Arrows walk the files and Shift extends. Enter opens, Backspace goes up.
@@ -214,6 +216,7 @@ export function FolderWindow({ win, active, onOpen }: { win: Win; active: boolea
       )}
     </Frame>
     {file.element}
+    {about && <About onClose={() => setAbout(false)} />}
     </>
   )
 }

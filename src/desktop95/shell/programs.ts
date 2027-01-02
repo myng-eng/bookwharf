@@ -1,8 +1,8 @@
 // Every program the desktop can open, one entry each. The window manager reads this, so nothing here may import
 // a component: a big program names its own in `load`, and the rest are listed in apps/<program>/views.ts.
 import { FOLDERS, type FolderId, isFolder } from '../core/files'
-import type { Book } from '../core/model'
-import { propertiesTitle } from '../apps/properties/title'
+import type { Award, Book } from '../core/model'
+import { awardSheetTitle, propertiesTitle } from '../apps/properties/title'
 import type { IconName } from '../ui/icons'
 import type { View } from './views'
 
@@ -24,7 +24,7 @@ export interface Program {
   /** What the desktop and the Start menu open it with. */
   arg?: string
   /** For a window whose title or icon follows what it shows. */
-  caption?: (arg: string, books: Book[]) => { title: string; icon: IconName }
+  caption?: (arg: string, books: Book[], awards: Award[]) => { title: string; icon: IconName }
   /** Its line in the Start menu: under Programs in `order`, or under Find. */
   start?: { place: 'Programs' | 'Find'; order?: number; label?: string }
   /** It has a desktop icon. Desktop icons follow the order of this list. A list of folders gives one each. */
@@ -63,6 +63,11 @@ const list = {
     load: () => courier().then((m) => m.Flight), sheet: true, shortcut: gull },
   properties: { title: 'Properties', icon: 'bk', size: [366, 400], sheet: true, each: true,
     caption: (arg, books) => ({ title: propertiesTitle(books.find((b) => b.id === arg)), icon: 'bk' }) },
+  award: { title: 'Properties', icon: 'awd', size: [460, 400], sheet: true, each: true,
+    caption: (arg, _, awards) => ({ title: awardSheetTitle(awards.find((a) => a.id === arg)), icon: 'awd' }) },
+  help: { title: 'Help Topics', icon: 'help', size: [380, 390], sheet: true },
+  topic: { title: 'Bookwharf Help', icon: 'help', size: [380, 320] },
+  welcome: { title: 'Welcome', icon: 'help', size: [440, 270], sheet: true, start: { place: 'Programs', order: 6 } },
   sink: { title: 'Deleting...', icon: 'bin', size: [360, 186], sheet: true },
 } satisfies Record<string, Program>
 
