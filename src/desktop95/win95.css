@@ -255,6 +255,13 @@ canvas.ico { image-rendering: pixelated; }
 .listview td .ico { vertical-align: -4px; margin-right: 4px; }
 .listview .button { min-height: 19px; }
 .parrot { display: block; flex: none; }
+.polly, .polly .page, .polly .area, .polly .say > div { display: flex; flex-direction: column; }
+.polly, .polly .page, .polly .area, .polly .say, .polly textarea { flex: 1 1 auto; }
+.polly { min-height: 0; overflow: auto; }
+.polly textarea { min-height: 60px; }
+.polly > .buttons { flex-wrap: wrap; }
+.polly > .page, .polly > .buttons { flex-shrink: 0; }
+.polly .roost { flex: 1 0 290px; }
 .say { display: flex; gap: 10px; }
 .say figure { flex: none; align-self: flex-end; min-width: 96px; text-align: center; font-weight: 700; }
 .say figure div { display: flex; justify-content: center; }

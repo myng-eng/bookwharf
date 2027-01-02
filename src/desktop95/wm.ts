@@ -23,7 +23,7 @@ const SIZES: Record<App, [number, number]> = {
   courier: [430, 400], setup: [500, 350], courierSettings: [390, 400], bindery: [900, 560], phrasebook: [360, 420], clipper: [500, 520], find: [460, 340], properties: [366, 400], flight: [430, 220], sink: [360, 186],
 }
 /** Property sheets keep their own size: they move, but never resize or maximize. */
-export const isSheet = (app: App) => !['folder', 'explorer', 'courier', 'bindery', 'clipper', 'find'].includes(app)
+export const isSheet = (app: App) => !['folder', 'explorer', 'courier', 'bindery', 'phrasebook', 'clipper', 'find'].includes(app)
 /** Those that show the help button of a property sheet. */
 export const hasHelp = (app: App) => ['network', 'backup', 'courierSettings'].includes(app)
 

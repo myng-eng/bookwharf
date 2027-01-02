@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../icons'
 import { LANGUAGES, isLatin, languageName } from '../model'
 import { PARROTS } from '../parrots'
-import { remember, setSquawking, useSquawking } from '../parrotry'
+import { remember, setSquawking, useSquawking, noteClosing } from '../parrotry'
 import { type Target, detect, hasTranslator, prepareDetector, translate } from '../translate'
 import { type Win, closeWindow, openWindow } from '../wm'
 import { Tabs } from './Courier'
@@ -33,6 +33,10 @@ export function Phrasebook({ win, active }: { win: Win; active: boolean }) {
 }
 
 function Book({ win, active }: { win: Win; active: boolean }) {
+  const close = () => {
+    closeWindow(win.key)
+    noteClosing()
+  }
   const first = asked(win.arg)
   const [tab, setTab] = useState<Tab>('translate')
   const [text, setText] = useState(first.text)
@@ -80,8 +84,8 @@ function Book({ win, active }: { win: Win; active: boolean }) {
   const birds = birdsFor(from, to)
   const languages = Object.keys(LANGUAGES).filter((c) => c !== 'other').sort((a, b) => languageName(a).localeCompare(languageName(b)))
   return (
-    <Frame win={win} title="Pollyglot" icon="phrasebook" active={active}>
-      <form onSubmit={(e) => { e.preventDefault(); void run(from, to, text) }}>
+    <Frame win={win} title="Pollyglot" icon="phrasebook" active={active} onClose={close}>
+      <form className="polly" onSubmit={(e) => { e.preventDefault(); void run(from, to, text) }}>
         <Tabs tabs={{ translate: <><Icon name="speech" size={16} />Translate</>, languages: <><Icon name="world" size={16} />Flock</> }} value={tab} onChange={setTab} />
         <div className="page" role="tabpanel">
           {tab === 'languages' ? <Roost /> : !hasTranslator() ? <p>{NO_TRANSLATOR}</p> : <>
@@ -115,7 +119,7 @@ function Book({ win, active }: { win: Win; active: boolean }) {
             <button type="submit" className="button default" disabled={busy || !hasTranslator() || !text.trim()}>Translate</button>
             <button type="button" className="button" disabled={!result} onClick={() => void copy()}>Copy</button>
           </>}
-          <button type="button" className="button" onClick={() => closeWindow(win.key)}>Close</button>
+          <button type="button" className="button" onClick={close}>Close</button>
         </div>
       </form>
     </Frame>
