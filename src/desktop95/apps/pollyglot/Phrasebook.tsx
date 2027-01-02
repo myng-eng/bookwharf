@@ -5,8 +5,8 @@ import { LANGUAGES, isLatin, languageName } from '../../core/model'
 import { PARROTS } from '../../ui/parrots'
 import { remember, setSquawking, useSquawking, noteClosing } from '../../core/parrotry'
 import { type Target, detect, hasTranslator, prepareDetector, translate } from '../../core/translate'
-import { type Win, closeWindow, openWindow } from '../../shell/wm'
-import { Tabs } from '../carriergull/Courier'
+import { type Win, closeWindow } from '../../shell/wm'
+import { Tabs } from '../../ui/Tabs'
 import { Frame } from '../../shell/Frame'
 import { NoParrot, Parrot } from '../../ui/Parrot'
 import { Select } from '../../ui/Select'
@@ -14,7 +14,6 @@ import { NO_TRANSLATOR, Roost } from './Translation'
 
 type Tab = 'translate' | 'languages'
 interface Asked { text: string; to: Target; n: number }
-export const openPhrasebook = (text = '', to: Target = 'en') => openWindow('phrasebook', JSON.stringify({ text, to, n: Date.now() }))
 const asked = (arg: string): Asked => {
   try {
     const v = JSON.parse(arg) as Asked

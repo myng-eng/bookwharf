@@ -1,5 +1,5 @@
 // Carrier Gull: brings a page from the web into the catalog. Setup first, then the program and its settings.
-import { type KeyboardEvent, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { bookmarklet } from '../../core/amazon'
 import { SOURCES } from '../../core/courier'
 import { Icon } from '../../ui/icons'
@@ -10,10 +10,7 @@ import { Frame } from '../../shell/Frame'
 import { Group } from '../../ui/Group'
 import { GullPanel, GullScene } from './GullScene'
 import { MenuBar } from '../../ui/Menu'
-
-export const openCourier = () => openWindow(readPref('courierReady', false) ? 'courier' : 'setup')
-/** When a source last sent something. A page cannot tell whether its bookmark was added. */
-export const noteReceived = (source: string) => writePref(`received:${source}`, new Date().toISOString())
+import { Tabs } from '../../ui/Tabs'
 
 /** The button that is dragged to the bookmarks bar, and Copy for those who cannot drag. */
 function Bookmark() {
@@ -184,24 +181,6 @@ export function Courier({ win, active }: { win: Win; active: boolean }) {
       <div className="statusbar"><span>{SOURCES.length} source(s)</span><span /></div>
       <Boxes box={box} onClose={() => setBox(null)} />
     </Frame>
-  )
-}
-
-export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: Record<T, ReactNode>; value: T; onChange: (tab: T) => void }) {
-  const keys = Object.keys(tabs) as T[]
-  const onKeyDown = (e: KeyboardEvent) => {
-    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
-    if (!step) return
-    const next = keys[(keys.indexOf(value) + step + keys.length) % keys.length]
-    onChange(next)
-    e.currentTarget.querySelector<HTMLElement>(`[data-tab="${next}"]`)?.focus()
-  }
-  return (
-    <div className="tabs" role="tablist" onKeyDown={onKeyDown}>
-      {keys.map((k) => (
-        <button key={k} type="button" role="tab" data-tab={k} aria-selected={value === k} tabIndex={value === k ? 0 : -1} onClick={() => onChange(k)}>{tabs[k]}</button>
-      ))}
-    </div>
   )
 }
 

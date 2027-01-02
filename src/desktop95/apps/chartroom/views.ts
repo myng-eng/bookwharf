@@ -1,5 +1,5 @@
-import { openBindery } from './openBooks'
-import { Bindery } from './Bindery'
 import type { AppViews } from '../../shell/views'
+import { openBindery } from './openBooks'
 
-export default { views: { bindery: Bindery }, open: { bindery: () => openBindery() } } satisfies AppViews
+// The window itself is loaded when first opened: see its entry in shell/programs.ts.
+export default { open: { bindery: () => openBindery() } } satisfies AppViews

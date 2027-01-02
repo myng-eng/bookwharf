@@ -7,7 +7,7 @@ import { shownName } from '../../core/names'
 import { findBooks } from '../../core/search'
 import { useStore } from '../../core/store'
 import type { Win } from '../../shell/wm'
-import { openBindery } from '../chartroom/Bindery'
+import { openBindery } from '../chartroom/openBooks'
 import { useFileMenu } from '../../shell/FileMenu'
 import { Frame } from '../../shell/Frame'
 

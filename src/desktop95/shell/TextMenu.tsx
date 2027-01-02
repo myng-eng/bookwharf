@@ -6,7 +6,7 @@ import { type Target, hasTranslator } from '../core/translate'
 import { scale } from './wm'
 import { Dialog } from '../ui/Dialog'
 import { type Entry, List, useOutside } from '../ui/Menu'
-import { openPhrasebook } from '../apps/pollyglot/Phrasebook'
+import { openPhrasebook } from '../apps/pollyglot/open'
 
 type Box = HTMLInputElement | HTMLTextAreaElement
 interface At { x: number; y: number; box: Box | null; start: number; end: number; picked: string }

@@ -1,7 +1,5 @@
-import { Courier, CourierSettings, Flight, Setup, openCourier } from './Courier'
 import type { AppViews } from '../../shell/views'
+import { openCourier } from './open'
 
-export default {
-  views: { courier: Courier, setup: Setup, courierSettings: CourierSettings, flight: Flight },
-  open: { courier: openCourier },
-} satisfies AppViews
+// The windows are loaded when first opened: see their entries in shell/programs.ts.
+export default { open: { courier: openCourier } } satisfies AppViews

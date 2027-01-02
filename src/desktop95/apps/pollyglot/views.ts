@@ -1,4 +1,5 @@
-import { Phrasebook, openPhrasebook } from './Phrasebook'
 import type { AppViews } from '../../shell/views'
+import { openPhrasebook } from './open'
 
-export default { views: { phrasebook: Phrasebook }, open: { phrasebook: () => openPhrasebook() } } satisfies AppViews
+// The window is loaded when first opened: see its entry in shell/programs.ts.
+export default { open: { phrasebook: () => openPhrasebook() } } satisfies AppViews

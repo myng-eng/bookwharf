@@ -1,4 +1,4 @@
-import { type PointerEvent as ReactPointer, useEffect, useRef, useState } from 'react'
+import { type PointerEvent as ReactPointer, Suspense, useEffect, useRef, useState } from 'react'
 import { recentBooks } from '../core/bench'
 import { type Spot, type Spots, cellAt, dropped, layout, moved, packed } from './desktop'
 import { BOOK_DRAG, FOLDERS, type Item, fileName } from '../core/files'
@@ -18,11 +18,11 @@ import { TextMenu } from './TextMenu'
 import { OpenAsk } from '../apps/chartroom/openBooks'
 import { WindowGuard } from './Crash'
 import { Tooltip } from '../ui/Tooltip'
-import { drag } from './Frame'
+import { Frame, drag } from './Frame'
 import { APPS, type App, PROGRAMS } from './programs'
 import { OPEN, VIEWS } from './views'
 import { openBindery } from '../apps/chartroom/openBooks'
-import { openPhrasebook } from '../apps/pollyglot/Phrasebook'
+import { openPhrasebook } from '../apps/pollyglot/open'
 import { type Entry, List, useOutside } from '../ui/Menu'
 import { OpenWith } from '../apps/openwith/OpenWith'
 import { SaveFailed } from '../apps/network/Settings'
@@ -335,7 +335,10 @@ export function Desktop() {
           const View = VIEWS[w.app]!
           return (
             <WindowGuard key={w.key} {...props} title={PROGRAMS[w.app].title} icon={PROGRAMS[w.app].icon}>
-              <View {...props} onOpen={open} />
+              {/* A bare window, which can be closed, while the program is fetched. */}
+              <Suspense fallback={<Frame {...props} title={PROGRAMS[w.app].title} icon={PROGRAMS[w.app].icon}>{null}</Frame>}>
+                <View {...props} onOpen={open} />
+              </Suspense>
             </WindowGuard>
           )
         })}

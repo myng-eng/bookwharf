@@ -8,7 +8,7 @@ import { galleon } from '../../ui/ship'
 import { CHART, course, mark } from '../../ui/voyage'
 import { Pixels, type Layer } from '../../ui/Pixels'
 import {
-  AVAILABILITY, type AwardResult, type Book, EBOOK_STATUS, type Ebook, type EbookStatus, LANGUAGES, RESULTS, type Via, VIA_TYPES, availability, coverUrl,
+  AVAILABILITY, type Book, EBOOK_STATUS, type Ebook, type EbookStatus, LANGUAGES, VIA_TYPES, availability, coverUrl,
   languageName, newEbook, newVia, safeUrl, sameTitle,
 } from '../../core/model'
 import { type Field, NAME_KINDS, type Row, retype, shownName } from '../../core/names'
@@ -23,6 +23,8 @@ import { Flag } from '../../ui/Flag'
 import { Frame } from '../../shell/Frame'
 import { type Entry, MenuBar } from '../../ui/Menu'
 import { Home, HomeFolder } from './Home'
+import { Line } from './Line'
+import { ViaSlip } from './ViaSlip'
 import { Packages } from './Packages'
 import { pasted } from '../../core/parrotry'
 import { PARROTS } from '../../ui/parrots'
@@ -30,9 +32,8 @@ import { Parrot } from '../../ui/Parrot'
 import { Select } from '../../ui/Select'
 import { editEntries, textBox } from '../../shell/TextMenu'
 import { DeckList, DeckTabs } from './DeckTabs'
-import { openBindery, openBooks } from './openBooks'
+import { openBooks } from './openBooks'
 
-export { openBindery }
 
 const SECTIONS = ['Intel', 'Book', 'Ships', "Captain's Log"]
 const SPLASH: Layer[] = [{
@@ -61,7 +62,6 @@ function Ask({ text, names, choices, onCancel, toLocker, cancelDefault }: { text
   )
 }
 
-const Line = ({ label, children }: { label: string; children: ReactNode }) => <label className="line"><span>{label}:</span>{children}</label>
 
 function Cover({ book, title, author }: { book: Book; title: string; author: string }) {
   const url = coverUrl(book)
@@ -93,33 +93,6 @@ function Names({ field, rows, language, fresh, onChange }: { field: Field; rows:
         </div>
       ))}
       <div className="nadd"><button type="button" className="button" onClick={() => onChange([...rows, { text: '', kind: '', shown: false }])}>+ Name</button></div>
-    </div>
-  )
-}
-
-export function ViaSlip({ via, onChange, onRemove }: { via: Via; onChange: (v: Via) => void; onRemove?: () => void }) {
-  const { data } = useStore()
-  const text = (label: string, value: string, set: (v: string) => void) => <Line label={label}><input value={value} onChange={(e) => set(e.target.value)} /></Line>
-  return (
-    <div className="slip">
-      <p><b>{VIA_TYPES[via.type]}</b>
-        {onRemove && <button type="button" className="button" onClick={onRemove}>Remove</button>}</p>
-      {via.type === 'personal' && text('Note', via.note, (note) => onChange({ ...via, note }))}
-      {via.type === 'social' && <>
-        {text('Where', via.source, (source) => onChange({ ...via, source }))}
-        {text('Post link', via.link, (link) => onChange({ ...via, link }))}
-      </>}
-      {via.type === 'award' && <>
-        <Line label="Award">
-          <Select value={via.awardId} onChange={(awardId) => onChange({ ...via, awardId })}
-            options={[['', data.awards.records.length ? 'Choose an award' : 'No awards yet'], ...[...data.awards.records].sort((a, b) => a.title.localeCompare(b.title)).map((a) => [a.id, a.title] as const)]} />
-        </Line>
-        {text('Year', via.year, (year) => onChange({ ...via, year }))}
-        {text('Sub prize', via.subPrize, (subPrize) => onChange({ ...via, subPrize }))}
-        <Line label="Result">
-          <Select value={via.result} onChange={(v) => onChange({ ...via, result: v as AwardResult })} options={[['', 'Not set'], ...Object.entries(RESULTS)]} />
-        </Line>
-      </>}
     </div>
   )
 }
