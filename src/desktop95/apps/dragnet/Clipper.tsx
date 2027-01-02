@@ -11,7 +11,7 @@ import { Pixels, type Layer } from '../../ui/Pixels'
 import { LANGUAGES, RESULTS } from '../../core/model'
 import { readPref, writePref } from '../../core/prefs'
 import { useStore } from '../../core/store'
-import { type Win, closeWindow, openWindow } from '../../shell/wm'
+import { type Win, closeWindow } from '../../shell/wm'
 import { fetchWikipedia, readPage } from '../../core/wikitable'
 import { openBindery } from '../chartroom/Bindery'
 import { Dialog } from '../../ui/Dialog'
@@ -21,7 +21,6 @@ import { List, useOutside } from '../../ui/Menu'
 import { Select } from '../../ui/Select'
 import { Counts } from '../chartroom/Shipment'
 
-export const openClipper = () => openWindow('clipper')
 
 /** The import in progress, kept in this browser so closing the window loses nothing. */
 interface Job {

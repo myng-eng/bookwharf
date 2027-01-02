@@ -1,8 +1,9 @@
 // The window manager: which windows are open, where they sit and which is on top.
 import { useSyncExternalStore } from 'react'
 import { readPref, writePref } from '../core/prefs'
+import { type App, PROGRAMS } from './programs'
 
-export type App = 'folder' | 'explorer' | 'network' | 'backup' | 'courier' | 'setup' | 'courierSettings' | 'bindery' | 'phrasebook' | 'clipper' | 'find' | 'properties' | 'flight' | 'sink'
+export type { App }
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Win extends Rect {
   /** One window per folder, and one Explorer, so opening again brings it forward. */
@@ -18,14 +19,10 @@ export interface Area { w: number; h: number }
 
 export const TASKBAR = 28
 export const MIN_SIZE = { w: 200, h: 130 }
-const SIZES: Record<App, [number, number]> = {
-  folder: [430, 300], explorer: [760, 420], network: [366, 420], backup: [366, 330],
-  courier: [430, 400], setup: [500, 350], courierSettings: [390, 400], bindery: [900, 560], phrasebook: [360, 420], clipper: [500, 520], find: [460, 340], properties: [366, 400], flight: [430, 220], sink: [360, 186],
-}
 /** Property sheets keep their own size: they move, but never resize or maximize. */
-export const isSheet = (app: App) => !['folder', 'explorer', 'courier', 'bindery', 'phrasebook', 'clipper', 'find'].includes(app)
+export const isSheet = (app: App) => !!PROGRAMS[app].sheet
 /** Those that show the help button of a property sheet. */
-export const hasHelp = (app: App) => ['network', 'backup', 'courierSettings'].includes(app)
+export const hasHelp = (app: App) => !!PROGRAMS[app].help
 
 /** Keeps the size sensible and enough of the title bar on screen to drag the window back. */
 export function fit(r: Rect, area: Area): Rect {
@@ -52,20 +49,20 @@ export function resize(r: Rect, edge: string, dx: number, dy: number): Rect {
   return { x, y, w, h }
 }
 
-export const keyOf = (app: App, arg: string) => (app === 'folder' || app === 'properties' ? `${app}:${arg}` : app)
+export const keyOf = (app: App, arg: string) => (PROGRAMS[app].each ? `${app}:${arg}` : app)
 
 /** The same list with that window open, restored and on top. A new one is placed a step down from the last. */
 export function opened(list: Win[], app: App, arg: string, area: Area): Win[] {
   const key = keyOf(app, arg)
   const z = Math.max(0, ...list.map((w) => w.z)) + 1
   if (list.some((w) => w.key === key)) return list.map((w) => (w.key === key ? { ...w, z, min: false, arg } : w))
-  const [w, h] = SIZES[app]
+  const { size: [w, h], sheet, each, max = false } = PROGRAMS[app]
   const step = (list.length % 8) * 22
   // Several property sheets can be open, so they step aside from each other.
-  const x = isSheet(app) ? Math.round((area.w - w) / 2) + (app === 'properties' ? step : 0) : 100 + step
+  const x = sheet ? Math.round((area.w - w) / 2) + (each ? step : 0) : 100 + step
   // Higher up when the screen is short, so the buttons at the bottom stay clear of the taskbar.
   const y = Math.max(0, Math.min(24 + step, area.h - h))
-  return [...list, { key, app, arg, z, min: false, max: app === 'bindery', ...fit({ x, y, w, h }, area) }]
+  return [...list, { key, app, arg, z, min: false, max, ...fit({ x, y, w, h }, area) }]
 }
 
 /** The window keyboard input goes to. */
@@ -105,7 +102,7 @@ export const area = (): Area => ({ w: innerWidth / scale, h: innerHeight / scale
 const restore = (): Win[] => {
   const saved = typeof localStorage === 'undefined' ? null : readPref<Win[] | null>('windows', null)
   if (!Array.isArray(saved)) return []
-  return saved.filter((w) => w && w.app in SIZES && typeof w.key === 'string' && [w.x, w.y, w.w, w.h, w.z].every(Number.isFinite))
+  return saved.filter((w) => w && w.app in PROGRAMS && typeof w.key === 'string' && [w.x, w.y, w.w, w.h, w.z].every(Number.isFinite))
 }
 let windows = restore()
 const listeners = new Set<() => void>()

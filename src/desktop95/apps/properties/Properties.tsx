@@ -1,8 +1,9 @@
 // A book's property sheet: read it without opening it for editing.
+import { propertiesTitle } from './title'
 import { useState } from 'react'
 import { fileName, kilobytes, stamp } from '../../core/files'
 import { Icon } from '../../ui/icons'
-import { AVAILABILITY, type Book, EBOOK_STATUS, RESULTS, VIA_TYPES, type Via, availability, languageName, safeUrl } from '../../core/model'
+import { AVAILABILITY, EBOOK_STATUS, RESULTS, VIA_TYPES, type Via, availability, languageName, safeUrl } from '../../core/model'
 import { shownName } from '../../core/names'
 import { useStore } from '../../core/store'
 import { type Win, closeWindow } from '../../shell/wm'
@@ -11,7 +12,6 @@ import { Frame } from '../../shell/Frame'
 import { Group } from '../../ui/Group'
 
 const TABS = ['General', 'Ships', 'Intel', "Captain's Log"] as const
-export const propertiesTitle = (book: Book | undefined) => `${book ? fileName(shownName(book, 'title'), 'bk') : 'File'} Properties`
 
 const Fact = ({ label, value }: { label: string; value: string }) => (value ? <p className="fact"><span>{label}:</span><span>{value}</span></p> : null)
 const Link = ({ url }: { url: string }) => {
