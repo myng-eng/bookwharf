@@ -24,7 +24,6 @@ import { OPEN, VIEWS } from './views'
 import { openBindery } from '../apps/chartroom/openBooks'
 import { openPhrasebook } from '../apps/pollyglot/open'
 import { type Entry, List, useOutside } from '../ui/Menu'
-import { OpenWith } from '../apps/openwith/OpenWith'
 import { SaveFailed } from '../apps/network/Settings'
 
 /** Opens a program as its desktop icon or its Start menu line does. */
@@ -237,7 +236,7 @@ function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
       </div>
       <div className="tasks">
         {windows.map((w) => {
-          const { title, icon } = PROGRAMS[w.app].caption?.(w.arg, data.books.records) ?? PROGRAMS[w.app]
+          const { title, icon } = PROGRAMS[w.app].caption?.(w.arg, data.books.records, data.awards.records) ?? PROGRAMS[w.app]
           return (
             <button key={w.key} type="button" data-task={w.key} className="button task" aria-pressed={active === w.key} data-tip={title}
               onClick={() => (active === w.key ? minimize(w.key) : focusWindow(w.key))}
@@ -301,13 +300,12 @@ function Tray({ state }: { state: Status['state'] }) {
 
 export function Desktop() {
   const windows = useWindows()
-  const [file, setFile] = useState('')
   const [binned, setBinned] = useState<Item | null>(null)
   const open = (item: Item) => {
     if (item.binned) setBinned(item)
     else if (item.applet) openWindow(item.applet)
     else if (item.icon === 'bk') openBindery(item.id)
-    else setFile(item.name)
+    else openWindow('award', item.id)
   }
   const networkShown = windows.some((w) => w.app === 'network' && !w.min)
   const top = topOf(windows)
@@ -344,7 +342,6 @@ export function Desktop() {
         })}
       </main>
       <Taskbar windows={windows} active={top?.key} />
-      {file && <OpenWith name={file} onClose={() => setFile('')} />}
       {binned && (
         <Dialog title="Davy Jones' Locker" onClose={() => setBinned(null)}>
           <div className="body">
@@ -361,7 +358,7 @@ export function Desktop() {
       <OpenAsk />
       <Tooltip />
       <Squawk />
-      {!networkShown && !file && <SaveFailed onNetwork={() => openWindow('network')} />}
+      {!networkShown && <SaveFailed onNetwork={() => openWindow('network')} />}
     </div>
   )
 }

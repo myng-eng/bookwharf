@@ -13,8 +13,8 @@ import { Group } from '../../ui/Group'
 
 const TABS = ['General', 'Ships', 'Intel', "Captain's Log"] as const
 
-const Fact = ({ label, value }: { label: string; value: string }) => (value ? <p className="fact"><span>{label}:</span><span>{value}</span></p> : null)
-const Link = ({ url }: { url: string }) => {
+export const Fact = ({ label, value }: { label: string; value: string }) => (value ? <p className="fact"><span>{label}:</span><span>{value}</span></p> : null)
+export const Link = ({ url }: { url: string }) => {
   const safe = safeUrl(url)
   return safe ? <p><a href={safe} target="_blank" rel="noreferrer">Open link</a></p> : null
 }

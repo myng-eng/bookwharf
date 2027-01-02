@@ -6,7 +6,7 @@ This look was restarted as a plain 1995 desktop, where the only trace of Bookwha
 
 The Chart Room (double click a .tre file) reads and edits books, adds one by hand or from a Carrier Gull crate, and deletes to the Davy Jones' Locker. Still missing:
 
-- Awards: a .bty file still shows "Open With".
+- Editing an award: its property sheet only reads.
 - Bulk adding.
 - Filters in Explorer, and an "original title" view there.
 - Flags, and the availability colours and grouping.

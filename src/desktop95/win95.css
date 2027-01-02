@@ -200,19 +200,6 @@ u { text-underline-offset: 1px; }
 .dialog { margin: auto; width: 320px; padding: 3px; border: 0; background: var(--face); color: var(--text); box-shadow: var(--window); user-select: none; }
 .dialog::backdrop { background: transparent; }
 .dialog .body { display: grid; gap: 10px; padding: 10px 9px 7px; overflow-wrap: anywhere; }
-.openwith label { display: grid; gap: 3px; }
-.openwith input:disabled { background: var(--face); }
-.openwith input:not([type]) { height: 21px; border: 0; box-shadow: var(--sunken); }
-.openwith fieldset { border: 0; min-width: 0; }
-.openwith legend { margin-bottom: 3px; }
-.listbox { height: 92px; overflow: auto; background: var(--paper); border: 2px solid; border-image: var(--sunken-edge); }
-.listbox label { display: block; position: relative; }
-.listbox input { position: absolute; opacity: 0; }
-.listbox span { display: flex; align-items: center; gap: 4px; height: 17px; padding: 0 2px; }
-.listbox input:checked + span { background: var(--select); color: var(--select-text); }
-.listbox input:focus-visible + span { outline: 1px dotted var(--select-ring); outline-offset: -1px; }
-.openwith label.check { display: flex; align-items: center; gap: 5px; }
-.off { color: var(--text-off); text-shadow: 1px 1px var(--text-off-shadow); }
 .buttons { display: flex; justify-content: flex-end; gap: 6px; }
 .buttons.center { justify-content: center; }
 .buttons .check { margin-right: auto; white-space: nowrap; }
@@ -521,3 +508,13 @@ div.cover b { font-size: 13px; line-height: 16px; }
 body.squawk-wait, body.squawk-wait * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath d='M1 1v14l3-3 2 5 3-1-2-5h4z' fill='%23fff' stroke='%23000'/%3E%3Cpath d='M13 10h9v2h-1v2l-2 2 2 2v2h1v2h-9v-2h1v-2l2-2-2-2v-2h-1z' fill='%23fff' stroke='%23000'/%3E%3Cpath d='M16 13h3l-1.500 2zM15 20h5v-1l-2.500-2-2.500 2z' fill='%23000080'/%3E%3C/svg%3E") 1 1, progress !important; }
 .menu .text.cut { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 .dropdown .parrot, .droplist .parrot { display: inline-block; margin-right: 3px; vertical-align: -3px; }
+
+/* Award properties. */
+.awardbooks.listview { flex: 1; min-height: 0; max-height: none; }
+.awardbooks table { table-layout: fixed; }
+.awardbooks th:nth-child(2) { width: 42px; }
+.awardbooks th:nth-child(3) { width: 80px; }
+.awardbooks th:nth-child(4) { width: 72px; }
+.awardbooks th:nth-child(5) { width: 86px; }
+.awardbooks td { height: 19px; overflow: hidden; text-overflow: ellipsis; }
+.awardbooks td button { display: block; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
