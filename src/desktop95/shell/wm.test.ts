@@ -35,7 +35,7 @@ describe('windows', () => {
   it('fits saved windows to a smaller screen and gives them back on a larger one', () => {
     const saved = opened([], 'folder', 'books', area).map((w) => ({ ...w, x: 1000, y: 600 }))
     const small = { w: 800, h: 450 }
-    expect(fitted(saved, small)[0]).toMatchObject({ x: 740, y: 430 })
+    expect(fitted(saved, small)[0]).toMatchObject({ x: 370, y: 150 })
     expect(fitted(saved, area)[0]).toBe(saved[0])
   })
   it('leaves some title bar to hold at the left edge, beside the buttons', () => {

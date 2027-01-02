@@ -34,10 +34,15 @@ export function fit(r: Rect, area: Area): Rect {
   return { x, y, w, h }
 }
 
-/** The windows as drawn: each fitted to the screen. What was saved is kept, so a screen made larger again gives it back. */
+/**
+ * The windows as drawn: one with too little left on screen to hold is brought wholly back. What was saved is
+ * kept, so a screen made larger again gives it back.
+ */
 export const fitted = (list: Win[], area: Area): Win[] => list.map((w) => {
   const r = fit(w, area)
-  return r.x === w.x && r.y === w.y && r.w === w.w && r.h === w.h ? w : { ...w, ...r }
+  if (r.x === w.x && r.y === w.y && r.w === w.w && r.h === w.h) return w
+  const within = (at: number, size: number, room: number) => Math.max(0, Math.min(at, room - size))
+  return { ...w, ...r, x: r.x === w.x ? r.x : within(r.x, r.w, area.w), y: r.y === w.y ? r.y : within(r.y, r.h, area.h) }
 })
 
 /** `edge` names the sides being dragged: "n", "se" and so on. The opposite sides stay put. */
