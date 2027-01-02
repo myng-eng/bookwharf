@@ -15,6 +15,7 @@ import { Dialog } from '../ui/Dialog'
 import { Squawk } from '../apps/pollyglot/Squawk'
 import { TrayNote } from '../apps/pollyglot/TrayNote'
 import { TextMenu } from './TextMenu'
+import { useHotkeys } from './keys'
 import { OpenAsk } from '../apps/chartroom/openBooks'
 import { WindowGuard } from './Crash'
 import { Tooltip } from '../ui/Tooltip'
@@ -203,6 +204,12 @@ const SAVE_STATE: Record<Status['state'], string> = {
 function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
   const [start, setStart] = useState(false)
   const ref = useOutside(start, () => setStart(false))
+  // The keyboard goes back to the Start button, unless a window then takes it.
+  const closeStart = () => {
+    if (ref.current?.contains(document.activeElement)) ref.current.querySelector('button')!.focus()
+    setStart(false)
+  }
+  useHotkeys(() => (start ? closeStart() : setStart(true)), closeStart)
   const { status, data } = useStore()
   const [menu, setMenu] = useState<{ x: number } | null>(null)
   const menuRef = useOutside(!!menu, () => setMenu(null))
@@ -231,7 +238,7 @@ function Taskbar({ windows, active }: { windows: Win[]; active?: string }) {
         {start && (
           <div className="startmenu">
             <span className="banner" aria-hidden="true">Desktop <b>95</b></span>
-            <List items={startEntries(documents)} icon={32} onDone={() => setStart(false)} />
+            <List items={startEntries(documents)} icon={32} onDone={closeStart} />
           </div>
         )}
       </div>

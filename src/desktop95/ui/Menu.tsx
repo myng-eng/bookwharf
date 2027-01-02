@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { letterOf, pick } from '../core/mnemonic'
 import { Icon, type IconName } from './icons'
 import { scale } from '../shell/wm'
 
@@ -18,7 +19,7 @@ export type Entry = {
 
 export const Mnemonic = ({ text, at = 0 }: { text: string; at?: number }) => <>{text.slice(0, at)}<u>{text[at]}</u>{text.slice(at + 1)}</>
 
-/** Arrows move, Right opens a submenu, Left and Escape go back. */
+/** Arrows move, Right opens a submenu, Left and Escape go back. An underlined letter chooses its line. */
 export function List({ items, onDone, onBack, icon = 16, className = '' }: {
   items: Entry[]; onDone: () => void; onBack?: () => void; icon?: 16 | 32; className?: string
 }) {
@@ -41,6 +42,12 @@ export function List({ items, onDone, onBack, icon = 16, className = '' }: {
     else if (e.key === 'ArrowRight' && all[at]?.getAttribute('aria-haspopup')) all[at].click()
     else if (e.key === 'ArrowLeft' && onBack) onBack()
     else if (e.key === 'Escape') (onBack ?? onDone)()
+    // An open menu takes every letter, whether or not a line has it.
+    else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const hit = pick(all.map((b) => b.dataset.letter ?? ''), at, e.key)
+      if (hit) all[hit.at].focus()
+      if (hit?.choose) all[hit.at].click()
+    }
     else return
     e.preventDefault()
     e.stopPropagation()
@@ -51,7 +58,7 @@ export function List({ items, onDone, onBack, icon = 16, className = '' }: {
         <div key={i} className="row" onPointerEnter={() => setSub(item.items ? i : null)}>
           <button type="button" role={item.checked === undefined && item.dot === undefined ? 'menuitem' : 'menuitemcheckbox'}
             aria-checked={item.checked ?? item.dot} aria-haspopup={item.items ? 'menu' : undefined} aria-expanded={item.items ? sub === i : undefined}
-            disabled={!item.run && !item.items}
+            disabled={!item.run && !item.items} data-letter={item.plain ? undefined : letterOf(item.label, item.key)}
             onClick={() => {
               if (item.items) return setSub(i)
               onDone()
@@ -88,11 +95,22 @@ export function MenuBar({ menus }: { menus: { label: string; items: Entry[] }[] 
     ref.current?.querySelectorAll<HTMLButtonElement>(':scope > div > button')[open ?? 0]?.focus()
     setOpen(null)
   }
+  // Left and Right go along the bar, taking an open menu with them. A submenu has used its own by now.
+  const onKeyDown = (e: KeyboardEvent) => {
+    const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    if (!by || e.altKey || e.ctrlKey || e.metaKey) return
+    const titles = [...ref.current!.querySelectorAll<HTMLButtonElement>(':scope > div > button')]
+    const from = open ?? titles.indexOf(document.activeElement as HTMLButtonElement)
+    const to = (from + by + menus.length) % menus.length
+    e.preventDefault()
+    if (open === null) titles[to].focus()
+    else setOpen(to)
+  }
   return (
-    <div className="menubar" ref={ref}>
+    <div className="menubar" ref={ref} onKeyDown={onKeyDown}>
       {menus.map((m, i) => (
         <div key={m.label}>
-          <button type="button" aria-haspopup="menu" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}
+          <button type="button" aria-haspopup="menu" aria-expanded={open === i} data-letter={letterOf(m.label)} onClick={() => setOpen(open === i ? null : i)}
             onPointerEnter={() => { if (open !== null) setOpen(i) }}>
             <Mnemonic text={m.label} />
           </button>

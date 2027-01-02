@@ -5,13 +5,12 @@
 - **Origin:** antislop UI audit 001 (mode: after), added in [PR #17](https://github.com/myng-eng/bookwharf/pull/17). The full report is in that PR's history, at `anti-slop/audit-001-2027-01-01.md`.
 - **Audit date:** 2027-01-01. **Moved here:** 2027-01-01.
 - **Scope:** the published app (`desktop95`), desktop only.
-- Numbers are the audit's own. 1, 2, 6, 8, 10, 13 and 14 were fixed in PR #17, and 7 after it.
+- Numbers are the audit's own. 1, 2, 6, 8, 10, 13 and 14 were fixed in PR #17, and 4 and 7 after it.
 - **Priority:** HIGH = Hard Gate rule, LOW = Quality Lock or Craftsmanship.
 
 | # | Priority | Rule | Where | Problem | Suggested fix |
 | --- | --- | --- | --- | --- | --- |
 | 3 | HIGH | R-32 | Explorer's folder tree, Books on Deck | No visible keyboard focus (`win95.css` removes the outline). | Give `.tree .item` and `.decklist .item` a dotted focus outline. |
-| 4 | HIGH | R-26 | All menus | Menu letters are underlined but do nothing: no Alt+letter, letter keys or Left/Right (`ui/Menu.tsx`). | Wire them, or drop the underlines. |
 | 5 | HIGH | R-25 | Background windows | Inactive title text is 2.17:1 (`#c0c0c0` on `#808080`, `win95.css`). | Black title text (5.32:1) keeps the bar and the active window's contrast. The audit suggested a `#404040` bar (5.7:1), which makes active and inactive bars harder to tell apart. |
 | 9 | HIGH | R-26 | Open With (`.bty` files) | All four programs answer "cannot open yet", so opening any award is a dead end. | A read-only property sheet, or one message saying the viewer is not built. |
 | 11 | HIGH | R-32, R-39 | Chart Room, home folder list | Claims `listbox` but arrow keys do nothing (`apps/chartroom/Home.tsx`). | Add arrow keys, or use radio buttons. |
