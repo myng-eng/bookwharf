@@ -1,7 +1,7 @@
 // What is shown when a program throws while drawing: its window alone, or failing that the whole desktop.
 import { Component, type ReactNode } from 'react'
-import type { IconName } from '../icons'
-import { type Win, closeWindow } from '../wm'
+import type { IconName } from '../ui/icons'
+import { type Win, closeWindow } from './wm'
 import { Frame } from './Frame'
 
 /** A program's code that could not be fetched, most often because the site was published again. */

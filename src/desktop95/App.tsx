@@ -1,14 +1,14 @@
 import { useEffect } from 'react'
-import { type SourceId, arrival } from './courier'
-import { watchPage } from './store'
-import { noteReceived } from './shell/Courier'
-import { deliver } from './bench'
-import { shownName } from './names'
-import { openBindery } from './shell/Bindery'
-import { readPref, writePref } from './prefs'
+import { type SourceId, arrival } from './core/courier'
+import { watchPage } from './core/store'
+import { noteReceived } from './apps/carriergull/Courier'
+import { deliver } from './core/bench'
+import { shownName } from './core/names'
+import { openBindery } from './apps/chartroom/Bindery'
+import { readPref, writePref } from './core/prefs'
 import { Desktop } from './shell/Desktop'
-import type { Book } from './model'
-import { closeWindow, openWindow, rescale } from './wm'
+import type { Book } from './core/model'
+import { closeWindow, openWindow, rescale } from './shell/wm'
 
 rescale()
 // A first visit starts with the books on screen.

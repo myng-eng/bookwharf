@@ -1,16 +1,16 @@
 // The right-click menu on files, and the boxes its commands ask through.
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { addIntel, deleteBooks, getBench } from '../bench'
-import type { Item } from '../files'
-import { EBOOK_STATUS, VIA_TYPES, type Via, languageName, newVia, safeUrl } from '../model'
-import { store } from '../store'
-import { openWindow, scale } from '../wm'
-import { ViaSlip } from './Bindery'
-import { openBooks } from './openBooks'
-import { Dialog } from './Dialog'
-import { ToTheLocker, sendDown } from './Locker'
-import { type Entry, List, useOutside } from './Menu'
+import { addIntel, deleteBooks, getBench } from '../core/bench'
+import type { Item } from '../core/files'
+import { EBOOK_STATUS, VIA_TYPES, type Via, languageName, newVia, safeUrl } from '../core/model'
+import { store } from '../core/store'
+import { openWindow, scale } from './wm'
+import { ViaSlip } from '../apps/chartroom/Bindery'
+import { openBooks } from '../apps/chartroom/openBooks'
+import { Dialog } from '../ui/Dialog'
+import { ToTheLocker, sendDown } from '../apps/locker/Locker'
+import { type Entry, List, useOutside } from '../ui/Menu'
 
 const isBook = (i: Item) => i.icon === 'bk' && !i.binned
 

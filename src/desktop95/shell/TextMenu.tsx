@@ -1,12 +1,12 @@
 // The right-click menu on text, anywhere on the desktop.
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { keepText, offerRecent, pasteRecent, recentTranslations, useReplacing } from '../parrotry'
-import { type Target, hasTranslator } from '../translate'
-import { scale } from '../wm'
-import { Dialog } from './Dialog'
-import { type Entry, List, useOutside } from './Menu'
-import { openPhrasebook } from './Phrasebook'
+import { keepText, offerRecent, pasteRecent, recentTranslations, useReplacing } from '../core/parrotry'
+import { type Target, hasTranslator } from '../core/translate'
+import { scale } from './wm'
+import { Dialog } from '../ui/Dialog'
+import { type Entry, List, useOutside } from '../ui/Menu'
+import { openPhrasebook } from '../apps/pollyglot/Phrasebook'
 
 type Box = HTMLInputElement | HTMLTextAreaElement
 interface At { x: number; y: number; box: Box | null; start: number; end: number; picked: string }

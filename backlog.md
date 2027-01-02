@@ -11,11 +11,11 @@
 | # | Priority | Rule | Where | Problem | Suggested fix |
 | --- | --- | --- | --- | --- | --- |
 | 3 | HIGH | R-32 | Explorer's folder tree, Books on Deck | No visible keyboard focus (`win95.css` removes the outline). | Give `.tree .item` and `.decklist .item` a dotted focus outline. |
-| 4 | HIGH | R-26 | All menus | Menu letters are underlined but do nothing: no Alt+letter, letter keys or Left/Right (`shell/Menu.tsx`). | Wire them, or drop the underlines. |
+| 4 | HIGH | R-26 | All menus | Menu letters are underlined but do nothing: no Alt+letter, letter keys or Left/Right (`ui/Menu.tsx`). | Wire them, or drop the underlines. |
 | 5 | HIGH | R-25 | Background windows | Inactive title text is 2.17:1 (`#c0c0c0` on `#808080`, `win95.css`). | Black title text (5.32:1) keeps the bar and the active window's contrast. The audit suggested a `#404040` bar (5.7:1), which makes active and inactive bars harder to tell apart. |
-| 7 | LOW | C-4 | Saved windows | A window can open off screen after moving to a smaller screen (`wm.ts`). Cascade recovers it. | Run `fit` on restore and resize. |
+| 7 | LOW | C-4 | Saved windows | A window can open off screen after moving to a smaller screen (`shell/wm.ts`). Cascade recovers it. | Run `fit` on restore and resize. |
 | 9 | HIGH | R-26 | Open With (`.bty` files) | All four programs answer "cannot open yet", so opening any award is a dead end. | A read-only property sheet, or one message saying the viewer is not built. |
-| 11 | HIGH | R-32, R-39 | Chart Room, home folder list | Claims `listbox` but arrow keys do nothing (`shell/Home.tsx`). | Add arrow keys, or use radio buttons. |
+| 11 | HIGH | R-32, R-39 | Chart Room, home folder list | Claims `listbox` but arrow keys do nothing (`apps/chartroom/Home.tsx`). | Add arrow keys, or use radio buttons. |
 | 12 | LOW | C-4 | Chart Room, Home table | Every row is a Tab stop, with no arrow keys. | One Tab stop, arrows between rows. |
 | 15 | LOW | C-1 | `src/desktop95/missing.md` | Lists phone and tablet layouts as to be built, but the app is desktop only. | Remove that part and say desktop only in `design.md`. |
 

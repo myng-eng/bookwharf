@@ -1,6 +1,6 @@
 import { type KeyboardEvent as ReactKeys, type PointerEvent as ReactPointer, type ReactNode, useEffect, useRef } from 'react'
-import { GLYPHS, Icon, type IconName } from '../icons'
-import { type Win, closeWindow, focusWindow, hasHelp, isSheet, minimize, place, resize, scale, toggleMax } from '../wm'
+import { GLYPHS, Icon, type IconName } from '../ui/icons'
+import { type Win, closeWindow, focusWindow, hasHelp, isSheet, minimize, place, resize, scale, toggleMax } from './wm'
 
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
 
